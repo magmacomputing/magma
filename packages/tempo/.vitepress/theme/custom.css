@@ -108,4 +108,89 @@ mjx-container {
   box-shadow: 0 1px 0 var(--vp-c-divider);
 }
 
+/* Soft-pastel navbar tints to visually distinguish v5 Tempo, Plugins, Utility Library, and Setup */
+.VPNavBar,
+.VPNavBar.home.top {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.VPNavBar .content-body,
+.VPNavBar.has-sidebar .content-body {
+  background-color: transparent !important;
+}
+
+.VPNavBar .divider-line {
+  background-color: transparent !important;
+}
+
+.tempo-nav--core .VPNavBar,
+.tempo-nav--core .VPNavBar.home.top {
+  background-color: rgba(56, 189, 248, 0.1) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.dark .tempo-nav--core .VPNavBar,
+.dark .tempo-nav--core .VPNavBar.home.top {
+  background-color: rgba(56, 189, 248, 0.11) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.tempo-nav--plugin .VPNavBar,
+.tempo-nav--plugin .VPNavBar.home.top {
+  background-color: rgba(16, 185, 129, 0.1) !important;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.dark .tempo-nav--plugin .VPNavBar,
+.dark .tempo-nav--plugin .VPNavBar.home.top {
+  background-color: rgba(16, 185, 129, 0.11) !important;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.tempo-nav--library .VPNavBar,
+.tempo-nav--library .VPNavBar.home.top {
+  background-color: rgba(129, 140, 248, 0.11) !important;
+  border-bottom: 1px solid rgba(129, 140, 248, 0.3);
+}
+
+.dark .tempo-nav--library .VPNavBar,
+.dark .tempo-nav--library .VPNavBar.home.top {
+  background-color: rgba(129, 140, 248, 0.13) !important;
+  border-bottom: 1px solid rgba(129, 140, 248, 0.28);
+}
+
+.tempo-nav--setup .VPNavBar,
+.tempo-nav--setup .VPNavBar.home.top {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.dark .tempo-nav--setup .VPNavBar,
+.dark .tempo-nav--setup .VPNavBar.home.top {
+  background-color: rgba(245, 158, 11, 0.11) !important;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+/* Soft-pastel pill on the active version dropdown in the navbar */
+.VPNavBar .VPNavBarMenu > .VPNavBarMenuGroup:last-of-type {
+  display: inline-flex;
+  align-items: center;
+}
+
+.VPNavBar .VPNavBarMenu > .VPNavBarMenuGroup:last-of-type > .button {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  border-radius: 999px;
+  padding: 0 12px;
+  height: 28px;
+  line-height: 26px;
+  margin-left: 6px;
+  color: var(--vp-c-text-1);
+}
+
+.dark .VPNavBar .VPNavBarMenu > .VPNavBarMenuGroup:last-of-type > .button {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(16, 185, 129, 0.38) !important;
+}
+
 

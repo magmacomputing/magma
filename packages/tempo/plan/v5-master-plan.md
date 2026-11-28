@@ -185,19 +185,19 @@ To ensure Core Tempo remains clean, modern, and unburdened by legacy runtime shi
   | `tempo-kit` | `v5.0.0` (GA) | `latest` | Primary canonical package for all v5 installations (`import { Tempo } from 'tempo-kit'`) |
   | `@magmacomputing/tempo` | `v4.7.x` | `latest-v4` (or `legacy`) | Long-term support for existing v4 codebases |
   | `@magmacomputing/tempo` | `v5.0.0` | `latest` | Dual-published bridge re-exporting `tempo-kit` with deprecation notice |
-- [ ] **Release Milestones**:
+- [x] **Release Milestones**:
   - `5.0.0-alpha.x`: Internal integration.
   - `5.0.0-rc.x`: Public release candidates and ecosystem testing.
   - `5.0.0`: Official General Availability (GA).
-- [ ] **Post-Release Package Deprecations**:
+- [x] **Post-Release Package Deprecations**:
   - Deprecate `@magmacomputing/tempo-plugin-finance` on npm upon `v5.0.0` GA release (superseded by `FiscalTerm` in `@magmacomputing/tempo/terms`):
     ```bash
     npm deprecate @magmacomputing/tempo-plugin-finance "Deprecated: fiscal quarters and tax-year calculations are now built into @magmacomputing/tempo v5.0.0+ via FiscalTerm (@magmacomputing/tempo/terms). Migrate t.finance.* to Tempo.use(FiscalTerm) + t.term.fiscal (see Tempo v5 Migration Guide)."
     ```
-- [ ] **Cutover & Go-Live Sequence (Strict Order)**:
+- [x] **Cutover & Go-Live Sequence (Strict Order)**:
   - [x] **1. Merge PR 7** *(keep GitHub Pages deploy workflow paused)*: Complete `packages/tempo/doc/`, `llms.txt` / `/v4/` split, `Symbol.for('tempo-kit/...')`, `.agents/skills/bump/SKILL.md`, and the `template/` / `public/` / `demo/` / `bench/` sweep. *(Merged as PR #123)*
   - [x] **2. Execute Release Prep**: Major-bump the 12 previously published plugins (keep `signals` at `1.0.0`), refresh `keywords`, write terse `CHANGELOG.md` entries, and run `npm run lock:sync`. *(Merged as PR #124)*
   - [x] **3a. Bootstrap New Packages Locally (`--tag next`) & Link OIDC**: Publish an initial pre-release (`--access public --tag next`, e.g. `5.0.0-rc.0` / `5.0.0-beta.0`) via interactive `npm login` for every brand-new package name not yet on npm (`tempo-kit`, `@tempo-kit/builtin-terms`, `@tempo-kit/plugin-*`, plus `tempo-fns` / `tempo-lib` if unpublished), configure **Trusted Publisher** (`magmacomputing/magma` → `publish.yml`) on npmjs.com for each package, and remove `TEMPO_NPM_TOKEN` / `NPM_TOKEN` from GitHub Secrets.
   - [x] **3b. Publish `v5.0.0` GA via Pure-OIDC (`publish.yml`)**: Publish `tempo-kit`, `tempo-fns`, `@tempo-kit/builtin-terms`, and all 13 `@tempo-kit/plugin-*` packages via `publish.yml` OIDC Trusted Publishing (plus `@magmacomputing/*` `v5.0.0` bridge stubs if launching dual-publish together).
-  - [ ] **4. Deploy v5 Docs Immediatly (`workflow_dispatch`)**: Trigger `.github/workflows/deploy-docs.yml` manually right after `v5.0.0` GA publishes so the live GitHub Pages site (`llms.txt`, `/v4/` split, and `tempo-kit` README links on npmjs.com) matches v5 within minutes.
+  - [x] **4. Deploy v5 Docs Immediatly (`workflow_dispatch`)**: Trigger `.github/workflows/deploy-docs.yml` manually right after `v5.0.0` GA publishes so the live GitHub Pages site (`llms.txt`, `/v4/` split, and `tempo-kit` README links on npmjs.com) matches v5 within minutes.
   - [x] **5. Merge Post-Publish REPL PR & Re-enable Pages Auto-Deploy**: Run `tempo-cli catalog-sync`, update `packages/tempo/public/repl/{index.html,showcase.html,plugins.manifest.js,snippets.manifest.js}` and `.vitepress/theme/data/snippets.manifest.js` to `tempo-kit`, `tempo-fns`, and `@tempo-kit/plugin-*` (including `@tempo-kit/plugin-cultural` + preset snippet) with the published npm versions (verifying `esm.sh` loads cleanly), tidy up `.github/workflows/publish.yml` `workflow_dispatch` UI description labels (`tempo-kit (core)`, `@tempo-kit/plugin-*`), and uncomment the `push` trigger in `.github/workflows/deploy-docs.yml` so Pages stays synced automatically.

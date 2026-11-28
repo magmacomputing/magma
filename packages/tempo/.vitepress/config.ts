@@ -1,9 +1,30 @@
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Temporal } from '@js-temporal/polyfill'
 import pluginsSidebar from './theme/data/plugins-sidebar.json'
+
+const pkgVersion: string = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')
+).version
+
+function collectHtmlRoutes(rootDir: string, currentDir = rootDir, out: string[] = []): string[] {
+  if (!existsSync(rootDir)) return out
+  for (const entry of readdirSync(currentDir, { withFileTypes: true })) {
+    const fullPath = join(currentDir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name !== 'assets' && entry.name !== 'api' && entry.name !== 'repl')
+        collectHtmlRoutes(rootDir, fullPath, out)
+    } else if (entry.name.endsWith('.html')) {
+      out.push(relative(rootDir, fullPath).replace(/\\/g, '/'))
+    }
+  }
+  return out
+}
+
+const v4Routes = collectHtmlRoutes(fileURLToPath(new URL('../public/v4', import.meta.url)))
 
 if (typeof (globalThis as any).Temporal === 'undefined') {
   Object.defineProperty(globalThis, 'Temporal', {
@@ -69,10 +90,10 @@ export default withMermaid(defineConfig({
         ]
       },
       {
-        text: 'v5.0 (Next)',
+        text: `v${pkgVersion} (Latest)`,
         items: [
-          { text: 'v5.0 (Next / Dev)', link: '/README' },
-          { text: 'v4.7.0 (Latest ↗)', link: '/v4/index.html', target: '_self' },
+          { text: `v${pkgVersion} (Latest)`, link: '/README' },
+          { text: 'v4.7.0 (Legacy ↗)', link: '/v4/index.html', target: '_self' },
           { text: 'Migration Guide (v4 → v5)', link: '/doc/8-project-and-support/migration-guide' }
         ]
       }
@@ -272,6 +293,7 @@ export default withMermaid(defineConfig({
       target: 'esnext'
     },
     optimizeDeps: {
+      entries: ['README.md'],
       include: ['mermaid', 'dayjs', '@braintree/sanitize-url', 'cytoscape', 'khroma'],
       esbuildOptions: {
         target: 'esnext',
@@ -314,6 +336,9 @@ export default withMermaid(defineConfig({
       // Prevent Vite from externalising these packages during SSR so the aliases
       // above are honoured in the server-side rendering pass as well.
       noExternal: ['tempo-kit', 'tempo-lib', /^@tempo-kit\/plugin-/, /^@magmacomputing\/tempo-plugin-/, 'vue', '@vue/server-renderer']
+    },
+    define: {
+      __V4_ROUTES__: JSON.stringify(v4Routes)
     }
   }
 }))
