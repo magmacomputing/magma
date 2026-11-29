@@ -19,17 +19,44 @@ import {
 	type LunarZodiacVariants,
 	type RegionalVariant,
 } from './eastern.js';
+import {
+	NengoTerm,
+	WarekiTerm,
+	NENGO_KEYS,
+	type NengoKey,
+	type NengoScope,
+} from './nengo.js';
+import {
+	HijriTerm,
+	IslamicTerm,
+	createHijriTerm,
+	HIJRI_MONTH_KEYS,
+	type HijriCalendar,
+	type HijriMonthKey,
+	type HijriOptions,
+	type HijriScope,
+} from './hijri.js';
+import {
+	HebrewTerm,
+	HEBREW_MONTH_KEYS,
+	type HebrewMonthKey,
+	type HebrewScope,
+} from './hebrew.js';
+import type { OpenTermSpan } from './span.js';
 
 export const CulturalTerms = [
 	ZodiacTerm,
 	EasternTerm,
+	NengoTerm,
+	HijriTerm,
+	HebrewTerm,
 ] as const;
 
 export const CulturalPlugin = definePlugin({
 	name: '@tempo-kit/plugin-cultural',
-	version: '1.0.0',
+	version: '1.1.0',
 	install(TempoClass: typeof Tempo) {
-		TempoClass.use([ZodiacTerm, EasternTerm]);
+		TempoClass.use([ZodiacTerm, EasternTerm, NengoTerm, HijriTerm, HebrewTerm]);
 	},
 });
 
@@ -42,6 +69,15 @@ export {
 	LunarSignTerm,
 	EasternZodiacTerm,
 	EASTERN_ANIMAL_KEYS,
+	NengoTerm,
+	WarekiTerm,
+	NENGO_KEYS,
+	HijriTerm,
+	IslamicTerm,
+	createHijriTerm,
+	HIJRI_MONTH_KEYS,
+	HebrewTerm,
+	HEBREW_MONTH_KEYS,
 };
 
 export type {
@@ -51,6 +87,15 @@ export type {
 	EasternZodiacScope,
 	LunarZodiacVariants,
 	RegionalVariant,
+	NengoKey,
+	NengoScope,
+	HijriCalendar,
+	HijriMonthKey,
+	HijriOptions,
+	HijriScope,
+	HebrewMonthKey,
+	HebrewScope,
+	OpenTermSpan,
 };
 
 export default CulturalPlugin;

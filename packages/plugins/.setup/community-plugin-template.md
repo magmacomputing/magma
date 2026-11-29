@@ -63,7 +63,6 @@ Ensure the plugin's `package.json` contains the correct community configuration:
   - Include the prepublish safeguard: `"prepublishOnly": "tempo-cli prepublish"`.
   - Include the correct test script: `"test": "vitest run -c ../vitest.shared.ts"`.
 - **Keywords**: Ensure relevant keywords are present (`tempo`, `tempo-plugin`, `magmacomputing`, `temporal`, `plugin`, etc.).
-- **tempo**: Set `"plan": "community"`.
 
 ## 2. Standard `/install` Subpath (`src/install.ts`)
 
@@ -559,7 +558,7 @@ Update `.github/workflows/publish.yml` to enable manual `workflow_dispatch` prov
 When introducing or retiring a plugin, register it across the browser REPL playground, the interactive documentation components, and the plugin ecosystem catalog:
 
 1. **Catalog Registration & Synchronization**:
-   - Ensure the plugin's `package.json` contains valid metadata (`name`, `version`, `description`, `"tempo": { "plan": "community" }`).
+   - Ensure the plugin's `package.json` contains valid metadata (`name`, `version`, `description`).
    - Run the catalog sync CLI command from the repository root:
      ```bash
      node packages/tempo-cli/index.js catalog-sync

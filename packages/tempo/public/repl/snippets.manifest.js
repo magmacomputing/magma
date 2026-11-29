@@ -487,6 +487,32 @@ Tempo.signals.dispose();
 
 return relative.get();`,
 	},
+
+	cultural: {
+		label: 'Preset: Cultural Calendars (Zodiac, Nengō, Hijri, Hebrew)',
+		plugin: 'cultural',
+		code: `// 🏮 Cultural & Traditional Calendar Terms (@tempo-kit/plugin-cultural)
+const { CulturalPlugin } = await import('@tempo-kit/plugin-cultural');
+Tempo.use(CulturalPlugin);
+
+const t = new Tempo('2026-04-05T12:00:00Z');
+
+// 1. Western & Eastern Zodiacs
+console.log('Western Zodiac:', t.term.zodiac.emoji, t.term.zdc);
+console.log('Eastern Zodiac:', t.term.shengxiao.emoji, t.term.shengxiao.element, t.term.sign);
+
+// 2. Japanese Imperial Era (Nengō / Wareki)
+console.log('Japanese Era:', t.term.nengo, '->', t.term.era.formatted, '(' + t.term.era.code + t.term.era.eraYear + ')');
+console.log('Reiwa Open-Ended Span end:', t.term.era.span.end); // null
+
+// 3. Islamic Hijri Calendar (islamic-umalqura)
+console.log('Hijri Month:', t.term.hijri, t.term.islamic.year, '(' + t.term.islamic.arabic + ')');
+
+// 4. Hebrew Lunisolar Calendar
+console.log('Hebrew Month:', t.term.hebrew, t.term.hebrewMonth.year, '(' + t.term.hebrewMonth.hebrew + ')');
+
+return t.format('{#zdc.emoji} {#zdc} • {#nengo.formatted} • {#hijri} {#hijri.year} • {#hebrew} {#hebrew.year}');`,
+	},
 };
 
 export default SNIPPETS;

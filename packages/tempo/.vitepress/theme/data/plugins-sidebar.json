@@ -139,6 +139,14 @@
         "link": "/doc/9-plugins/cultural.index"
       },
       {
+        "text": "Western & Eastern Zodiac Terms",
+        "link": "/doc/9-plugins/cultural.zodiac-and-eastern"
+      },
+      {
+        "text": "Temporal-Native Calendars (Nengō, Hijri & Hebrew)",
+        "link": "/doc/9-plugins/cultural.temporal-calendars"
+      },
+      {
         "text": "Use Cases & Production Patterns",
         "link": "/doc/9-plugins/cultural.use-cases-and-patterns"
       }

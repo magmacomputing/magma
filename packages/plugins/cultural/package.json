@@ -1,7 +1,7 @@
 {
   "name": "@tempo-kit/plugin-cultural",
-  "version": "1.0.0",
-  "description": "Tempo community plugin for traditional and cultural calendar terms — Western Tropical Zodiac (ZodiacTerm) and East Asian Sexagenary Lunar Zodiac (EasternTerm) with regional variants.",
+  "version": "1.1.0",
+  "description": "Tempo community plugin for traditional and cultural calendar terms — Western & Eastern Zodiac, Japanese Imperial Eras (NengoTerm), Islamic Hijri (HijriTerm), and Hebrew Lunisolar (HebrewTerm) calendars.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "sideEffects": [
@@ -47,6 +47,11 @@
     "zodiac",
     "eastern-zodiac",
     "shengxiao",
+    "nengo",
+    "wareki",
+    "hijri",
+    "islamic-calendar",
+    "hebrew-calendar",
     "astrology",
     "calendar",
     "typescript"
@@ -67,6 +72,21 @@
       "types": "./dist/eastern.d.ts",
       "import": "./dist/eastern.js",
       "default": "./dist/eastern.js"
+    },
+    "./nengo": {
+      "types": "./dist/nengo.d.ts",
+      "import": "./dist/nengo.js",
+      "default": "./dist/nengo.js"
+    },
+    "./hijri": {
+      "types": "./dist/hijri.d.ts",
+      "import": "./dist/hijri.js",
+      "default": "./dist/hijri.js"
+    },
+    "./hebrew": {
+      "types": "./dist/hebrew.d.ts",
+      "import": "./dist/hebrew.js",
+      "default": "./dist/hebrew.js"
     },
     "./install": {
       "types": "./dist/install.d.ts",

@@ -6,13 +6,23 @@
   <a href="https://www.npmjs.com/package/@tempo-kit/plugin-cultural"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-cultural?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-cultural/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-cultural"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-cultural?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
-A lightweight Tempo community plugin providing traditional and cultural calendar Terms:
+The **Cultural Plugin** provides traditional, historical, and lunisolar calendar Terms for [Tempo](https://github.com/magmacomputing/magma/tree/main/packages/tempo) — combining Western & East Asian zodiacs with `Temporal`-native Japanese Imperial Eras, Islamic Hijri, and Hebrew calendars.
+
+---
+
+## Key Features
 
 - **`ZodiacTerm`** (`#zdc`, `#zodiac`, `#sunSign`, `#starSign`) — Western Tropical Zodiac signs with symbols, emojis, traits, shorthand navigation, ordinals, and formatting.
 - **`EasternTerm`** (`#sign`, `#shengxiao`, `#lunarSign`, `#eastern`) — East Asian Sexagenary Zodiac cycle with 5 elements, Yin/Yang polarity, and regional variants (`cn`, `jp`, `kr`, `vn`).
+- **`NengoTerm`** (`#nengo`, `#era`, `#wareki`) — Japanese Imperial Eras (*Meiji*, *Taishō*, *Shōwa*, *Heisei*, *Reiwa*) powered by `Temporal`'s `'japanese'` calendar with kanji, ASCII codes (`R8`), `元年` formatting, and open-ended `OpenTermSpan` (`end: null`) for the active *Reiwa* era.
+- **`HijriTerm`** (`#hijri`, `#islamic`, `#islamicMonth`) — Islamic Hijri months powered by `Temporal` (`'islamic-umalqura'`, `'islamic-civil'`, `'islamic-tbla'`) with Arabic script, sacred-month flags, and exact month spans.
+- **`HebrewTerm`** (`#hebrew`, `#hebrewMonth`) — Hebrew lunisolar months powered by `Temporal`'s `'hebrew'` calendar with Hebrew script, automatic Metonic leap-year `Adar I` / `Adar II` resolution, and exact month spans.
+- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew}`.
 
 > [!NOTE]
-> `EasternTerm` selects the zodiac animal and `.span` boundaries (`YYYY-01-01` → `(YYYY+1)-01-01`) using the **Gregorian calendar year** (`t.yy`) rather than the lunisolar New Year boundary. Dates in January or early February prior to Lunar New Year resolve to the Gregorian year's sign.
+> `EasternTerm` selects the zodiac animal and `.span` boundaries (`{yyyy}-01-01` → next year's `01-01`) using the **Gregorian calendar year** (`t.yy`) rather than the lunisolar New Year boundary. Dates in January or early February prior to Lunar New Year resolve to the Gregorian year's sign.
+
+---
 
 ## Installation
 
@@ -20,9 +30,11 @@ A lightweight Tempo community plugin providing traditional and cultural calendar
 npm install tempo-kit @tempo-kit/plugin-cultural
 ```
 
-## Usage
+---
 
-### Explicit Registration (Recommended)
+## Quickstart
+
+<PluginRepl plugin="cultural" />
 
 ```typescript
 import { Tempo } from 'tempo-kit';
@@ -30,21 +42,28 @@ import { CulturalPlugin } from '@tempo-kit/plugin-cultural';
 
 Tempo.use(CulturalPlugin);
 
-const t = new Tempo('2026-04-05');
-console.log(t.term.zdc);               // 'Aries'
-console.log(t.term.zodiac.emoji);      // '♈'
-console.log(t.term.sign);              // 'Horse'
-console.log(t.term.shengxiao.element); // 'Fire'
+const t = new Tempo('2026-04-05T12:00:00Z');
+console.log(t.term.zdc);                 // 'Aries'
+console.log(t.term.zodiac.emoji);        // '♈'
+console.log(t.term.sign);                // 'Horse'
+console.log(t.term.shengxiao.element);   // 'Fire'
+console.log(t.term.era.formatted);       // '令和8年'
+console.log(t.term.hijri);               // 'Shawwal'
+console.log(t.term.hebrew);              // 'Nisan'
 ```
 
 ### Granular Term Imports
 
 ```typescript
 import { Tempo } from 'tempo-kit/core';
-import { ZodiacTerm } from '@tempo-kit/plugin-cultural/zodiac';
-import { EasternTerm } from '@tempo-kit/plugin-cultural/eastern';
+import { NengoTerm } from '@tempo-kit/plugin-cultural/nengo';
+import { HijriTerm, createHijriTerm } from '@tempo-kit/plugin-cultural/hijri';
+import { HebrewTerm } from '@tempo-kit/plugin-cultural/hebrew';
 
-Tempo.use([ZodiacTerm, EasternTerm]);
+Tempo.use([NengoTerm, HijriTerm, HebrewTerm]);
+
+// Or configure an alternate Islamic calendar variant:
+// Tempo.use(createHijriTerm({ calendar: 'islamic-civil' }));
 ```
 
 ### Side-Effect Auto-Registration
@@ -53,6 +72,26 @@ Tempo.use([ZodiacTerm, EasternTerm]);
 import '@tempo-kit/plugin-cultural/install';
 ```
 
-## Guides
+### Open-Ended Spans (`OpenTermSpan`)
 
-- [Use Cases & Production Patterns](./use-cases-and-patterns.md)
+Active or unbounded eras (such as *Reiwa* in `NengoTerm`) use `null` for unbounded endpoints, mirroring `Tempo.Interval`:
+
+- **Open end (`end: null`)**: `total`, `remaining`, and `progress` are `null`, while `start` and `elapsed` remain live.
+- **Open start (`start: null`)**: `total`, `elapsed`, and `progress` are `null`, while `end` and `remaining` remain live.
+- **Closed historical eras**: Return a full closed `TermSpan`.
+
+---
+
+## Topic Guides
+
+Explore detailed guides on each calendar system and production integration patterns:
+
+- **[Western & Eastern Zodiac Terms](./zodiac-and-eastern.md)**: `ZodiacTerm` signs & navigation, `EasternTerm` 60-year sexagenary cycle, regional variants (`cn`/`jp`/`kr`/`vn`), and Gregorian year boundaries.
+- **[Temporal-Native Calendars (Nengō, Hijri & Hebrew)](./temporal-calendars.md)**: Japanese Imperial Eras (`NengoTerm` & `OpenTermSpan`), Islamic Hijri variants (`HijriTerm`), and Hebrew Metonic leap-year months (`HebrewTerm`).
+- **[Use Cases & Production Patterns](./use-cases-and-patterns.md)**: Regional zodiac localization, Wareki document stamping, Ramadan campaign tracking, and Hebrew leap-year scheduling.
+
+---
+
+## License
+
+This is a **Community** plugin. It is completely free and open-source for personal and commercial use under the MIT license.

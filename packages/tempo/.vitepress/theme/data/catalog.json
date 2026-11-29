@@ -129,9 +129,9 @@
   {
     "id": "cultural",
     "name": "Cultural Plugin",
-    "description": "Tempo community plugin for traditional and cultural calendar terms — Western Tropical Zodiac (ZodiacTerm) and East Asian Sexagenary Lunar Zodiac (EasternTerm) with regional variants.",
+    "description": "Tempo community plugin for traditional and cultural calendar terms — Western & Eastern Zodiac, Japanese Imperial Eras (NengoTerm), Islamic Hijri (HijriTerm), and Hebrew Lunisolar (HebrewTerm) calendars.",
     "packageName": "@tempo-kit/plugin-cultural",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "plan": "community",
     "status": "active"
   }
