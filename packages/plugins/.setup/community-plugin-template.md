@@ -172,9 +172,9 @@ Plugin documentation in `doc/` is organized into three distinct tiers:
    - **Domain Theory & Core Mechanics**: Foundational algorithms and mechanics (e.g. astronomical coordinate frames, solar zenith angles, geodetic datums, NTP clock skew filtering & Marzullo intersections).
    - **Architecture & Operational Caveats**: Realities of running in production—event loop blocking, drift accumulation, unref/dispose lifecycles (`using`), timezone ambiguities, concurrency, caching tiers, or upstream rate limits.
    - *Reference Implementations*:
-     - **Ticker Plugin**: [`intervals-and-scheduling.md`](./intervals-and-scheduling.md) (interval precision, jitter, drift), [`reactive-clocks-and-events.md`](./reactive-clocks-and-events.md) (event emitters, async generators), and [`resource-management.md`](./resource-management.md) (explicit disposal via `using`, `unref()`).
+     - **Ticker Plugin**: [`intervals-and-scheduling.md`](./intervals-and-scheduling.md) (interval precision, jitter, drift), [`resource-management.md`](./resource-management.md) (explicit disposal via `using`, `unref()`), and [`reactive-clocks-and-events.md`](./reactive-clocks-and-events.md) (event emitters, async generators).
      - **NTP Plugin**: [`algorithms-and-precision.md`](./algorithms-and-precision.md) (packet filters, dispersion) and [`ticker-integration.md`](./ticker-integration.md) (drift synchronization).
-     - **Celestial Plugin**: [`solar.md`](./solar.md), [`lunar.md`](./lunar.md), and [`tides.md`](./tides.md).
+     - **Celestial Plugin**: [`astro.md`](./astro.md), [`solar.md`](./solar.md), [`lunar.md`](./lunar.md), and [`tidal.md`](./tidal.md).
      - **Geo Plugin**: [`provider-gateway.md`](./provider-gateway.md), [`cultural-sync.md`](./cultural-sync.md), and [`storage-and-caching.md`](./storage-and-caching.md).
      - **Spatial Plugin**: [`transit-and-navigation.md`](./transit-and-navigation.md), [`geofencing.md`](./geofencing.md), and [`solar-offset.md`](./solar-offset.md).
      - **Holidays Plugin**: [`business-days.md`](./business-days.md) and [`regional-calendars.md`](./regional-calendars.md).
@@ -221,8 +221,9 @@ Whenever introducing a new multi-page plugin or adding sub-pages:
      ],
    };
    ```
-2. **Ordering Convention**: Always list `'index'` first, followed by the logical progression of sub-topic concept pages (from fundamental concepts to advanced operational caveats), concluding with `'use-cases-and-patterns'`.
-3. If the plugin name requires custom title capitalization in the sidebar accordion, register it in `getPluginGroupName()` in `harvest-plugins.mjs`.
+2. **Ordering Convention & Topic Guides Lockstep**: Always list `'index'` first, followed by the sub-topic concept pages in the **exact same order** as the `## Topic Guides` list in `doc/index.md`, concluding with `'use-cases-and-patterns'`. VitePress derives its bottom **Next Page / Previous Page** links directly from `PREFERRED_DOC_ORDER`, and any omitted file is appended to the end of the group — causing forward-link navigation to drift out of sync with `doc/index.md`.
+3. Re-run `node packages/tempo/bin/harvest-plugins.mjs` (or `npm run docs:build --workspace=tempo-kit`) to regenerate `packages/tempo/.vitepress/theme/data/plugins-sidebar.json`.
+4. If the plugin name requires custom title capitalization in the sidebar accordion, register it in `getPluginGroupName()` in `harvest-plugins.mjs`.
 
 ### Standard `doc/index.md` Section Skeleton
 

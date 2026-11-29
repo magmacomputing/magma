@@ -179,9 +179,14 @@ const PREFERRED_DOC_ORDER = {
   ],
   celestial: [
     'index',
+    'astro',
     'solar',
     'lunar',
-    'tides',
+    'tidal',
+    'use-cases-and-patterns',
+  ],
+  cultural: [
+    'index',
     'use-cases-and-patterns',
   ],
   holidays: [
@@ -199,8 +204,8 @@ const PREFERRED_DOC_ORDER = {
   ticker: [
     'index',
     'intervals-and-scheduling',
-    'reactive-clocks-and-events',
     'resource-management',
+    'reactive-clocks-and-events',
     'use-cases-and-patterns',
   ],
   spatial: [
@@ -212,6 +217,7 @@ const PREFERRED_DOC_ORDER = {
   ],
   dialects: [
     'index',
+    'design-philosophy-and-omissions',
     'migration-and-compatibility',
     'token-specification',
     'use-cases-and-patterns',
