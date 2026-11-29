@@ -128,9 +128,9 @@ export const DEFAULTS = {
 	},
 	/** @deprecated Use `null` (for unbounded `Interval` / `TermSpan` boundaries) or `±Infinity` (for numeric comparisons); scheduled for removal in v6.0.0. */
 	LIMIT: {
-		/** @deprecated Tempo(31-Dec-9999.23:59:59).ns — use `null` or `Infinity` for unbounded end boundaries; scheduled for removal in v6.0.0. */
+		/** @deprecated Tempo(31-Dec-9999.23:59:59).ns — use `null` for unbounded end boundaries or `Infinity` for numeric comparisons; scheduled for removal in v6.0.0. */
 		get maxTempo() { return Temporal.Instant.from('9999-12-31T23:59:59.999999999+00:00').epochNanoseconds },
-		/** @deprecated Tempo(01-Jan-1000.00:00:00).ns — use `null` or `-Infinity` for unbounded start boundaries; scheduled for removal in v6.0.0. */
+		/** @deprecated Tempo(01-Jan-1000.00:00:00).ns — use `null` for unbounded start boundaries or `-Infinity` for numeric comparisons; scheduled for removal in v6.0.0. */
 		get minTempo() { return Temporal.Instant.from('1000-01-01T00:00+00:00').epochNanoseconds },
 	},
 	MONTH_DAY: {

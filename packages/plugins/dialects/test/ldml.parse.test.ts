@@ -135,13 +135,51 @@ describe('Unicode LDML Parsing', () => {
 		}
 	});
 
+	it('does not reinterpret rejected Oracle candidates as LDML in fromFormats', () => {
+		const rejected = Tempo.fromFormats('1ON', ['MON'], { error: 'catch', silent: true });
+		expect(rejected.isValid).toBe(false);
+
+		const valid = Tempo.fromFormats('JAN', ['MON'], { error: 'catch', silent: true });
+		expect(valid.isValid).toBe(true);
+		expect(valid.mm).toBe(1);
+	});
+
+	it('infers dialect per mask across mixed-dialect candidate arrays in both fromFormats entrypoints', () => {
+		const masks = ['yyyy-MM-dd', '%d/%m/%Y'];
+		const tShim = Tempo.fromFormats('29/11/2026', masks);
+		const tNs = Tempo.dialects.fromFormats('29/11/2026', masks);
+
+		for (const t of [tShim, tNs]) {
+			expect(t.isValid).toBe(true);
+			expect(t.yy).toBe(2026);
+			expect(t.mm).toBe(11);
+			expect(t.dd).toBe(29);
+		}
+	});
+
+	it('preserves FormatMask diagnostics and evaluates option suppliers once in fromFormats', () => {
+		const tMask = Tempo.fromFormats('2026-10-24', ['yyyy-MM-dd']);
+		expect(tMask.isValid).toBe(true);
+		expect((tMask as any).parse?.result?.some((r: any) => r.match === 'FormatMask')).toBe(true);
+
+		let calls = 0;
+		const tzSupplier = () => (calls++ === 0 ? 'UTC' : '-05:00');
+		const tSup = Tempo.fromFormats('2026-01-24 12:00', ['yyyy-MM-dd HH:mm'], {
+			timeZone: tzSupplier,
+			cache: false,
+		});
+		expect(tSup.isValid).toBe(true);
+		expect(tSup.hh).toBe(12);
+		expect(tSup.format('{hh}')).toBe('12');
+	});
+
 	it('parses week of year and validates week limits for the given year', () => {
 		const validWeek = Tempo.fromFormat('2025-52-1', 'yyyy-ww-e');
 		expect(validWeek.isValid).toBe(true);
 		expect(validWeek.yy).toBe(2025);
 
 		// 2025 has 52 ISO weeks, so week 53 rolls into 2026 and should be rejected
-		const invalidWeek = Tempo.fromFormat('2025-53-1', 'yyyy-ww-e', { error: 'catch' });
+		const invalidWeek = Tempo.fromFormat('2025-53-1', 'yyyy-ww-e', { error: 'catch', silent: true });
 		expect(invalidWeek.isValid).toBe(false);
 	});
 
@@ -213,11 +251,11 @@ describe('Unicode LDML Parsing', () => {
 		expect(tValid.dd).toBe(24);
 
 		// Month mismatch
-		const tMonthMismatch = Tempo.fromFormat('2026-11-24 297', 'yyyy-MM-dd D', { error: 'catch' });
+		const tMonthMismatch = Tempo.fromFormat('2026-11-24 297', 'yyyy-MM-dd D', { error: 'catch', silent: true });
 		expect(tMonthMismatch.isValid).toBe(false);
 
 		// Day mismatch
-		const tDayMismatch = Tempo.fromFormat('2026-10-25 297', 'yyyy-MM-dd D', { error: 'catch' });
+		const tDayMismatch = Tempo.fromFormat('2026-10-25 297', 'yyyy-MM-dd D', { error: 'catch', silent: true });
 		expect(tDayMismatch.isValid).toBe(false);
 
 		// Weekday validation with DOY
@@ -225,14 +263,14 @@ describe('Unicode LDML Parsing', () => {
 		expect(tWeekdayValid.isValid).toBe(true);
 		expect(tWeekdayValid.dd).toBe(24);
 
-		const tWeekdayMismatch = Tempo.fromFormat('2026-297 Monday', 'yyyy-D EEEE', { error: 'catch' });
+		const tWeekdayMismatch = Tempo.fromFormat('2026-297 Monday', 'yyyy-D EEEE', { error: 'catch', silent: true });
 		expect(tWeekdayMismatch.isValid).toBe(false);
 
 		// Quarter validation with DOY
 		const tQuarterValid = Tempo.fromFormat('2026-297 Q4', 'yyyy-D QQQ');
 		expect(tQuarterValid.isValid).toBe(true);
 
-		const tQuarterMismatch = Tempo.fromFormat('2026-297 Q1', 'yyyy-D QQQ', { error: 'catch' });
+		const tQuarterMismatch = Tempo.fromFormat('2026-297 Q1', 'yyyy-D QQQ', { error: 'catch', silent: true });
 		expect(tQuarterMismatch.isValid).toBe(false);
 	});
 });

@@ -1,7 +1,7 @@
 import type { Tempo } from 'tempo-kit';
-import { formatWithDialect, detectDialect } from './dialect.registry.js';
+import { formatWithDialect } from './dialect.registry.js';
 import { DIALECT } from '../constants.js';
-import { isFunction, hasKey, isUndefined, isDefined } from 'tempo-kit/library';
+import { isFunction, hasKey } from 'tempo-kit/library';
 
 /** @internal */
 export function parseFromFormats(
@@ -10,50 +10,10 @@ export function parseFromFormats(
 	masks: string[],
 	options: Tempo.Options = {},
 ): Tempo {
-	if (options.dialect != null) {
-		return (TempoClass as any).from(input, {
-			...options,
-			format: masks,
-		});
-	}
-
-	let firstError: unknown;
-	for (const mask of masks) {
-		const dialect = detectDialect(mask);
-		try {
-			const t = (TempoClass as any).from(input, {
-				...options,
-				silent: true,
-				format: mask,
-				dialect,
-			});
-			if (t?.isValid)
-				return options.silent
-					? t
-					: (TempoClass as any).from(input, {
-						...options,
-						format: mask,
-						dialect,
-					});
-		} catch (err) {
-			if (isUndefined(firstError))
-				firstError = err;
-		}
-	}
-
-	try {
-		const fallback = (TempoClass as any).from(input, {
-			...options,
-			format: masks,
-			dialect: DIALECT.Ldml,
-		});
-		if (!fallback?.isValid && isDefined(firstError))
-			throw firstError;
-
-		return fallback;
-	} catch (fallbackErr) {
-		throw isDefined(firstError) ? firstError : fallbackErr;
-	}
+	return (TempoClass as any).from(input, {
+		...options,
+		format: masks,
+	});
 }
 
 /**
