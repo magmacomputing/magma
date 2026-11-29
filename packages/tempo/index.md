@@ -59,7 +59,7 @@ const features = [
   { title: 'Modular Plugins', details: 'Extend Tempo with specialized plugins for Snapping, High-Throughput Batching, and AI dispatch.', icon: '🔌' },
   { title: 'Humanizing Temporal', details: 'Transforming low-level Temporal complexity into intuitive, expressive APIs—anchored in a rock-solid ISO 8601 baseline with native regional calendar awareness.', icon: '🧭' },
   { title: 'Cycle Persistence', details: 'Shift by semantic terms while preserving your relative day-of-period offset.', icon: '🔄' },
-  { title: 'Business & Financial', details: 'Native support for fiscal quarters, zodiac cycles, and meteorological seasons for finance and analytics.', icon: '📈' }
+  { title: 'Business & Financial', details: 'Native support for calendar & fiscal quarters, meteorological seasons, and daily time periods for finance and analytics.', icon: '📈' }
 ]
 
 // Real features plus leading/trailing clones for seamless bi-directional looping.

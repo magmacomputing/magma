@@ -83,19 +83,24 @@ The `BenchmarkModule` is platform-aware. Using the internal `getContext()` utili
 
 <br>
 
-### Indicative Benchmark Results
+### Indicative Benchmark Results (`v5.0.0`)
 
-When evaluated against a mixed dataset (Strict ISO, US Localized, Timestamps, and Garbage strings) over 3,500 operations in Node.js (Vitest), the `BenchmarkModule` yields the following performance profiles:
+When evaluated with [`bench.v5.0.0.ts`](https://github.com/magmacomputing/magma/blob/main/packages/tempo/bench/bench.v5.0.0.ts) (`--expose-gc` + per-mode warm-up) against a 20-entry mixed corpus (Strict ISO, compact numeric shorthands, relative expressions like `next Friday at 5pm` and `in 3 weeks`, and epoch timestamps) over **2,000 operations** (`100` iterations × `20` inputs) on Node.js v26.10.0, `BenchmarkModule` yields:
 
-| Strategy | µs / Op | Success Rate | Memory Overhead | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Native Date** | 0.18 µs | 57.1% | 0.39 MB | Raw C++ speed, but fails on localized strings (e.g., `10/31/2026 11:59 PM`). |
-| **Tempo (Auto)** | 778.8 µs | **71.4%** | 108.84 MB | **~0.77ms**: Fully parses US localized strings and timestamps. |
-| **Tempo (Defer)** | 704.7 µs | **71.4%** | -36.27 MB | **~0.70ms**: Noticeably faster, reduced Garbage Collection pressure. |
-| **Tempo (Strict)** | 700.7 µs | **71.4%** | 26.10 MB | **~0.70ms**: Fastest mode; bypasses parsing fallback attempts. |
+| Strategy | µs / Op | Total Time | Success Rate | Memory Overhead | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Native Date** | 0.18 µs | 0.36 ms | 25.0% | 0.23 MB | Raw C++ speed, but fails on 1,500/2,000 shorthand, relative, and natural-language inputs. |
+| **Tempo (Auto)** | **957.59 µs** | 1,915.19 ms | **100.0%** | 70.01 MB | **Sub-millisecond** full natural-language, shorthand, and localized parsing (~2.32× faster than v4.4.3). |
+| **Tempo (Defer)** | **946.40 µs** | 1,892.80 ms | **100.0%** | 65.30 MB | **Fastest overall**: defers deep eager discovery until accessed (~2.28× faster than v4.4.3). |
+| **Tempo (Strict)** | **1,076.69 µs** | 2,153.38 ms | **100.0%** | 105.16 MB | ~2.08× faster than v4.4.3; bypasses heuristic fallback attempts. |
+
+#### Additional `v5.0.0` Throughput Profiles
+- **Stock Baseline (`WeakCache`, 20-entry `baseCorpus` × 100 iterations = 2,000 ops)**: `1,030.68 µs / op` (`970 ops/sec`, `100.0%` success rate).
+- **Repeated ISO Memoization (`WeakCache`, 4-entry `repeatCorpus` × 500 iterations = 2,000 ops)**: `1,042.82 µs / op` (`959 ops/sec`, `100.0%` success rate).
+- **Localized `fr-FR` Modifiers (8-entry `frCorpus` × 100 iterations = 800 ops)**: `1,292.63 µs / op` (`774 ops/sec`, `100.0%` success rate).
 
 #### 🔍 Key Takeaways
 
-1. **Sub-Millisecond Rich Parsing**: While native `Date` has raw native engine speed (0.18 µs), it sacrifices reliability and formatting, failing entirely on localized formats like `10/31/2026`. Tempo achieves a robust **71% success rate** while still maintaining blazing fast **sub-millisecond (~0.7ms)** parsing speeds! In real-world terms, processing 100 complex localized dates on a page will only take 70 milliseconds. 
-2. **Defer Mode is Highly Optimized**: Looking at the memory overhead (`heapUsedDeltaMb`), `defer` mode actually resulted in a *negative* memory delta (`-36.27 MB`). Note that this is simply an observed lower end-of-run heap measurement due to incidental GC timing, but demonstrates the inherently low memory pressure of deferred initialization.
+1. **Sub-Millisecond Rich Parsing**: Native `Date` is fast (`0.18 µs`) on strict ISO/RFC strings, but fails `75%` of the mixed corpus (`25.0%` success). Tempo resolves **100.0%** of the corpus at **~0.95 ms / op** in `auto` and `defer` modes.
+2. **2×+ Throughput Improvement Over `v4.4.3`**: Compared against the committed `v4.4.3` benchmark artifact (`v4.4.3` time ÷ `v5.0.0` time), `v5.0.0` records **2.08×–2.36×** lower per-operation timings across the three corpora (`baseCorpus` 20×100, `repeatCorpus` 4×500, and `frCorpus` 8×100). Note that the `v5.0.0` `BenchmarkModule` harness adds a per-mode warm-up loop and a pre-timing `gc()` call (`--expose-gc`) not present in the `v4.4.3` run, so part of the `auto`/`defer`/`strict` reduction reflects cleaner warm-up/GC isolation in addition to engine gains.
 3. **Adapt This Test**: The runner script used to generate these results is available in the `bench/runner.test.ts` directory. You can use it as a scaffold to test Tempo against your own unique datasets.

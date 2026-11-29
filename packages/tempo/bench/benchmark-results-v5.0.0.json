@@ -1,0 +1,73 @@
+{
+  "runAt": "2026-11-28T23:51:16.050Z",
+  "version": "5.0.0",
+  "iterations": 100,
+  "baselineRaw": {
+    "label": "A. Baseline (v5.0.0 stock + WeakCache, 20-entry corpus)",
+    "totalTimeMs": 2061.36,
+    "opsPerSec": 970,
+    "microSecPerOp": 1030.68,
+    "successCount": 2000,
+    "failureCount": 0,
+    "successRate": "100.0%",
+    "heapDeltaMb": 75.16
+  },
+  "moduleResults": [
+    {
+      "name": "Native Date",
+      "totalTimeMs": 0.36,
+      "microSecPerOp": 0.18,
+      "successCount": 500,
+      "failureCount": 1500,
+      "successRate": "25.0%",
+      "heapDeltaMb": 0.23
+    },
+    {
+      "name": "Tempo (mode: auto)",
+      "totalTimeMs": 1915.19,
+      "microSecPerOp": 957.59,
+      "successCount": 2000,
+      "failureCount": 0,
+      "successRate": "100.0%",
+      "heapDeltaMb": 70.01
+    },
+    {
+      "name": "Tempo (mode: defer)",
+      "totalTimeMs": 1892.8,
+      "microSecPerOp": 946.4,
+      "successCount": 2000,
+      "failureCount": 0,
+      "successRate": "100.0%",
+      "heapDeltaMb": 65.3
+    },
+    {
+      "name": "Tempo (mode: strict)",
+      "totalTimeMs": 2153.38,
+      "microSecPerOp": 1076.69,
+      "successCount": 2000,
+      "failureCount": 0,
+      "successRate": "100.0%",
+      "heapDeltaMb": 105.16
+    }
+  ],
+  "repeatedMemoization": {
+    "label": "C. WeakCache Repeated Memoization (v5.0.0)",
+    "totalTimeMs": 2085.64,
+    "opsPerSec": 959,
+    "microSecPerOp": 1042.82,
+    "successCount": 2000,
+    "failureCount": 0,
+    "successRate": "100.0%",
+    "heapDeltaMb": 97.98
+  },
+  "localizedModifiers": {
+    "label": "D. Localized fr-FR modifiers (v5 registry)",
+    "totalTimeMs": 1034.1,
+    "opsPerSec": 774,
+    "microSecPerOp": 1292.63,
+    "successCount": 800,
+    "failureCount": 0,
+    "successRate": "100.0%",
+    "heapDeltaMb": 55.11
+  }
+}

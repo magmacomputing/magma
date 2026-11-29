@@ -109,13 +109,15 @@ While the native Temporal API gives you perfect primitives (`ZonedDateTime`, `Pl
 | **Timezones** | IANA String Support | Advanced fallback & auto-syncing |
 | **Domain Logic** | ❌ Build it yourself | ✅ Plugins (`astro`, `sync`) |
 | **Natural Language**| ❌ Manual parsing | ✅ "next Friday 3pm" |
+| **Formatting** | ❌ Verbose `Intl` option bags | ✅ Token masks & modifiers (`{mon} {dd:ord}`, `{#qtr}`) |
 
 ### The Missing Domain Layer
 
 *   **🗣️ Natural Language & Smart Parsing**: Parse natural language phrases (e.g. "next Friday 3pm", "two days ago") with zero-cost lazy evaluation and functional aliases.
+*   **🎨 Expressive Formatting**: Bracketed layout masks (`{wkd}, {mon} {dd:ord}`) with modifiers (`:ord` with configurable localized ordinal dictionaries, `:roman`, `:compact`) and semantic Term tokens (`{#quarter}`)—without `Intl.DateTimeFormat` boilerplate.
 *   **🌍 Zero-Bundle Localization**: Multi-language date parsing and formatting powered natively by ECMAScript `Intl`—no heavy static locale dictionaries required.
-*   **🧩 Extensible & AI-Ready**: Modular plugin ecosystem for astronomical cycles (`astro`), financial quarters (`finance`), schedulers (`ticker`), and LLM-powered parsing (`ai`).
-*   **🏗️ Future-Proof & Ultra-Lightweight**: Built natively on the TC39 Stage 4 `Temporal` foundation with zero external dependencies and full tree-shaking support.
+*   **🧩 Extensible & AI-Ready**: Modular plugin ecosystem for astronomical cycles (`celestial`), fiscal quarters (`FiscalTerm`), schedulers (`ticker`), and LLM-powered parsing (`ai`).
+*   **🏗️ Future-Proof & Ultra-Lightweight**: Built natively on the ECMAScript `Temporal` foundation with zero external dependencies and full tree-shaking support.
 
 ---
 

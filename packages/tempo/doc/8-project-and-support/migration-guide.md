@@ -179,8 +179,8 @@ In v5.0.0, the Term system undergoes a breaking architectural refinement to alig
 * **`QuarterTerm` (`qtr` / `quarter`) strictly ISO 8601-2 aligned:**
   * Calendar quarters strictly map to standard Gregorian calendar quarters (`Q1` = Jan 1, `Q2` = Apr 1, `Q3` = Jul 1, `Q4` = Oct 1) globally, completely decoupled from geographic hemisphere (`sphere`).
   * The legacy `fiscal` field on `QuarterTerm` scope has been removed.
-* **Dedicated `FiscalTerm` (`fqtr` / `fiscal`) — Superseding `@tempo-kit/plugin-finance`:**
-  * Financial, corporate, and jurisdictional fiscal quarters have moved into the built-in `FiscalTerm` plugin (`tempo-kit/terms`), superseding the standalone `@tempo-kit/plugin-finance` package.
+* **Dedicated `FiscalTerm` (`fqtr` / `fiscal`) — Superseding `@magmacomputing/tempo-plugin-finance`:**
+  * Financial, corporate, and jurisdictional fiscal quarters have moved into the built-in `FiscalTerm` plugin (`tempo-kit/terms`), superseding the standalone `@magmacomputing/tempo-plugin-finance` package.
   * Standard range keys are `'FQ1'`, `'FQ2'`, `'FQ3'`, `'FQ4'` (replacing numeric `t.finance.fiscalQuarter` `1..4`).
   * Provides a direct numeric `year: number` (e.g. `2026`, replacing `t.finance.taxYear`).
   * Supports configurable options `{ startMonth?: number, startDay?: number, country?: string }` with automated jurisdictional defaults (including `timeZone` country inference) and resolved `config` metadata on `t.term.fiscal.config`.

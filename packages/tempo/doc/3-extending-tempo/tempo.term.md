@@ -23,16 +23,16 @@ A Term plugin answers a single question:
 
 Each plugin holds a static list of **range boundaries** (e.g. the start of each meteorological season) and a **`define` function** that is called — with the `Tempo` instance as its `this` context — to determine into which boundary the instance falls.
 
-Plugin expose two views of that result via the `Tempo.term` object:
+Each Term plugin exposes two views of that result via the `tempo.term` object:
 
 | Property | Returns |
 |---|---|
-| `tempo.term.<key>` | A short identifier string (e.g. `'qtr'`, `'szn'`, `'zdc'`) |
-| `tempo.term.<scope>` | The full matching range object, with all metadata fields (e.g. `key`, `day`, `month`, `year`, `sphere`, etc.) |
+| `tempo.term.<key>` | A short identifier string (e.g. `'Q1'`, `'Summer'`, `'Morning'`) |
+| `tempo.term.<scope>` | The full matching range object, with all metadata fields (e.g. `key`, `keys`, `span`, etc.) |
 
-The `<key>` and `<scope>` are defined by the plugin author, where the intent of the `<key>` is to provide a short identifier value, and the intent of the `<scope>` is to provide the full matching range object.
+The `<key>` and `<scope>` names are defined by the plugin author, where `<key>` (e.g. `qtr`, `szn`) returns a concise identifier value and `<scope>` (e.g. `quarter`, `season`) returns the full matching range object.
 
-## Provided Plugin
+## Provided Plugins
 
 ::: info
 Meteorological Seasons require an explicit sphere configuration (`sphere: 'north'`, `'south'`, or `'equator'`). Calendar Quarters are strictly decoupled from hemisphere.
@@ -55,24 +55,23 @@ t.term.quarter.span.progress // → 0.5055 (normalized 0.0 .. 1.0)
 
 ### `fqtr` / `fiscal` — Fiscal Quarters
 
-Divides corporate or governmental financial cycles into four fiscal quarters (`FQ1`, `FQ2`, `FQ3`, `FQ4`). Supports configurable start months (and optional `startDay`, e.g. `6` for the UK April 6 personal tax year) or automated jurisdictional defaults (e.g., Australia starting July 1, UK/India starting April 1; `'US'`, `geo.country: 'US'`, and `en-US` select January 1, whereas US federal reporting uses `country: 'US_FED'` or `startMonth: 10` for an October 1 start). Provides numeric `year: number` for direct financial arithmetic.
+Divides corporate or governmental financial cycles into four fiscal quarters (`FQ1`–`FQ4`) with a numeric `year` for direct financial arithmetic. Configure your default jurisdiction or custom cycle once at activation time via `Tempo.use(FiscalTerm({ ... }))` (e.g. `country: 'AU'` for July 1, `'GB'`/`'IN'` for April 1, `'US_FED'` for October 1, or custom `startMonth` / `startDay` such as `{ startMonth: 4, startDay: 6 }` for the UK personal tax year):
 
 ```ts
+import { Tempo } from 'tempo-kit';
 import { FiscalTerm } from 'tempo-kit/terms';
-Tempo.use(FiscalTerm);
 
-// Jurisdictional lookup via pluginOptions or geo.country
-const tAU = new Tempo('15-Feb-2026', { pluginOptions: { fiscal: { country: 'AU' } } });
-tAU.term.fqtr              // → 'FQ3'
-tAU.term.fiscal.year       // → 2026
-tAU.term.fiscal.span.start // → Tempo('2026-01-01T00:00:00')
+// Configure default fiscal cycle at activation time
+Tempo.use(FiscalTerm({ country: 'AU' }));
 
-// Or via GeoConfig or custom startMonth in pluginOptions
-const tGeoAU = new Tempo('15-Feb-2026', { geo: { country: 'AU' } });
-tGeoAU.term.fqtr           // → 'FQ3'
+const t = new Tempo('15-Feb-2026');
+t.term.fqtr              // → 'FQ3'
+t.term.fiscal.year       // → 2026
+t.term.fiscal.span.start // → Tempo('2026-01-01T00:00:00')
 
-const tCustom = new Tempo('15-Feb-2026', { pluginOptions: { fiscal: { startMonth: 4 } } });
-tCustom.term.fiscal.key    // → 'FQ4'
+// Override per instance when needed (via pluginOptions or geo.country)
+const tUK = new Tempo('15-Feb-2026', { pluginOptions: { fiscal: { country: 'GB' } } });
+tUK.term.fiscal.key      // → 'FQ4' (April 1 start)
 ```
 
 ### `szn` / `season` — Meteorological Seasons
@@ -94,25 +93,6 @@ tSouth.term.szn     // → 'Winter'  (southern hemisphere)
 const tTropics = new Tempo('15-Apr-2025', { sphere: 'equator' });
 tTropics.term.szn   // → 'Wet'     (equatorial bimodal cycle)
 tTropics.term.season.label // → 'Long Wet' ('Long Wet', 'Long Dry', 'Short Wet', 'Short Dry')
-```
-
-### `zdc` / `zodiac` — Astrological Zodiac
-
-Determines the Western astrological sign for the date when `ZodiacTerm` is registered from `@tempo-kit/plugin-cultural` (`EasternTerm` provides the Chinese/lunar zodiac).
-
-```ts
-import { CulturalPlugin, ZodiacTerm, EasternTerm } from '@tempo-kit/plugin-cultural';
-Tempo.use(CulturalPlugin); // or Tempo.use([ZodiacTerm, EasternTerm])
-
-const t = new Tempo('14-Mar-2025');
-
-t.term.zdc          // → 'Pisces'
-t.term.zodiac
-// → { key: 'Pisces', symbol: 'Fish', emoji: '♓', group: 'western', keys: [...], span: { ... } }
-t.term.zodiac.keys  // → ['Aries', 'Taurus', ..., 'Pisces']
-
-t.term.eastern       // → 'Snake'
-t.term.shengxiao.key // → 'Snake'
 ```
 
 ### `tod` / `timeOfDay` — Daily Time Periods
@@ -145,10 +125,9 @@ The static `Tempo.terms` getter returns a read-only list of all registered plugi
 ```ts
 Tempo.terms
 // → [
-//     { key: 'qtr', scope: 'quarter',  description: 'Calendar Quarter' },
-//     { key: 'szn', scope: 'season',   description: 'Meteorological season' },
-//     { key: 'zdc', scope: 'zodiac',   description: 'Astrological Zodiac sign' },
-//     { key: 'tod', scope: 'timeOfDay',   description: 'Daily time period' },
+//     { key: 'qtr', scope: 'quarter',   description: 'Calendar Quarter' },
+//     { key: 'szn', scope: 'season',    description: 'Meteorological season' },
+//     { key: 'tod', scope: 'timeOfDay', description: 'Daily time period' },
 //   ]
 ```
 
@@ -165,14 +144,7 @@ import { CivicTerms } from 'tempo-kit/terms';
 Tempo.use(CivicTerms);
 ```
 
-### 2. Cultural Term Plugin (`@tempo-kit/plugin-cultural`)
-Loads traditional/cultural terms (`ZodiacTerm`, `EasternTerm`) as a standalone plugin without affecting core bundle size:
-```typescript
-import { Tempo } from 'tempo-kit/core';
-import { CulturalPlugin } from '@tempo-kit/plugin-cultural';
-
-Tempo.use(CulturalPlugin);
-```
+*(For cultural and traditional calendar Terms such as Western and East Asian Zodiac signs, see the standalone [`@tempo-kit/plugin-cultural`](../9-plugins/cultural.index.md) plugin documentation.)*
 
 ### 3. Surgical Opt-in (Individual Terms)
 Best for maximum bundle-size optimization—import only the specific term you use from `tempo-kit/terms/*`:
@@ -285,34 +257,37 @@ Every `Tempo` instance created after that point will have the custom Term availa
 Since `Tempo` preserves non-standard configuration options in its internal `config` object, you can use `Tempo.init()` to provide values that your custom Term plugin can later reference.
 
 ```ts
-// 1. Initialize with a custom 'business' config option
+// 1. Initialize with a custom domain config option
 Tempo.init({
-  fiscalYearStart: 7 // e.g., July
+  academicYearStart: 9 // e.g., September
 });
 
-// 2. Define a term that uses this custom property
+// 2. Define a custom Term that reads this config property
 Tempo.use({
-  key: 'cfy',
-  scope: 'fiscal',
-  description: 'Custom Fiscal Year',
+  key: 'acad',
+  scope: 'academicYear',
+  description: 'Custom Academic Year',
   define: function(this: Tempo, keyOnly?: boolean) {
-    const startMonth = this.config.fiscalYearStart ?? 1;
-    const isPastStart = this.mm >= startMonth;
-    const year = `FY${this.yy - Number(!isPastStart)}`;
+    const startMonth = (this.config as any).academicYearStart ?? 9;
+    const startYear = this.mm >= startMonth ? this.yy : this.yy - 1;
+    const label = `AY${startYear}-${String(startYear + 1).slice(-2)}`;
 
     return keyOnly
-      ? year
-      : { key: year, year, startMonth };
+      ? label
+      : { key: label, startYear, startMonth };
   }
 });
 
 const t = new Tempo('2025-02-15');
-console.log(t.term.cfy); // → "FY2024" (because it's before July 2025)
+console.log(t.term.acad); // → "AY2024-25" (before September 2025)
 ```
 
 ## 🧭 Writing Math-Aware Terms
 
 To unlock Tempo's advanced **Term Traversal** (e.g., `t.add({ '#quarter': 1 })`) and **Ticker Syncing**, a plugin provides semantic **boundaries and duration metrics** via `span: TermSpan` (`span.start`, `span.end`, `span.total`, `span.elapsed`, `span.remaining`, `span.progress`).
+
+> [!NOTE]
+> **`span.progress` Precision & Bounds**: `span.progress` is clamped to `[0, 1]` and rounded to **4 decimal places** (`0.0001` steps). Both endpoints are reachable: `0` at `span.start` (and within the first `0.005%` of the span), and `1` within the final `0.005%` before `span.end` (even on half-open `[start, end)` ranges, e.g., the final ~6.5 minutes of a 90-day quarter) or when evaluated against an `anchor >= span.end`.
 
 ### The `getTermRange` Helper
 The library provides a specialized helper that calculates these boundaries and progress metrics automatically based on your `ranges` array.
