@@ -59,7 +59,7 @@ const frCorpus: string[] = [
 
 function timedRun(label: string, data: string[], iterations: number, tempoOptions: any) {
 	// Warm-up pass
-	for (const d of data) new Tempo(d, { catch: true, ...tempoOptions });
+	for (const d of data) void new Tempo(d, { catch: true, ...tempoOptions }).isValid;
 
 	if (global.gc) global.gc();
 	let success = 0, failure = 0;

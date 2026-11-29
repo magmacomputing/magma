@@ -39,6 +39,8 @@ const logoUrl = computed(() => {
 });
 
 function handleVersionNavClick(event: MouseEvent) {
+	if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+		return;
 	const target = event.target as HTMLElement | null;
 	const anchor = target?.closest('a');
 	if (!anchor) return;

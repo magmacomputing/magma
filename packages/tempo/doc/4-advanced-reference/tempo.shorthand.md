@@ -64,7 +64,7 @@ Modifiers control the direction and inclusivity of the search.
 The "Slick" engine uses two different sorting strategies to ensure results feel "natural."
 
 ### Proximity Resolution (Identifiers)
-When you use a simple identifier like `#zodiac.aries`, Tempo uses **Past-Leaning Resolution**. It finds the most recent instance of Aries that has already started. If you are *currently* in Aries, it returns the start of the current one.
+When you use a simple identifier like `#season.summer`, Tempo uses **Past-Leaning Resolution**. It finds the most recent instance of Summer that has already started. If you are *currently* in Summer, it returns the start of the current one.
 
 ### Momentum Resolution (Shifters)
 When you use a shifter like `>q1`, Tempo uses **Chronological Momentum**. It ignores where you are now and looks exclusively into the future for the next occurrence.

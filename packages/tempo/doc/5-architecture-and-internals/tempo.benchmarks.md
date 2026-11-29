@@ -95,12 +95,12 @@ When evaluated with [`bench.v5.0.0.ts`](https://github.com/magmacomputing/magma/
 | **Tempo (Strict)** | **1,076.69 µs** | 2,153.38 ms | **100.0%** | 105.16 MB | ~2.08× faster than v4.4.3; bypasses heuristic fallback attempts. |
 
 #### Additional `v5.0.0` Throughput Profiles
-- **Stock Baseline (`WeakCache`)**: `1,030.68 µs / op` (`970 ops/sec`, `100.0%` success rate) over the 20-entry mixed corpus.
-- **Repeated ISO Memoization (`WeakCache`, 2,000 ops)**: `1,042.82 µs / op` (`959 ops/sec`, `100.0%` success rate).
-- **Localized `fr-FR` Modifiers (800 ops)**: `1,292.63 µs / op` (`774 ops/sec`, `100.0%` success rate).
+- **Stock Baseline (`WeakCache`, 20-entry `baseCorpus` × 100 iterations = 2,000 ops)**: `1,030.68 µs / op` (`970 ops/sec`, `100.0%` success rate).
+- **Repeated ISO Memoization (`WeakCache`, 4-entry `repeatCorpus` × 500 iterations = 2,000 ops)**: `1,042.82 µs / op` (`959 ops/sec`, `100.0%` success rate).
+- **Localized `fr-FR` Modifiers (8-entry `frCorpus` × 100 iterations = 800 ops)**: `1,292.63 µs / op` (`774 ops/sec`, `100.0%` success rate).
 
 #### 🔍 Key Takeaways
 
 1. **Sub-Millisecond Rich Parsing**: Native `Date` is fast (`0.18 µs`) on strict ISO/RFC strings, but fails `75%` of the mixed corpus (`25.0%` success). Tempo resolves **100.0%** of the corpus at **~0.95 ms / op** in `auto` and `defer` modes.
-2. **2×+ Throughput Improvement Over `v4.4.3`**: Across baseline, `auto`, `defer`, `strict`, `WeakCache` memoization, and localized modifiers, `v5.0.0` runs **2.08×–2.36× faster** than `v4.4.3` on the identical 20-entry corpus.
+2. **2×+ Throughput Improvement Over `v4.4.3`**: Compared against the committed `v4.4.3` benchmark artifact (`v4.4.3` time ÷ `v5.0.0` time), `v5.0.0` records **2.08×–2.36×** lower per-operation timings across the three corpora (`baseCorpus` 20×100, `repeatCorpus` 4×500, and `frCorpus` 8×100). Note that the `v5.0.0` `BenchmarkModule` harness adds a per-mode warm-up loop and a pre-timing `gc()` call (`--expose-gc`) not present in the `v4.4.3` run, so part of the `auto`/`defer`/`strict` reduction reflects cleaner warm-up/GC isolation in addition to engine gains.
 3. **Adapt This Test**: The runner script used to generate these results is available in the `bench/runner.test.ts` directory. You can use it as a scaffold to test Tempo against your own unique datasets.

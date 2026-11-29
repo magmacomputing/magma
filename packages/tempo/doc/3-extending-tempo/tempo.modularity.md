@@ -49,7 +49,7 @@ Handles string parsing and token extraction. This is included automatically in t
 
 
 ### Terms Module (`tempo-kit` / `tempo-kit/terms`)
-Adds support for semantic Terms like `quarter`, `season`, `zodiac`, and `period`. There are two ways to enable Terms in a Core environment:
+Adds support for semantic Terms like `quarter`, `fiscal`, `season`, and `timeOfDay`. There are two ways to enable Terms in a Core environment:
 
 #### 1. Civic Terms (`tempo-kit/terms`)
 Enables standard Civic Terms (`#quarter`, `#season`, `#timeOfDay`) without loading the full `tempo-kit` bundle.
