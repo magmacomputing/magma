@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme';
 import { useData, withBase } from 'vitepress';
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 
 declare const __V4_ROUTES__: string[];
 
@@ -38,32 +38,39 @@ const logoUrl = computed(() => {
 	return withBase('/tempo-logo.svg');
 });
 
-function handleVersionNavClick(event: MouseEvent) {
-	if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-		return;
-	const target = event.target as HTMLElement | null;
-	const anchor = target?.closest('a');
-	if (!anchor) return;
-	const href = anchor.getAttribute('href') || '';
-	if (!href.endsWith('/v4/index.html') && href !== '/v4/index.html') return;
-
+const v4CounterpartHref = computed(() => {
 	const relPath = (page.value.relativePath || '').replace(/\\/g, '/');
 	const candidate = !relPath || relPath === 'index.md' || relPath === 'README.md'
 		? 'README.html'
 		: relPath.replace(/\.md$/, '.html');
+	return v4RouteSet.has(candidate)
+		? withBase(`/v4/${candidate}`)
+		: withBase('/v4/index.html');
+});
 
-	if (v4RouteSet.has(candidate)) {
-		event.preventDefault();
-		window.location.assign(withBase(`/v4/${candidate}`));
+function syncV4SwitchLinks() {
+	const targetHref = v4CounterpartHref.value;
+	const links = document.querySelectorAll<HTMLAnchorElement>('.VPNav a[data-v4-switch], .VPNav a[href$="/v4/index.html"]');
+	for (const link of links) {
+		link.dataset.v4Switch = 'true';
+		link.setAttribute('href', targetHref);
 	}
 }
 
 onMounted(() => {
-	document.addEventListener('click', handleVersionNavClick);
+	syncV4SwitchLinks();
+	document.addEventListener('pointerdown', syncV4SwitchLinks, true);
+	document.addEventListener('focusin', syncV4SwitchLinks, true);
 });
 
 onUnmounted(() => {
-	document.removeEventListener('click', handleVersionNavClick);
+	document.removeEventListener('pointerdown', syncV4SwitchLinks, true);
+	document.removeEventListener('focusin', syncV4SwitchLinks, true);
+});
+
+watch(v4CounterpartHref, async () => {
+	await nextTick();
+	syncV4SwitchLinks();
 });
 </script>
 
