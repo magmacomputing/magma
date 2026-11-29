@@ -100,18 +100,39 @@ describe('Unicode LDML Parsing', () => {
 		expect(t3.toDateTime().offset).toBe('+05:00');
 	});
 
-	it('matches first candidate format across array of masks', () => {
-		const masks = ['yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy'];
-		const t1 = Tempo.dialects.fromFormats('2026-10-24', masks);
-		const t2 = Tempo.dialects.fromFormats('24/10/2026', masks);
+	it('matches first candidate format across array of masks without logging errors for rejected candidates', () => {
+		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const masks = ['yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy'];
+			const t1 = Tempo.dialects.fromFormats('2026-10-24', masks);
+			const t2 = Tempo.dialects.fromFormats('24/10/2026', masks);
+			const t3 = Tempo.fromFormats('24/10/2026 15:30', [
+				'yyyy-MM-dd HH:mm',
+				'dd/MM/yyyy HH:mm',
+			]);
 
-		expect(t1.isValid).toBe(true);
-		expect(t1.dd).toBe(24);
-		expect(t1.mm).toBe(10);
+			expect(t1.isValid).toBe(true);
+			expect(t1.dd).toBe(24);
+			expect(t1.mm).toBe(10);
 
-		expect(t2.isValid).toBe(true);
-		expect(t2.dd).toBe(24);
-		expect(t2.mm).toBe(10);
+			expect(t2.isValid).toBe(true);
+			expect(t2.dd).toBe(24);
+			expect(t2.mm).toBe(10);
+
+			expect(t3.isValid).toBe(true);
+			expect(t3.dd).toBe(24);
+			expect(t3.mm).toBe(10);
+			expect(t3.hh).toBe(15);
+			expect(t3.mi).toBe(30);
+			expect(t3.config.silent).not.toBe(true);
+
+			expect(errorSpy).not.toHaveBeenCalled();
+			expect(warnSpy).not.toHaveBeenCalled();
+		} finally {
+			errorSpy.mockRestore();
+			warnSpy.mockRestore();
+		}
 	});
 
 	it('parses week of year and validates week limits for the given year', () => {

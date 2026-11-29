@@ -5,11 +5,14 @@ All notable changes to `@tempo-kit/plugin-dialects` will be documented in this f
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - 2026-11-27
+## [2.0.1] - 2026-12-01
 
-### Breaking Changes
-- Migrated package namespace from `@magmacomputing/tempo-plugin-dialects` to `@tempo-kit/plugin-dialects`.
-- Updated `peerDependencies` to `tempo-kit@^5.0.0`.
+### Fixed
+- **Silent Candidate Probing in `fromFormats`**: Silenced speculative candidate parsing in `Tempo.fromFormats()` and `Tempo.dialects.fromFormats()` so rejected earlier masks no longer log spurious `[Tempo] ParseModule error` stack traces to the console when a subsequent candidate succeeds, while preserving the caller's `silent` option on the returned `Tempo` instance and on total parse failures.
+- **Deduplicated Multi-Candidate Parser**: Consolidated `Tempo.fromFormats()` and `Tempo.dialects.fromFormats()` onto a shared internal `parseFromFormats` helper.
+
+### Documentation
+- Updated `design-philosophy-and-omissions.md` to document Tempo's orthogonal `:genitive` modifier (`{mon:genitive}`, `{wkd:genitive}`) for inflected language month and weekday names.
 
 ## [2.0.0] - 2026-11-27
 

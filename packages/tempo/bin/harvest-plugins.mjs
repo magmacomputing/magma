@@ -6,8 +6,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const pluginsDir = path.resolve(__dirname, '../../../packages/plugins');
+const nodeModulesDir = path.resolve(__dirname, '../../../node_modules/@magmacomputing');
 const targetDir = path.resolve(__dirname, '../doc/9-plugins');
 const sidebarOutputFile = path.resolve(__dirname, '../.vitepress/theme/data/plugins-sidebar.json');
+
+const RE_H1 = /^#\s+(.+)$/m;
+const RE_INLINE_CODE = /`([^`]+)`/g;
+const RE_MD_LINK_LABEL = /\[([^\]]+)\]\([^)]+\)/g;
+const RE_WORD_SEP = /[-_]/;
+const RE_TOPIC_GUIDES_HEADING = /^##\s+Topic Guides\b[^\r\n]*/m;
+const RE_NEXT_H2 = /\r?\n##\s+/;
+const RE_SIBLING_MD_LINK = /\]\(\.\/([^/#?)]+)\.md(?:[#?][^)]*)?\)/g;
+const RE_REWRITE_SIBLING_MD = /\]\(\.\/([^/]+)\.md(?:([#?][^)]*))?\)/g;
+const RE_REWRITE_SIBLING_HREF = /href="\.\/([^/"#?]+?)\.(?:md|html)(?:([#?][^"]*))?"/g;
+const RE_REWRITE_CROSS_PLUGIN = /\]\(\.\.\/\.\.\/([^/]+)\/doc\/([^/]+)\.md(?:([#?][^)]*))?\)/g;
+const RE_REWRITE_CORE_DOC = /\]\(\.\.\/\.\.\/\.\.\/tempo\/doc\/([^)]+)\)/g;
 
 fs.rmSync(targetDir, { recursive: true, force: true });
 fs.mkdirSync(targetDir, { recursive: true });
@@ -15,115 +28,125 @@ fs.mkdirSync(targetDir, { recursive: true });
 // Track normalised plugin IDs to detect collisions early (e.g. both '.setup/' and 'setup/' present)
 const usedPluginIds = new Map(); // pluginId -> original directory name
 const harvestedByPlugin = new Map(); // pluginId -> Array<{ basename: string, title: string, link: string }>
+const metaByPlugin = new Map(); // pluginId -> { groupName?: string, order?: string[], titles?: Record<string, string> }
+const derivedOrderByPlugin = new Map(); // pluginId -> string[]
 
-const KNOWN_TITLES = {
-  'ai.index': 'Overview',
-  'ai.onboarding': 'AI Configuration & Onboarding Guide',
-  'ai.init': 'Initialization (initAI)',
-  'ai.parse': 'Smart Parsing (parseAI)',
-  'ai.format': 'Narrative Formatting (formatAI)',
-  'ai.extract': 'Entity Extraction (extractAI)',
-  'ai.recurrence': 'Recurrence Rules (recurrenceAI)',
-  'ai.schedule': 'Conflict Scheduling (scheduleAI)',
-  'ai.diff': 'Time Differences (diffAI)',
-  'ai.context': 'Regional Context (contextAI)',
-  'ai.modes': 'Execution Modes',
-  'ai.security': 'Security & PII Protection',
-  'ai.grounding': 'Grounding & Normalization',
-  'ai.rate-limits': 'Rate Limits & Caching',
-  'ai.architecture': 'Provider Architecture',
-  'astro.index': 'Astro (Seasons & Solstices)',
-  'batch.index': 'Batch (Multi-Threaded SAB)',
-  'celestial.index': 'Celestial (Solar & Lunar Ephemeris)',
-  'geo.index': 'Geo (IP & Location Lookup)',
-  'snap.index': 'Snap (Block Rounding)',
-  'sync.index': 'Sync (Thread Synchronization)',
-  'ticker.index': 'Ticker (Execution Loop)',
-  'ticker.intervals-and-scheduling': 'Intervals & Scheduling Engines',
-  'ticker.resource-management': 'Resource Management & Lifecycle',
-  'ticker.reactive-clocks-and-events': 'Event Streams & Reactive Clocks',
-  'ntp.index': 'NTP (Network Time Synchronization)',
-  'ntp.use-cases-and-patterns': 'Use Cases & Production Patterns',
-  'ntp.ticker-integration': 'Ticker Integration & Atomic Clocks',
-  'ntp.algorithms-and-precision': 'Cristian Algorithm & Precision Specs',
-  'dialects.index': 'Dialects (Luxon, strftime, Moment)',
-  'spatial.index': 'Spatial (GIS, Haversine & Transit)',
-  'spatial.transit-and-navigation': 'Transit, Velocity & Navigation',
-  'spatial.geofencing': 'Spatial Geofencing & Bounding Boxes',
-  'spatial.solar-offset': 'Natural Solar Time Offset',
-  'roman.index': 'Roman (Classical Calendar & AUC)',
-  'roman.calendar-mechanics': 'Classical Fasti & Lunar Anchors',
-  'roman.use-cases-and-patterns': 'Use Cases & Production Patterns',
-};
+function loadPluginMeta(docDir) {
+  const metaPath = path.join(docDir, '_meta.json');
+  if (!fs.existsSync(metaPath))
+    return {};
 
-function extractTitle(content, pluginId, basename) {
-  const key = `${pluginId}.${basename}`;
-  if (KNOWN_TITLES[key]) return KNOWN_TITLES[key];
+  try {
+    return JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+  } catch (err) {
+    throw new Error(`harvest-plugins: failed to parse ${metaPath}: ${err.message}`);
+  }
+}
 
-  const match = content.match(/^#\s+(.+)$/m);
+function deriveOrderFromIndex(indexContent) {
+  let scope = indexContent;
+  const headingMatch = RE_TOPIC_GUIDES_HEADING.exec(indexContent);
+  if (headingMatch) {
+    const afterHeading = indexContent.slice(headingMatch.index + headingMatch[0].length);
+    const nextH2 = RE_NEXT_H2.exec(afterHeading);
+    scope = nextH2 ? afterHeading.slice(0, nextH2.index) : afterHeading;
+  }
+
+  const order = ['index'];
+  RE_SIBLING_MD_LINK.lastIndex = 0;
+  for (const match of scope.matchAll(RE_SIBLING_MD_LINK)) {
+    const target = match[1];
+    if (!order.includes(target))
+      order.push(target);
+  }
+  RE_SIBLING_MD_LINK.lastIndex = 0;
+
+  return order;
+}
+
+function extractTitle(content, basename, meta) {
+  if (meta.titles?.[basename])
+    return meta.titles[basename];
+
+  const match = content.match(RE_H1);
   if (match) {
     return match[1]
-      .replace(/`([^`]+)`/g, '$1')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(RE_INLINE_CODE, '$1')
+      .replace(RE_MD_LINK_LABEL, '$1')
       .trim();
   }
 
   return basename
-    .split(/[-_]/)
+    .split(RE_WORD_SEP)
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ');
 }
 
-const nodeModulesDir = path.resolve(__dirname, '../../../node_modules/@magmacomputing');
+function getPluginGroupName(pluginId, meta) {
+  if (meta.groupName)
+    return meta.groupName;
+
+  const capitalized = pluginId.charAt(0).toUpperCase() + pluginId.slice(1);
+  return `${capitalized} Plugin`;
+}
 
 function harvest(dir, pluginDirName, pluginId, isExternal = false) {
   const docDir = path.join(dir, pluginDirName, 'doc');
-  if (!fs.existsSync(docDir)) return;
+  if (!fs.existsSync(docDir))
+    return;
 
   const files = fs.readdirSync(docDir).filter(f => f.endsWith('.md'));
-  if (files.length === 0) return;
+  if (files.length === 0)
+    return;
 
   if (usedPluginIds.has(pluginId)) {
-    if (isExternal) {
-      // Local plugin takes precedence over node_modules, just skip.
-      return;
-    }
+    if (isExternal)
+      return; // Local plugin takes precedence over node_modules
+
     const conflict = usedPluginIds.get(pluginId);
     throw new Error(
       `harvest-plugins: name collision detected!\n` +
       `  Both '${conflict}' and '${pluginDirName}' normalise to pluginId '${pluginId}'.\n` +
-      `  Rename one of the plugin directories to resolve the conflict.`
+      `  Rename one of the plugin directories to resolve the conflict.`,
     );
   }
   usedPluginIds.set(pluginId, pluginDirName);
+
+  const meta = loadPluginMeta(docDir);
+  metaByPlugin.set(pluginId, meta);
 
   if (!harvestedByPlugin.has(pluginId))
     harvestedByPlugin.set(pluginId, []);
 
   for (const file of files) {
-    let content = fs.readFileSync(path.join(docDir, file), 'utf8');
+    const rawContent = fs.readFileSync(path.join(docDir, file), 'utf8');
+    const basename = path.basename(file, '.md');
+
+    if (basename === 'index' && !Array.isArray(meta.order))
+      derivedOrderByPlugin.set(pluginId, deriveOrderFromIndex(rawContent));
+
+    let content = rawContent;
 
     // Rewrite internal sibling links within the same plugin's doc/ folder
     // Maps: ./other.md -> ./[pluginId].other.md
-    content = content.replace(/\]\(\.\/([^/]+)\.md(?:([#?][^)]*))?\)/g, `](./${pluginId}.$1.md$2)`);
-    content = content.replace(/href="\.\/([^/"#?]+?)\.(?:md|html)(?:([#?][^"]*))?"/g, (_m, p1, p2) => {
+    content = content.replace(RE_REWRITE_SIBLING_MD, `](./${pluginId}.$1.md$2)`);
+    content = content.replace(RE_REWRITE_SIBLING_HREF, (_m, p1, p2) => {
       const base = p1.startsWith(`${pluginId}.`) ? p1.slice(pluginId.length + 1) : p1;
       return `href="./${pluginId}.${base}.html${p2 || ''}"`;
     });
 
     // Rewrite cross-plugin relative links so they work in VitePress
     // Maps: ../../[plugin-dir]/doc/[filename].md -> ./[normalised-pluginId].[filename].md
-    content = content.replace(/\]\(\.\.\/\.\.\/([^/]+)\/doc\/([^/]+)\.md(?:([#?][^)]*))?\)/g, (_m, p, f, q) => `](./${p.replace(/^\./, '_')}.${f}.md${q || ''})`);
+    content = content.replace(RE_REWRITE_CROSS_PLUGIN, (_m, p, f, q) => `](./${p.replace(/^\./, '_')}.${f}.md${q || ''})`);
 
     // Rewrite repo-relative links back to core docs during harvesting:
     // Maps: ../../../tempo/doc/[dir]/[file].md -> ../[dir]/[file].md
-    content = content.replace(/\]\(\.\.\/\.\.\/\.\.\/tempo\/doc\/([^)]+)\)/g, `](../$1)`);
+    content = content.replace(RE_REWRITE_CORE_DOC, `](../$1)`);
 
-    const basename = path.basename(file, '.md');
     const outName = `${pluginId}.${basename}.md`;
     fs.writeFileSync(path.join(targetDir, outName), content);
 
-    const title = extractTitle(content, pluginId, basename);
+    const title = extractTitle(content, basename, meta);
     const link = `/doc/9-plugins/${pluginId}.${basename}`;
     harvestedByPlugin.get(pluginId).push({ basename, title, link });
 
@@ -151,135 +174,32 @@ if (fs.existsSync(nodeModulesDir)) {
   }
 }
 
-const PREFERRED_DOC_ORDER = {
-  ai: [
-    'index',
-    'onboarding',
-    'init',
-    'parse',
-    'format',
-    'extract',
-    'recurrence',
-    'schedule',
-    'diff',
-    'context',
-    'modes',
-    'security',
-    'grounding',
-    'rate-limits',
-    'architecture',
-    'use-cases-and-patterns',
-  ],
-  geo: [
-    'index',
-    'provider-gateway',
-    'cultural-sync',
-    'storage-and-caching',
-    'use-cases-and-patterns',
-  ],
-  celestial: [
-    'index',
-    'astro',
-    'solar',
-    'lunar',
-    'tidal',
-    'use-cases-and-patterns',
-  ],
-  cultural: [
-    'index',
-    'use-cases-and-patterns',
-  ],
-  holidays: [
-    'index',
-    'business-days',
-    'regional-calendars',
-    'use-cases-and-patterns',
-  ],
-  ntp: [
-    'index',
-    'algorithms-and-precision',
-    'ticker-integration',
-    'use-cases-and-patterns',
-  ],
-  ticker: [
-    'index',
-    'intervals-and-scheduling',
-    'resource-management',
-    'reactive-clocks-and-events',
-    'use-cases-and-patterns',
-  ],
-  spatial: [
-    'index',
-    'transit-and-navigation',
-    'geofencing',
-    'solar-offset',
-    'use-cases-and-patterns',
-  ],
-  dialects: [
-    'index',
-    'design-philosophy-and-omissions',
-    'migration-and-compatibility',
-    'token-specification',
-    'use-cases-and-patterns',
-  ],
-  batch: [
-    'index',
-    'worker-architecture',
-    'use-cases-and-patterns',
-  ],
-  sync: [
-    'index',
-    'atomic-architecture',
-    'use-cases-and-patterns',
-  ],
-  snap: [
-    'index',
-    'use-cases-and-patterns',
-  ],
-  signals: [
-    'index',
-    'use-cases-and-patterns',
-  ],
-  roman: [
-    'index',
-    'calendar-mechanics',
-    'use-cases-and-patterns',
-  ],
-};
-
-function getPluginGroupName(pluginId) {
-  const customNames = {
-    ai: 'AI Plugin',
-    geo: 'Geo Plugin',
-    celestial: 'Celestial Plugin',
-    ntp: 'NTP Plugin',
-    roman: 'Roman Plugin',
-  };
-  if (customNames[pluginId]) return customNames[pluginId];
-  const capitalized = pluginId.charAt(0).toUpperCase() + pluginId.slice(1);
-  return `${capitalized} Plugin`;
-}
-
 // 3. Generate dynamic multi-sidebar structure for /doc/9-plugins/
 const sidebar = [
   {
     text: 'Plugin Ecosystem',
     items: [
       { text: '← Back to Catalog', link: '/doc/3-extending-tempo/ecosystem' },
-      { text: 'Plugin Setup Guide', link: '/doc/9-plugins/_setup.index' }
-    ]
-  }
+      { text: 'Plugin Setup Guide', link: '/doc/9-plugins/_setup.index' },
+    ],
+  },
 ];
 
 const multiPagePlugins = [];
 const singlePagePlugins = [];
 
 for (const [pluginId, items] of harvestedByPlugin.entries()) {
-  if (pluginId === '_setup') continue;
+  if (pluginId === '_setup')
+    continue;
+
+  const meta = metaByPlugin.get(pluginId) || {};
 
   if (items.length > 1) {
-    // Multi-page doc topic
-    const orderList = PREFERRED_DOC_ORDER[pluginId] || [];
+    // Precedence: doc/_meta.json order -> doc/index.md Topic Guides link order -> alphabetical
+    const orderList = Array.isArray(meta.order)
+      ? meta.order
+      : (derivedOrderByPlugin.get(pluginId) || []);
+
     const sortedItems = [...items].sort((a, b) => {
       if (a.basename === 'index') return -1;
       if (b.basename === 'index') return 1;
@@ -294,24 +214,23 @@ for (const [pluginId, items] of harvestedByPlugin.entries()) {
 
     multiPagePlugins.push({
       pluginId,
-      text: getPluginGroupName(pluginId),
+      text: getPluginGroupName(pluginId, meta),
       collapsed: true,
       items: sortedItems.map(item => ({
         text: item.basename === 'index' ? 'Overview' : item.title,
-        link: item.link
-      }))
+        link: item.link,
+      })),
     });
   } else if (items.length === 1) {
-    // Single-page doc topic
     const item = items[0];
     singlePagePlugins.push({
       text: item.title,
-      link: item.link
+      link: item.link,
     });
   }
 }
 
-// Sort multi-page plugins (e.g. AI first or alphabetical)
+// Sort multi-page plugins (AI first, then alphabetical)
 multiPagePlugins.sort((a, b) => {
   if (a.pluginId === 'ai') return -1;
   if (b.pluginId === 'ai') return 1;
@@ -322,7 +241,7 @@ for (const group of multiPagePlugins) {
   sidebar.push({
     text: group.text,
     collapsed: group.collapsed,
-    items: group.items
+    items: group.items,
   });
 }
 
@@ -333,7 +252,7 @@ if (singlePagePlugins.length > 0) {
   sidebar.push({
     text: 'Single-Feature Community Plugins',
     collapsed: true,
-    items: singlePagePlugins
+    items: singlePagePlugins,
   });
 }
 

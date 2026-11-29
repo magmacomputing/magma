@@ -206,24 +206,27 @@ To maintain visual hierarchy and clean reading UX across VitePress:
 3. **Internal Sibling Navigation**:
    Cross-link between sibling guides within the plugin using relative links (e.g. `[Deep Dive](./deep-dive.md)` or `[Use Cases](./use-cases-and-patterns.md)`). The monorepo harvester automatically translates these into flat VitePress topic routes (`[pluginId].[file].md`).
 
-### Sidebar & Harvester Registration (`packages/tempo/bin/harvest-plugins.mjs`)
+### Sidebar & Harvester Integration (`doc/index.md` & Optional `doc/_meta.json`)
 
-Whenever introducing a new multi-page plugin or adding sub-pages:
-1. Register the plugin's page hierarchy in `PREFERRED_DOC_ORDER` in `packages/tempo/bin/harvest-plugins.mjs`:
-   ```javascript
-   const PREFERRED_DOC_ORDER = {
-     // ...
-     [name]: [
-       'index',
-       'concept-1',
-       'concept-2',
-       'use-cases-and-patterns',
-     ],
-   };
+`packages/tempo/bin/harvest-plugins.mjs` is plugin-agnostic and derives each plugin's VitePress sidebar and bottom **Next Page / Previous Page** chain directly from the plugin's own `doc/` folder (which is excluded from npm tarballs):
+
+1. **Zero-Config Default (Standard Plugins)**:
+   - **Page Order**: Automatically derived from the relative `./*.md` links under `## Topic Guides` in `doc/index.md` (with `'index'` always first and any unlinked files appended alphabetically). Keeping `## Topic Guides` in logical reading order—concluding with `./use-cases-and-patterns.md`—automatically keeps VitePress's sidebar and **Next Page** links in lockstep with zero extra configuration.
+   - **Page Titles**: Extracted from each file's first `# Heading`.
+   - **Group Name**: Defaults to `${Capitalize(pluginId)} Plugin` (e.g. `Dialects Plugin`).
+2. **Optional `doc/_meta.json` Override**:
+   Only add a `packages/plugins/[name]/doc/_meta.json` when a plugin needs custom overrides (e.g. acronym capitalization like `"AI Plugin"` / `"NTP Plugin"`, shorter sidebar titles, or a multi-tier hierarchy where `doc/index.md` does not link every sub-page). All fields are optional:
+   ```json
+   {
+     "groupName": "NTP Plugin",
+     "order": ["index", "concept-1", "concept-2", "use-cases-and-patterns"],
+     "titles": {
+       "concept-1": "Short Sidebar Title"
+     }
+   }
    ```
-2. **Ordering Convention & Topic Guides Lockstep**: Always list `'index'` first, followed by the sub-topic concept pages in the **exact same order** as the `## Topic Guides` list in `doc/index.md`, concluding with `'use-cases-and-patterns'`. VitePress derives its bottom **Next Page / Previous Page** links directly from `PREFERRED_DOC_ORDER`, and any omitted file is appended to the end of the group — causing forward-link navigation to drift out of sync with `doc/index.md`.
-3. Re-run `node packages/tempo/bin/harvest-plugins.mjs` (or `npm run docs:build --workspace=tempo-kit`) to regenerate `packages/tempo/.vitepress/theme/data/plugins-sidebar.json`.
-4. If the plugin name requires custom title capitalization in the sidebar accordion, register it in `getPluginGroupName()` in `harvest-plugins.mjs`.
+   **Precedence**: `doc/_meta.json` (`order` / `titles` / `groupName`) → `doc/index.md` `## Topic Guides` link order & `# H1` headings → alphabetical fallback.
+3. Re-run `node packages/tempo/bin/harvest-plugins.mjs` (or `npm run docs:build --workspace=tempo-kit`) after adding or reordering docs to regenerate `packages/tempo/.vitepress/theme/data/plugins-sidebar.json`.
 
 ### Standard `doc/index.md` Section Skeleton
 

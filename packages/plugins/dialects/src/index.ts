@@ -17,7 +17,7 @@ import { MOMENT_TOKENS, MOMENT_TO_LDML_MAP, type MomentToken } from './engine/di
 import { explain } from './engine/explain.js';
 import { exportDialect } from './engine/export.js';
 import { convertDialect } from './engine/convert.js';
-import { attachDialectShims } from './engine/dialect.shim.js';
+import { attachDialectShims, parseFromFormats } from './engine/dialect.shim.js';
 import type { ConvertOptions, ConvertResult, DialectInput, DialectsInstanceNamespace, DialectsStaticNamespace, ExplainOptions, ExplainResult, ExplainedToken, ExportOptions, ExportResult, ExportedToken } from './types.js';
 
 export {
@@ -116,42 +116,7 @@ export const DialectsPlugin: TempoPlugin = definePlugin({
 				},
 				fromFormats: (input: string, masks: string[], dialectOrOptions?: string | any, options?: any): Tempo => {
 					const opts = isObject(dialectOrOptions) ? dialectOrOptions : { ...options, dialect: dialectOrOptions ?? options?.dialect };
-					if (opts.dialect != null) {
-						return (installedClass as any).from(input, {
-							...opts,
-							format: masks,
-						});
-					}
-					let lastInstance: any;
-					let firstError: unknown;
-					for (const mask of masks) {
-						try {
-							const t = (installedClass as any).from(input, {
-								...opts,
-								format: mask,
-								dialect: detectDialect(mask),
-							});
-							if (t?.isValid) return t;
-							lastInstance = t;
-						} catch (err) {
-							if (firstError === undefined) firstError = err;
-						}
-					}
-					if (lastInstance !== undefined) return lastInstance;
-					try {
-						const fallback = (installedClass as any).from(input, {
-							...opts,
-							format: masks,
-							dialect: DIALECT.Ldml,
-						});
-						if (!fallback?.isValid && firstError !== undefined)
-							throw firstError;
-
-						return fallback;
-					} catch (fallbackErr) {
-						if (firstError !== undefined) throw firstError;
-						throw fallbackErr;
-					}
+					return parseFromFormats(installedClass, input, masks, opts);
 				},
 				explain: (mask: string, dialectOrOptions?: DialectInput | ExplainOptions): ExplainResult => {
 					return explain(mask, dialectOrOptions);
