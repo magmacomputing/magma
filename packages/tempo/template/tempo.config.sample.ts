@@ -39,7 +39,7 @@ export default defineConfig({
 	// -------------------------------------------------------------------------
 	plugins: [
 		// Pattern 0 — Bare registration (default options, backward-compatible):
-		// FinanceNamespace,
+		// FiscalTerm,
 		// CelestialPlugin,
 		// TickerPlugin,
 

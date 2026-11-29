@@ -76,6 +76,18 @@ export class BenchmarkModule {
 
 		// Tempo Modes
 		for (const mode of modes) {
+			// Warm up JIT and clear prior-mode heap allocations before timing
+			for (let j = 0; j < config.data.length; j++) {
+				try {
+					const t = new TempoClass(config.data[j], { mode });
+					void t.isValid;
+				} catch {
+					// ignore invalid inputs during warm-up
+				}
+			}
+			if (typeof (globalThis as any).gc === 'function')
+				(globalThis as any).gc();
+
 			let success = 0;
 			let failure = 0;
 
