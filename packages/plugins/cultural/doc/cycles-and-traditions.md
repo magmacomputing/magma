@@ -6,7 +6,7 @@
 
 # Astronomical, Liturgical & Traditional Cycles
 
-Wave 2 of `@tempo-kit/plugin-cultural` adds four standalone, zero-dependency Terms for traditional solar, ecclesiastical, seasonal rent-day, and demographic cycles.
+`@tempo-kit/plugin-cultural` includes four standalone, zero-dependency Terms for traditional solar, ecclesiastical, seasonal rent-day, and demographic cycles.
 
 ---
 

@@ -6,7 +6,7 @@
 
 # Temporal-Native Calendars (Nengō, Hijri & Hebrew)
 
-Wave 1 of `@tempo-kit/plugin-cultural` wraps `Temporal`'s built-in non-ISO calendar engines (`'japanese'`, `'islamic-umalqura'`, `'islamic-civil'`, `'islamic-tbla'`, and `'hebrew'`) in ergonomic Tempo Terms with script names, metadata, format tokens, and exact calendar spans.
+`@tempo-kit/plugin-cultural` wraps `Temporal`'s built-in non-ISO calendar engines (`'japanese'`, `'islamic-umalqura'`, `'islamic-civil'`, `'islamic-tbla'`, and `'hebrew'`) in ergonomic Tempo Terms with script names, metadata, format tokens, and exact calendar spans.
 
 ---
 

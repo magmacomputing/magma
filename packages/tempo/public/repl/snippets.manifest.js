@@ -508,7 +508,7 @@ console.log('Japanese Era:', t.term.nengo, '->', t.term.era.formatted, '(' + t.t
 console.log('Hijri Month:', t.term.hijri, t.term.islamic.year, '(' + t.term.islamic.arabic + ')');
 console.log('Hebrew Month:', t.term.hebrew, t.term.hebrewMonth.year, '(' + t.term.hebrewMonth.hebrew + ')');
 
-// 4. Wave 2 Cycles: 24 Solar Terms, Liturgical Year, Quarter Days & Generations
+// 4. Solar Terms, Liturgical Year, Quarter Days & Generations
 console.log('Solar Term (Jiéqì):', t.term.jieqi, '(' + t.term.solarTerm.variants.cn.name + ', ' + t.term.solarTerm.english + ')');
 console.log('Liturgical Season:', t.term.liturgy, '(Year ' + t.term.liturgical.liturgicalYear + ', ' + t.term.liturgical.color + ')');
 console.log('Quarter Day Period:', t.term.qday, '(' + t.term.quarterDay.dateLabel + ')');

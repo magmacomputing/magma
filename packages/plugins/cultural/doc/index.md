@@ -93,7 +93,7 @@ Explore detailed guides on each calendar system and production integration patte
 - **[Western & Eastern Zodiac Terms](./zodiac-and-eastern.md)**: `ZodiacTerm` signs & navigation, `EasternTerm` 60-year sexagenary cycle, regional variants (`cn`/`jp`/`kr`/`vn`), and Gregorian year boundaries.
 - **[Temporal-Native Calendars (Nengō, Hijri & Hebrew)](./temporal-calendars.md)**: Japanese Imperial Eras (`NengoTerm` & `OpenTermSpan`), Islamic Hijri variants (`HijriTerm`), and Hebrew Metonic leap-year months (`HebrewTerm`).
 - **[Astronomical, Liturgical & Traditional Cycles](./cycles-and-traditions.md)**: 24 Solar Terms (`JieqiTerm`), Western Liturgical seasons (`LiturgicalTerm`), English/Scottish/Celtic Quarter Days (`QuarterDaysTerm`), and demographic cohorts (`GenerationTerm`).
-- **[Use Cases & Production Patterns](./use-cases-and-patterns.md)**: Regional zodiac localization, Wareki document stamping, Ramadan campaign tracking, Hebrew leap-year scheduling, and Wave 2 cycle recipes.
+- **[Use Cases & Production Patterns](./use-cases-and-patterns.md)**: Regional zodiac localization, Wareki document stamping, Ramadan campaign tracking, Hebrew leap-year scheduling, and seasonal/liturgical cycle recipes.
 
 ---
 
