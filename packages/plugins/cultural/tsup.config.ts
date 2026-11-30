@@ -10,6 +10,10 @@ export default defineConfig({
 		'src/nengo.ts',
 		'src/hijri.ts',
 		'src/hebrew.ts',
+		'src/jieqi.ts',
+		'src/liturgical.ts',
+		'src/quarter-days.ts',
+		'src/generation.ts',
 		'src/install.ts',
 	],
 });

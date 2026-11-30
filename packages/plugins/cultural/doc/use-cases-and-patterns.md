@@ -77,7 +77,9 @@ Tempo.use(NengoTerm);
 
 function formatWarekiInvoiceDate(t: Tempo): string {
   const { formatted, span } = t.term.era;
-  const status = span.end === null ? 'current era' : `ended ${span.end.format('{yyyy}-{mm}-{dd}')}`;
+  const status = span.end === null
+    ? 'current era'
+    : `ended ${span.end.subtract({ days: 1 }).format('{yyyy}-{mm}-{dd}')}`;
   return `${formatted}${t.mm}月${t.dd}日 (${status})`;
 }
 
@@ -87,7 +89,7 @@ console.log(formatWarekiInvoiceDate(invoice));
 
 const historical = new Tempo('2019-04-30T12:00:00', { timeZone: 'Asia/Tokyo' });
 console.log(formatWarekiInvoiceDate(historical));
-// '平成31年4月30日 (ended 2019-05-01)'
+// '平成31年4月30日 (ended 2019-04-30)'
 ```
 
 ---
@@ -147,4 +149,40 @@ console.log(describeAdar(new Tempo('2024-03-15T12:00:00Z')));
 
 console.log(describeAdar(new Tempo('2025-03-05T12:00:00Z')));
 // 'Adar 5785 (אדר) — 12-month common year'
+```
+
+---
+
+## 6. East Asian Solar Terms, Liturgical Theming & Rent Quarter Days
+
+### The Challenge
+Seasonal retail, agricultural schedules, church/parish portals, UK/Scottish property lease engines, and demographic analytics each rely on domain-specific calendar boundaries that shift annually or follow historical legal conventions.
+
+### Implementation Pattern
+
+```typescript
+import { Tempo } from 'tempo-kit';
+import { JieqiTerm } from '@tempo-kit/plugin-cultural/jieqi';
+import { LiturgicalTerm } from '@tempo-kit/plugin-cultural/liturgical';
+import { QuarterDaysTerm } from '@tempo-kit/plugin-cultural/quarter-days';
+import { GenerationTerm } from '@tempo-kit/plugin-cultural/generation';
+
+Tempo.use([JieqiTerm, LiturgicalTerm, QuarterDaysTerm, GenerationTerm]);
+
+const t = new Tempo('2026-04-05T12:00:00Z');
+
+// 24 Solar Terms (Qingming festival window)
+console.log(t.term.jieqi, t.term.solarTerm.variants.cn.name); // 'Qingming 清明'
+
+// Liturgical UI accent color & Sunday lectionary cycle
+console.log(t.term.liturgy, t.term.liturgical.color, t.term.liturgical.liturgicalYear);
+// 'Eastertide white A'
+
+// English rent quarter-day window (Lady Day Mar 25 -> Midsummer Jun 24)
+console.log(t.term.qday, t.term.quarterDay.span.end.format('{yyyy}-{mm}-{dd}'));
+// 'Lady Day 2026-06-24'
+
+// Demographic cohort segmentation
+console.log(new Tempo('1990-06-01T00:00:00Z').term.gen); // 'Millennial'
+console.log(t.term.gen, t.term.generation.span.end);     // 'Gen Beta' null
 ```

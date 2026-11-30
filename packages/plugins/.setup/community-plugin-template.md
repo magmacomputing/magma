@@ -171,13 +171,13 @@ Plugin documentation in `doc/` is organized into three distinct tiers:
    - **Domain Theory & Core Mechanics**: Foundational algorithms and mechanics (e.g. astronomical coordinate frames, solar zenith angles, geodetic datums, NTP clock skew filtering & Marzullo intersections).
    - **Architecture & Operational Caveats**: Realities of running in production—event loop blocking, drift accumulation, unref/dispose lifecycles (`using`), timezone ambiguities, concurrency, caching tiers, or upstream rate limits.
    - *Reference Implementations*:
-     - **Ticker Plugin**: [`intervals-and-scheduling.md`](./intervals-and-scheduling.md) (interval precision, jitter, drift), [`resource-management.md`](./resource-management.md) (explicit disposal via `using`, `unref()`), and [`reactive-clocks-and-events.md`](./reactive-clocks-and-events.md) (event emitters, async generators).
-     - **NTP Plugin**: [`algorithms-and-precision.md`](./algorithms-and-precision.md) (packet filters, dispersion) and [`ticker-integration.md`](./ticker-integration.md) (drift synchronization).
-     - **Celestial Plugin**: [`astro.md`](./astro.md), [`solar.md`](./solar.md), [`lunar.md`](./lunar.md), and [`tidal.md`](./tidal.md).
-     - **Geo Plugin**: [`provider-gateway.md`](./provider-gateway.md), [`cultural-sync.md`](./cultural-sync.md), and [`storage-and-caching.md`](./storage-and-caching.md).
-     - **Spatial Plugin**: [`transit-and-navigation.md`](./transit-and-navigation.md), [`geofencing.md`](./geofencing.md), and [`solar-offset.md`](./solar-offset.md).
-     - **Holidays Plugin**: [`business-days.md`](./business-days.md) and [`regional-calendars.md`](./regional-calendars.md).
-     - **AI Plugin**: [`modes.md`](./modes.md), [`security.md`](./security.md), [`grounding.md`](./grounding.md), [`rate-limits.md`](./rate-limits.md), and [`architecture.md`](./architecture.md).
+     - **Ticker Plugin**: [`intervals-and-scheduling.md`](../ticker/doc/intervals-and-scheduling.md) (interval precision, jitter, drift), [`resource-management.md`](../ticker/doc/resource-management.md) (explicit disposal via `using`, `unref()`), and [`reactive-clocks-and-events.md`](../ticker/doc/reactive-clocks-and-events.md) (event emitters, async generators).
+     - **NTP Plugin**: [`algorithms-and-precision.md`](../ntp/doc/algorithms-and-precision.md) (packet filters, dispersion) and [`ticker-integration.md`](../ntp/doc/ticker-integration.md) (drift synchronization).
+     - **Celestial Plugin**: [`astro.md`](../celestial/doc/astro.md), [`solar.md`](../celestial/doc/solar.md), [`lunar.md`](../celestial/doc/lunar.md), and [`tidal.md`](../celestial/doc/tidal.md).
+     - **Geo Plugin**: [`provider-gateway.md`](../geo/doc/provider-gateway.md), [`cultural-sync.md`](../geo/doc/cultural-sync.md), and [`storage-and-caching.md`](../geo/doc/storage-and-caching.md).
+     - **Spatial Plugin**: [`transit-and-navigation.md`](../spatial/doc/transit-and-navigation.md), [`geofencing.md`](../spatial/doc/geofencing.md), and [`solar-offset.md`](../spatial/doc/solar-offset.md).
+     - **Holidays Plugin**: [`business-days.md`](../holidays/doc/business-days.md) and [`regional-calendars.md`](../holidays/doc/regional-calendars.md).
+     - **AI Plugin**: [`modes.md`](../ai/doc/modes.md), [`security.md`](../ai/doc/security.md), [`grounding.md`](../ai/doc/grounding.md), [`rate-limits.md`](../ai/doc/rate-limits.md), and [`architecture.md`](../ai/doc/architecture.md).
 
 3. **Use-Cases & Production Patterns Sub-Topic Page (`doc/use-cases-and-patterns.md`)**:
    Every multi-page plugin must include a dedicated `use-cases-and-patterns.md` guide. While API references and concept pages document *how* functions work, this page 'sells the benefits' and demonstrates *why* the plugin is valuable:

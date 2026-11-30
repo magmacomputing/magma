@@ -13,6 +13,7 @@ export function parseFromFormats(
 	return (TempoClass as any).from(input, {
 		...options,
 		format: masks,
+		dialect: options.dialect ?? '',
 	});
 }
 

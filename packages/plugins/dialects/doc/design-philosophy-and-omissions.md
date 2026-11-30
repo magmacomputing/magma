@@ -130,7 +130,7 @@ When building the `@tempo-kit/plugin-dialects` compatibility engine, we identifi
 
 ### 3. Duplicate Standalone vs. Format Inflections (LDML `LLLL` vs `MMMM`, `cccc` vs `EEEE`)
 * **The Legacy Behavior**: In inflected languages (such as Russian, Polish, or Finnish), month and weekday names change form depending on whether they appear alone (nominative case: `LLLL`, `cccc`) or alongside a day number (genitive case: `MMMM`, `EEEE`).
-* **Why We Omitted It**: Doubling the format token surface (two parallel token hierarchies for every month and weekday) burdens developers with linguistic trivia. Instead of separate token families, Tempo uses its orthogonal `:genitive` modifier (`{mon:genitive}`, `{mmm:genitive}`, `{wkd:genitive}`, `{www:genitive}`) backed by ECMAScript `Intl.DateTimeFormat`, keeping `{mon}` and `{wkd}` clean for standalone nominative use while allowing explicit genitive inflection whenever a date-context form is needed.
+* **Why We Omitted It**: Doubling the format token surface (two parallel token hierarchies for every month and weekday) burdens developers with linguistic trivia. Instead of separate token families, Tempo uses its orthogonal `:genitive` modifier (`{mon:genitive}`, `{mmm:genitive}`, `{wkd:genitive}`, `{www:genitive}`) backed by ECMAScript `Intl.DateTimeFormat`, keeping `{mon}` and `{wkd}` clean for standalone nominative use. `:genitive` inflects month names; for weekdays, it returns the locale's date-context form, which can be nominative (for example, `понедельник` for Monday in `ru-RU`).
 
 ### 4. Mnemonic Reference Date Formatting (Go `time.Format`)
 * **The Legacy Behavior**: Go formats dates using a magic reference timestamp: `Mon Jan 2 15:04:05 MST 2006` (`1 2 3 4 5 6 -0700`).
@@ -151,7 +151,7 @@ When building the `@tempo-kit/plugin-dialects` compatibility engine, we identifi
 | **Variations & Styling**| Hundreds of arbitrary single-character tokens | Orthogonal, chainable modifiers (`:upper`, `:lower`, `:ord`, `:roman`, `:locale`) |
 | **Literal Text** | Requires quotes (`'...'`), brackets (`[...]`), or is unescapable (Go) | Literal by default; doubled braces (<span v-pre><code>&#123;&#123;</code></span>, <span v-pre><code>&#125;&#125;</code></span>) for escape |
 | **Week-Year Standard**| Mixes ISO and divergent locale-based week years | Anchored strictly to deterministic ISO 8601 by default (`{yow}`, `{woy}`), with explicit `:locale` opt-in (`{yow:locale}`, `{woy:locale}`) |
-| **Grammatical Inflection**| Duplicate token families (`LLLL` vs `MMMM`, `cccc` vs `EEEE`) | Orthogonal `:genitive` modifier backed by `Intl` (`{mon:genitive}`, `{wkd:genitive}`) |
+| **Grammatical Inflection**| Duplicate token families (`LLLL` vs `MMMM`, `cccc` vs `EEEE`) | Orthogonal `:genitive` modifier backed by `Intl` (`{mon:genitive}` inflects months; `{wkd:genitive}` returns the date-context weekday form) |
 | **Domain Terms** | Rigid, static token sets | Extensible Terms (`#quarter`, `#isoWeek`, `#dayOfYear`) |
 
 ---

@@ -197,8 +197,7 @@ describe('Wave 1 Cultural Terms: Nengo, Hijri, and Hebrew', () => {
 		});
 	});
 
-	it('includes all 5 terms in CulturalTerms bundle', () => {
-		expect(CulturalTerms).toHaveLength(5);
+	it('includes all Wave 1 terms in CulturalTerms bundle', () => {
 		expect(CulturalTerms).toContain(NengoTerm);
 		expect(CulturalTerms).toContain(HijriTerm);
 		expect(CulturalTerms).toContain(HebrewTerm);

@@ -484,7 +484,7 @@ return relative.get();`,
 	},
 
 	cultural: {
-		label: 'Preset: Cultural Calendars (Zodiac, Nengō, Hijri, Hebrew)',
+		label: 'Preset: Cultural Calendars (Zodiac, Nengō, Hijri, Hebrew, Jieqi, Liturgy)',
 		plugin: 'cultural',
 		code: `// 🏮 Cultural & Traditional Calendar Terms (@tempo-kit/plugin-cultural)
 const { CulturalPlugin } = await import('@tempo-kit/plugin-cultural');
@@ -498,15 +498,18 @@ console.log('Eastern Zodiac:', t.term.shengxiao.emoji, t.term.shengxiao.element,
 
 // 2. Japanese Imperial Era (Nengō / Wareki)
 console.log('Japanese Era:', t.term.nengo, '->', t.term.era.formatted, '(' + t.term.era.code + t.term.era.eraYear + ')');
-console.log('Reiwa Open-Ended Span end:', t.term.era.span.end); // null
 
-// 3. Islamic Hijri Calendar (islamic-umalqura)
+// 3. Islamic Hijri & Hebrew Lunisolar Calendars
 console.log('Hijri Month:', t.term.hijri, t.term.islamic.year, '(' + t.term.islamic.arabic + ')');
-
-// 4. Hebrew Lunisolar Calendar
 console.log('Hebrew Month:', t.term.hebrew, t.term.hebrewMonth.year, '(' + t.term.hebrewMonth.hebrew + ')');
 
-return t.format('{#zdc.emoji} {#zdc} • {#nengo.formatted} • {#hijri} {#hijri.year} • {#hebrew} {#hebrew.year}');`,
+// 4. Wave 2 Cycles: 24 Solar Terms, Liturgical Year, Quarter Days & Generations
+console.log('Solar Term (Jiéqì):', t.term.jieqi, '(' + t.term.solarTerm.variants.cn.name + ', ' + t.term.solarTerm.english + ')');
+console.log('Liturgical Season:', t.term.liturgy, '(Year ' + t.term.liturgical.liturgicalYear + ', ' + t.term.liturgical.color + ')');
+console.log('Quarter Day Period:', t.term.qday, '(' + t.term.quarterDay.dateLabel + ')');
+console.log('Generation Cohort:', t.term.gen, '(open-ended end:', t.term.generation.span.end + ')');
+
+return t.format('{#zdc.emoji} {#zdc} • {#nengo.formatted} • {#jieqi} • {#liturgy}');`,
 	},
 };
 

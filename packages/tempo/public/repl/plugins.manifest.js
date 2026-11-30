@@ -71,7 +71,7 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"cultural": {
 		name: "@tempo-kit/plugin-cultural",
-		version: "1.1.0",
-		loader: () => import("@tempo-kit/plugin-cultural").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-cultural" + "@1.1.0"))
+		version: "1.2.0",
+		loader: () => import("@tempo-kit/plugin-cultural").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-cultural" + "@1.2.0"))
 	}
 };

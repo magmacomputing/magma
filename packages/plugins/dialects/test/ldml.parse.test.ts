@@ -144,16 +144,24 @@ describe('Unicode LDML Parsing', () => {
 		expect(valid.mm).toBe(1);
 	});
 
-	it('infers dialect per mask across mixed-dialect candidate arrays in both fromFormats entrypoints', () => {
+	it('infers dialect per mask across mixed-dialect candidate arrays in both fromFormats entrypoints even when config.dialect is set', () => {
 		const masks = ['yyyy-MM-dd', '%d/%m/%Y'];
 		const tShim = Tempo.fromFormats('29/11/2026', masks);
 		const tNs = Tempo.dialects.fromFormats('29/11/2026', masks);
 
-		for (const t of [tShim, tNs]) {
-			expect(t.isValid).toBe(true);
-			expect(t.yy).toBe(2026);
-			expect(t.mm).toBe(11);
-			expect(t.dd).toBe(29);
+		Tempo.init({ dialect: 'ldml' });
+		try {
+			const tShimWithConfig = Tempo.fromFormats('29/11/2026', masks);
+			const tNsWithConfig = Tempo.dialects.fromFormats('29/11/2026', masks);
+
+			for (const t of [tShim, tNs, tShimWithConfig, tNsWithConfig]) {
+				expect(t.isValid).toBe(true);
+				expect(t.yy).toBe(2026);
+				expect(t.mm).toBe(11);
+				expect(t.dd).toBe(29);
+			}
+		} finally {
+			Tempo.init();
 		}
 	});
 

@@ -147,6 +147,10 @@
         "link": "/doc/9-plugins/cultural.temporal-calendars"
       },
       {
+        "text": "Astronomical, Liturgical & Traditional Cycles",
+        "link": "/doc/9-plugins/cultural.cycles-and-traditions"
+      },
+      {
         "text": "Use Cases & Production Patterns",
         "link": "/doc/9-plugins/cultural.use-cases-and-patterns"
       }

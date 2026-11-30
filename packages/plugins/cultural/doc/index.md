@@ -17,7 +17,11 @@ The **Cultural Plugin** provides traditional, historical, and lunisolar calendar
 - **`NengoTerm`** (`#nengo`, `#era`, `#wareki`) — Japanese Imperial Eras (*Meiji*, *Taishō*, *Shōwa*, *Heisei*, *Reiwa*) powered by `Temporal`'s `'japanese'` calendar with kanji, ASCII codes (`R8`), `元年` formatting, and open-ended `OpenTermSpan` (`end: null`) for the active *Reiwa* era.
 - **`HijriTerm`** (`#hijri`, `#islamic`, `#islamicMonth`) — Islamic Hijri months powered by `Temporal` (`'islamic-umalqura'`, `'islamic-civil'`, `'islamic-tbla'`) with Arabic script, sacred-month flags, and exact month spans.
 - **`HebrewTerm`** (`#hebrew`, `#hebrewMonth`) — Hebrew lunisolar months powered by `Temporal`'s `'hebrew'` calendar with Hebrew script, automatic Metonic leap-year `Adar I` / `Adar II` resolution, and exact month spans.
-- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew}`.
+- **`JieqiTerm`** (`#jieqi`, `#sekki`, `#solarTerm`) — East Asian 24 Solar Terms computed via a self-contained Meeus solar longitude solver with `cn` / `jp` / `kr` / `vn` variants.
+- **`LiturgicalTerm`** (`#liturgy`, `#ecclesiastical`, `#liturgical`) — Western Christian Liturgical seasons via Gregorian Computus with liturgical colors and 3-year Sunday lectionary cycle (`A` / `B` / `C`).
+- **`QuarterDaysTerm`** (`#qday`, `#crossQuarter`, `#quarterDay`) — Contiguous English, Scottish, and Celtic quarter/cross-quarter day periods.
+- **`GenerationTerm`** (`#gen`, `#generation`) — Pew Research demographic cohorts (or custom ranges) with open-ended `OpenTermSpan` for the active cohort.
+- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew,jieqi,liturgical,quarter-days,generation}`.
 
 > [!NOTE]
 > `EasternTerm` selects the zodiac animal and `.span` boundaries (`{yyyy}-01-01` → next year's `01-01`) using the **Gregorian calendar year** (`t.yy`) rather than the lunisolar New Year boundary. Dates in January or early February prior to Lunar New Year resolve to the Gregorian year's sign.
@@ -88,7 +92,8 @@ Explore detailed guides on each calendar system and production integration patte
 
 - **[Western & Eastern Zodiac Terms](./zodiac-and-eastern.md)**: `ZodiacTerm` signs & navigation, `EasternTerm` 60-year sexagenary cycle, regional variants (`cn`/`jp`/`kr`/`vn`), and Gregorian year boundaries.
 - **[Temporal-Native Calendars (Nengō, Hijri & Hebrew)](./temporal-calendars.md)**: Japanese Imperial Eras (`NengoTerm` & `OpenTermSpan`), Islamic Hijri variants (`HijriTerm`), and Hebrew Metonic leap-year months (`HebrewTerm`).
-- **[Use Cases & Production Patterns](./use-cases-and-patterns.md)**: Regional zodiac localization, Wareki document stamping, Ramadan campaign tracking, and Hebrew leap-year scheduling.
+- **[Astronomical, Liturgical & Traditional Cycles](./cycles-and-traditions.md)**: 24 Solar Terms (`JieqiTerm`), Western Liturgical seasons (`LiturgicalTerm`), English/Scottish/Celtic Quarter Days (`QuarterDaysTerm`), and demographic cohorts (`GenerationTerm`).
+- **[Use Cases & Production Patterns](./use-cases-and-patterns.md)**: Regional zodiac localization, Wareki document stamping, Ramadan campaign tracking, Hebrew leap-year scheduling, and Wave 2 cycle recipes.
 
 ---
 

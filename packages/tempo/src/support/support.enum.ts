@@ -126,7 +126,7 @@ export const DEFAULTS = {
 		/** just Date portion */																date: '{yyyy}-{mm}-{dd}',
 		/** just Time portion */																time: '{hh}:{mi}:{ss}',
 	},
-	/** @deprecated Use `null` (for unbounded `Interval` / `TermSpan` boundaries) or `±Infinity` (for numeric comparisons); scheduled for removal in v6.0.0. */
+	/** @deprecated Use `null` (for unbounded `Interval` boundaries) or `±Infinity` (for numeric comparisons); scheduled for removal in v6.0.0. */
 	LIMIT: {
 		/** @deprecated Tempo(31-Dec-9999.23:59:59).ns — use `null` for unbounded end boundaries or `Infinity` for numeric comparisons; scheduled for removal in v6.0.0. */
 		get maxTempo() { return Temporal.Instant.from('9999-12-31T23:59:59.999999999+00:00').epochNanoseconds },

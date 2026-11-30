@@ -65,7 +65,7 @@ function deriveOrderFromIndex(indexContent) {
 }
 
 function extractTitle(content, basename, meta) {
-  if (meta.titles?.[basename])
+  if (meta.titles && Object.hasOwn(meta.titles, basename) && typeof meta.titles[basename] === 'string')
     return meta.titles[basename];
 
   const match = content.match(RE_H1);
