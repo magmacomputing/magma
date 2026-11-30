@@ -2,7 +2,7 @@ import type { Tempo } from 'tempo-kit';
 import { defineTerm, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
 import { isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
-import { resolveCalendarMonthSpan } from './calendar.js';
+import { resolveCalendarDate, resolveCalendarMonthSpan } from './calendar.js';
 
 export const COPTIC_MONTH_KEYS = Object.freeze([
 	'Tout',
@@ -59,7 +59,7 @@ const COPTIC_MONTHS: readonly CopticMonthMeta[] = [
 function getCopticScope(t: Tempo, anchor?: any): CopticScope {
 	const refTempo = resolveReferenceTempo(t, anchor);
 	const refZdt = refTempo.toDateTime();
-	const cop = refZdt.withCalendar('coptic');
+	const cop = resolveCalendarDate(refZdt, 'coptic');
 
 	const meta = COPTIC_MONTHS[cop.month - 1] ?? COPTIC_MONTHS[0]!;
 	let _span: TermSpan | undefined;
@@ -71,11 +71,11 @@ function getCopticScope(t: Tempo, anchor?: any): CopticScope {
 		day: cop.day,
 		coptic: meta.coptic,
 		isEpagomenal: cop.month === 13,
-		isLeapYear: Boolean(cop.inLeapYear),
+		isLeapYear: cop.isLeapYear,
 		group: 'coptic-month',
 		keys: COPTIC_MONTH_KEYS,
 		get span(): TermSpan {
-			return (_span ??= resolveCalendarMonthSpan(t, cop, refZdt.calendarId, refTempo));
+			return (_span ??= resolveCalendarMonthSpan(t, cop, refZdt.calendarId, refTempo, 'coptic'));
 		},
 	};
 }

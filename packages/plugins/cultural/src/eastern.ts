@@ -3,6 +3,7 @@ import { isUndefined } from 'tempo-kit/library';
 import { getChineseZodiac as getChineseZodiacFn } from 'tempo-fns';
 import type { Tempo } from 'tempo-kit';
 import { resolveReferenceTempo } from './span.js';
+import { resolveCalendarDate, resolveChineseNewYearSpan } from './calendar.js';
 
 export type EasternBoundary = 'gregorian' | 'lunisolar';
 
@@ -161,8 +162,8 @@ function getEasternScope(
 ): EasternZodiacScope {
 	const refTempo = resolveReferenceTempo(t, anchor);
 	const refZdt = refTempo.toDateTime();
-	const chZdt = (boundary === 'lunisolar') ? refZdt.withCalendar('chinese') : undefined;
-	const year = chZdt ? chZdt.year : refTempo.yy;
+	const chDate = (boundary === 'lunisolar') ? resolveCalendarDate(refZdt, 'chinese') : undefined;
+	const year = chDate ? chDate.year : refTempo.yy;
 	const res = getChineseZodiacFn(year);
 
 	const animal = res.animal;
@@ -202,14 +203,9 @@ function getEasternScope(
 		keys: EASTERN_ANIMAL_KEYS,
 		get span(): TermSpan {
 			return (_span ??= (() => {
+				if (chDate)
+					return resolveChineseNewYearSpan(t, refZdt, chDate, refTempo);
 				const Host = t.constructor as any;
-				if (chZdt) {
-					const cnyStart = chZdt.with({ monthCode: 'M01', day: 1 }).startOfDay();
-					const startZdt = cnyStart.withCalendar(refZdt.calendarId);
-					const endZdt = cnyStart.add({ years: 1 }).startOfDay().withCalendar(refZdt.calendarId);
-					const hostOpts = { timeZone: chZdt.timeZoneId };
-					return defineSpan(t, new Host(startZdt, hostOpts), new Host(endZdt, hostOpts), refTempo);
-				}
 				const timeZone = refZdt.timeZoneId ?? t.tz ?? 'UTC';
 				const start = new Host(`${year}-01-01T00:00:00`, { timeZone });
 				const end = new Host(`${year + 1}-01-01T00:00:00`, { timeZone });

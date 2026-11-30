@@ -2,7 +2,7 @@ import type { Tempo } from 'tempo-kit';
 import { defineTerm, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
 import { isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
-import { resolveCalendarMonthSpan } from './calendar.js';
+import { resolveCalendarDate, resolveCalendarMonthSpan } from './calendar.js';
 
 export const ETHIOPIAN_MONTH_KEYS = Object.freeze([
 	'Meskerem',
@@ -59,7 +59,7 @@ const ETHIOPIAN_MONTHS: readonly EthiopianMonthMeta[] = [
 function getEthiopianScope(t: Tempo, anchor?: any): EthiopianScope {
 	const refTempo = resolveReferenceTempo(t, anchor);
 	const refZdt = refTempo.toDateTime();
-	const eth = refZdt.withCalendar('ethiopic');
+	const eth = resolveCalendarDate(refZdt, 'ethiopic');
 
 	const meta = ETHIOPIAN_MONTHS[eth.month - 1] ?? ETHIOPIAN_MONTHS[0]!;
 	let _span: TermSpan | undefined;
@@ -71,11 +71,11 @@ function getEthiopianScope(t: Tempo, anchor?: any): EthiopianScope {
 		day: eth.day,
 		amharic: meta.amharic,
 		isEpagomenal: eth.month === 13,
-		isLeapYear: Boolean(eth.inLeapYear),
+		isLeapYear: eth.isLeapYear,
 		group: 'ethiopian-month',
 		keys: ETHIOPIAN_MONTH_KEYS,
 		get span(): TermSpan {
-			return (_span ??= resolveCalendarMonthSpan(t, eth, refZdt.calendarId, refTempo));
+			return (_span ??= resolveCalendarMonthSpan(t, eth, refZdt.calendarId, refTempo, 'ethiopic'));
 		},
 	};
 }

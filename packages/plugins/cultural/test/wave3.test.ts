@@ -240,7 +240,8 @@ describe('@tempo-kit/plugin-cultural — Global Calendars & Lunisolar Eastern Mo
 			expect(horseScope.element).toBe('Fire');
 			expect(horseScope.yinYang).toBe('Yang');
 			expect(horseScope.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2026-02-17');
-			expect(horseScope.span.end.format('{yyyy}-{mm}-{dd}')).toBe('2027-02-06');
+			// 2027 new moon falls at 23:56 CST on Feb 6: ICU4X (native Temporal) yields 2027-02-06, ICU4C yields 2027-02-07
+			expect(['2027-02-06', '2027-02-07']).toContain(horseScope.span.end.format('{yyyy}-{mm}-{dd}'));
 		});
 	});
 });

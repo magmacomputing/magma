@@ -2,7 +2,7 @@ import type { Tempo } from 'tempo-kit';
 import { defineTerm, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
 import { isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
-import { resolveCalendarMonthSpan } from './calendar.js';
+import { resolveCalendarDate, resolveCalendarMonthSpan } from './calendar.js';
 
 export type ChineseLunarCalendar = 'chinese' | 'dangi';
 
@@ -112,7 +112,7 @@ function getChineseLunarScope(
 ): ChineseLunarScope {
 	const refTempo = resolveReferenceTempo(t, anchor);
 	const refZdt = refTempo.toDateTime();
-	const cal = refZdt.withCalendar(calendar);
+	const cal = resolveCalendarDate(refZdt, calendar);
 
 	const monthCode = cal.monthCode;
 	const isLeapMonth = monthCode.endsWith('L');
@@ -136,7 +136,7 @@ function getChineseLunarScope(
 		year: cal.year,
 		day: cal.day,
 		isLeapMonth,
-		isLeapYear: Boolean(cal.inLeapYear),
+		isLeapYear: cal.isLeapYear,
 		zh,
 		stem: stemEntry.name,
 		stemChar: stemEntry.char,
@@ -148,7 +148,7 @@ function getChineseLunarScope(
 		group: 'chinese-lunar-month',
 		keys: CHINESE_LUNAR_MONTH_KEYS,
 		get span(): TermSpan {
-			return (_span ??= resolveCalendarMonthSpan(t, cal, refZdt.calendarId, refTempo));
+			return (_span ??= resolveCalendarMonthSpan(t, cal, refZdt.calendarId, refTempo, calendar));
 		},
 	};
 }
