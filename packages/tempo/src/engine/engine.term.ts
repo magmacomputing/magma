@@ -573,10 +573,18 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 					}
 					return found;
 				}
+				if ((direction > 0 && !target.end) || (direction < 0 && !target.start)) {
+					Tempo?.[TermError]?.(instance.config, unit);
+					return null;
+				}
 				jump = (direction > 0) ? toZdt(target.end) : toZdt(target.start).subtract({ nanoseconds: 1 });
 			} else {
 				const currentRes = (getTermRange(instance, rawList, false, jump) as any);
 				if (!currentRes?.span) { jump = (direction > 0) ? jump.add({ days: 30 }) : jump.subtract({ days: 30 }); continue; }
+				if ((direction > 0 && !currentRes.span.end) || (direction < 0 && !currentRes.span.start)) {
+					Tempo?.[TermError]?.(instance.config, unit);
+					return null;
+				}
 				jump = (direction > 0) ? toZdt(currentRes.span.end) : toZdt(currentRes.span.start).subtract({ nanoseconds: 1 });
 			}
 		}

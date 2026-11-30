@@ -111,6 +111,10 @@ describe('Wave 1 Cultural Terms: Nengo, Hijri, and Hebrew', () => {
 			const nextEra = reiwa.add({ '#nengo': 1 });
 			expect(nextEra.isValid).toBe(false);
 
+			// Absolute directional shifters on open boundaries must return invalid instead of throwing
+			expect(new Tempo('2026-05-15T12:00:00', { timeZone: 'Asia/Tokyo', catch: true, silent: true }).set('#nengo.>').isValid).toBe(false);
+			expect(new Tempo('1850-06-15T12:00:00', { timeZone: 'Asia/Tokyo', catch: true, silent: true }).set('#nengo.<').isValid).toBe(false);
+
 			const pre = new Tempo('1850-06-15T12:00:00', { timeZone: 'Asia/Tokyo', catch: true, silent: true });
 			expect(pre.add({ '#nengo': 1 }).isValid).toBe(false);
 		});
