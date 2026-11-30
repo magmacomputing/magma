@@ -4,7 +4,7 @@
 > **Target Package**: `@tempo-kit/plugin-cultural` (`packages/plugins/cultural/`)
 > **Estimated Effort**: **~16–22 hours (~2.5–3 engineering days)** for Waves 1 & 2 (completed); Wave 3 scoped separately below.
 > - **Wave 1 (`v1.1.0`)**: Completed — `NengoTerm`, `HijriTerm`, `HebrewTerm` (`Temporal`-native calendars)
-> - **Wave 2 (`v1.2.0`)**: Completed — `JieqiTerm`, `LiturgicalTerm`, `QuarterDaysTerm`, `GenerationTerm`
+> - **Wave 2 (`v1.1.0`)**: Completed — `JieqiTerm`, `LiturgicalTerm`, `QuarterDaysTerm`, `GenerationTerm`
 > - **Wave 3 (Backlog)**: To Be Evaluated — Additional non-Western `Temporal`-native & astronomical calendars
 > **SemVer Classification**: **Minor (`1.0.0 → 1.1.0` for Wave 1, `1.1.0 → 1.2.0` for Wave 2)** — Strictly additive new Terms, granular subpath exports, and plugin-bundle registration with zero breaking changes to existing `ZodiacTerm`, `EasternTerm`, or `CulturalPlugin` consumers.
 

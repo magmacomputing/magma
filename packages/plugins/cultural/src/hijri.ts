@@ -1,7 +1,8 @@
 import type { Tempo } from 'tempo-kit';
-import { defineTerm, defineSpan, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
+import { defineTerm, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
 import { isString, isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
+import { resolveCalendarMonthSpan } from './calendar.js';
 
 export type HijriCalendar = 'islamic-umalqura' | 'islamic-civil' | 'islamic-tbla';
 
@@ -91,14 +92,7 @@ function getHijriScope(t: Tempo, defaultCalendar: HijriCalendar, anchor?: any): 
 
 	const monthIndex = Math.max(0, Math.min(11, hijri.month - 1));
 	const meta = HIJRI_MONTHS[monthIndex]!;
-
-	const startZdt = hijri.with({ day: 1 }).startOfDay().withCalendar(refZdt.calendarId);
-	const endZdt = hijri.with({ day: 1 }).startOfDay().add({ months: 1 }).startOfDay().withCalendar(refZdt.calendarId);
-
-	const Host = t.constructor as any;
-	const hostOpts = { timeZone: refZdt.timeZoneId };
-	const start = new Host(startZdt, hostOpts);
-	const end = new Host(endZdt, hostOpts);
+	let _span: TermSpan | undefined;
 
 	return {
 		key: meta.key,
@@ -110,7 +104,9 @@ function getHijriScope(t: Tempo, defaultCalendar: HijriCalendar, anchor?: any): 
 		isSacred: meta.isSacred,
 		group: 'hijri-month',
 		keys: HIJRI_MONTH_KEYS,
-		span: defineSpan(t, start, end, refTempo),
+		get span(): TermSpan {
+			return (_span ??= resolveCalendarMonthSpan(t, hijri, refZdt.calendarId, refTempo));
+		},
 	};
 }
 

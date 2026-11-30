@@ -14,6 +14,7 @@ export default defineConfig({
 		'src/liturgical.ts',
 		'src/quarter-days.ts',
 		'src/generation.ts',
+		'src/calendar.ts',
 		'src/install.ts',
 	],
 });

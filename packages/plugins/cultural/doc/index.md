@@ -21,7 +21,8 @@ The **Cultural Plugin** provides traditional, historical, and lunisolar calendar
 - **`LiturgicalTerm`** (`#liturgy`, `#ecclesiastical`, `#liturgical`) — Western Christian Liturgical seasons via Gregorian Computus with liturgical colors and 3-year Sunday lectionary cycle (`A` / `B` / `C`).
 - **`QuarterDaysTerm`** (`#qday`, `#crossQuarter`, `#quarterDay`) — Contiguous English, Scottish, and Celtic quarter/cross-quarter day periods.
 - **`GenerationTerm`** (`#gen`, `#generation`) — Pew Research demographic cohorts (or custom ranges) with open-ended `OpenTermSpan` for the active cohort.
-- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew,jieqi,liturgical,quarter-days,generation}`.
+- **`createCalendarTerm`** (`@tempo-kit/plugin-cultural/calendar`) — Generic zero-table factory unlocking any `Temporal` calendar (`'persian'`, `'indian'`, `'ethiopic'`, `'coptic'`, `'buddhist'`, `'chinese'`, etc.) on demand without crowding `t.term.*`.
+- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew,jieqi,liturgical,quarter-days,generation,calendar}`.
 
 > [!NOTE]
 > `EasternTerm` selects the zodiac animal and `.span` boundaries (`{yyyy}-01-01` → next year's `01-01`) using the **Gregorian calendar year** (`t.yy`) rather than the lunisolar New Year boundary. Dates in January or early February prior to Lunar New Year resolve to the Gregorian year's sign.

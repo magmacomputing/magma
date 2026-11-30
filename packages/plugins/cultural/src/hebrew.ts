@@ -1,7 +1,8 @@
 import type { Tempo } from 'tempo-kit';
-import { defineTerm, defineSpan, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
+import { defineTerm, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
 import { isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
+import { resolveCalendarMonthSpan } from './calendar.js';
 
 export const HEBREW_MONTH_KEYS = Object.freeze([
 	'Tishrei',
@@ -75,14 +76,7 @@ function getHebrewScope(t: Tempo, anchor?: any): HebrewScope {
 	const meta = (monthCode === 'M06' && isLeapYear)
 		? ADAR_II_META
 		: (HEBREW_MONTH_MAP[monthCode] ?? HEBREW_MONTH_MAP.M01!);
-
-	const startZdt = heb.with({ day: 1 }).startOfDay().withCalendar(refZdt.calendarId);
-	const endZdt = heb.with({ day: 1 }).startOfDay().add({ months: 1 }).startOfDay().withCalendar(refZdt.calendarId);
-
-	const Host = t.constructor as any;
-	const hostOpts = { timeZone: refZdt.timeZoneId };
-	const start = new Host(startZdt, hostOpts);
-	const end = new Host(endZdt, hostOpts);
+	let _span: TermSpan | undefined;
 
 	return {
 		key: meta.key,
@@ -93,7 +87,9 @@ function getHebrewScope(t: Tempo, anchor?: any): HebrewScope {
 		hebrew: meta.hebrew,
 		group: 'hebrew-month',
 		keys: HEBREW_MONTH_KEYS,
-		span: defineSpan(t, start, end, refTempo),
+		get span(): TermSpan {
+			return (_span ??= resolveCalendarMonthSpan(t, heb, refZdt.calendarId, refTempo));
+		},
 	};
 }
 

@@ -83,6 +83,11 @@ import {
 	type GenerationRange,
 	type GenerationScope,
 } from './generation.js';
+import {
+	createCalendarTerm,
+	type CalendarTermOptions,
+	type CalendarTermScope,
+} from './calendar.js';
 import type { OpenTermSpan } from './span.js';
 
 export const CulturalTerms = [
@@ -99,7 +104,7 @@ export const CulturalTerms = [
 
 export const CulturalPlugin = definePlugin({
 	name: '@tempo-kit/plugin-cultural',
-	version: '1.2.0',
+	version: '1.1.0',
 	install(TempoClass: typeof Tempo) {
 		TempoClass.use([
 			ZodiacTerm,
@@ -150,6 +155,7 @@ export {
 	createGenerationTerm,
 	GENERATION_KEYS,
 	DEFAULT_GENERATION_RANGES,
+	createCalendarTerm,
 };
 
 export type {
@@ -183,6 +189,8 @@ export type {
 	GenerationOptions,
 	GenerationRange,
 	GenerationScope,
+	CalendarTermOptions,
+	CalendarTermScope,
 	OpenTermSpan,
 };
 

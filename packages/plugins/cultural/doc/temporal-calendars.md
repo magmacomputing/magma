@@ -105,3 +105,29 @@ const adar = new Tempo('2025-03-05T12:00:00Z');
 console.log(adar.term.hebrew, adar.term.hebrewMonth.isLeapYear);
 // 'Adar' false
 ```
+
+---
+
+## Any Other `Temporal` Calendar (`createCalendarTerm`)
+
+- **Subpath**: `@tempo-kit/plugin-cultural/calendar`
+- **Supported Calendars**: Any `Temporal` calendar identifier (`'persian'`, `'indian'`, `'ethiopic'`, `'coptic'`, `'buddhist'`, `'chinese'`, `'dangi'`, `'roc'`, etc.)
+- **Zero Hardcoded Tables**: Month names resolve dynamically via runtime `Intl` using the instance's locale (or the configured `locale` fallback), and `span` is lazily computed on first access.
+
+```typescript
+import { Tempo } from 'tempo-kit';
+import { createCalendarTerm } from '@tempo-kit/plugin-cultural/calendar';
+
+const PersianTerm = createCalendarTerm({
+  calendar: 'persian',
+  key: 'persian',
+  scope: 'jalali',
+  locale: 'en-US',
+});
+
+Tempo.use(PersianTerm);
+
+const t = new Tempo('2026-04-05T12:00:00Z');
+console.log((t.term as any).persian);     // 'Farvardin'
+console.log((t.term as any).jalali.year); // 1405
+```

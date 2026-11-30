@@ -1,6 +1,6 @@
 {
   "name": "@tempo-kit/plugin-cultural",
-  "version": "1.2.0",
+  "version": "1.1.0",
   "description": "Tempo community plugin for traditional and cultural calendar terms — Zodiacs, Japanese Imperial Eras, Islamic Hijri, Hebrew Lunisolar, East Asian 24 Solar Terms (Jieqi), Liturgical Seasons, Quarter Days, and Demographic Generations.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -112,6 +112,11 @@
       "types": "./dist/generation.d.ts",
       "import": "./dist/generation.js",
       "default": "./dist/generation.js"
+    },
+    "./calendar": {
+      "types": "./dist/calendar.d.ts",
+      "import": "./dist/calendar.js",
+      "default": "./dist/calendar.js"
     },
     "./install": {
       "types": "./dist/install.d.ts",

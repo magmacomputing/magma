@@ -131,7 +131,7 @@
     "name": "Cultural Plugin",
     "description": "Tempo community plugin for traditional and cultural calendar terms — Zodiacs, Japanese Imperial Eras, Islamic Hijri, Hebrew Lunisolar, East Asian 24 Solar Terms (Jieqi), Liturgical Seasons, Quarter Days, and Demographic Generations.",
     "packageName": "@tempo-kit/plugin-cultural",
-    "version": "1.2.0",
+    "version": "1.1.0",
     "plan": "community",
     "status": "active"
   }
