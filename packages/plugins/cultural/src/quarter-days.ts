@@ -92,58 +92,60 @@ function resolveTradition(t: Tempo, defaultTradition: QuarterDayTradition): Quar
 }
 
 /**
- * Resolves the active traditional quarter / cross-quarter day period and exact `[start, end)` span.
+ * Builds all contiguous quarter / cross-quarter day windows spanning `[last of prevYear, ..., first of nextYear]`
+ * so term navigation and shifts (`#qday` +1 / -1) can step across adjacent windows and year boundaries.
  *
  * @param t - The source Tempo instance
  * @param defaultTradition - Default tradition (`'english'`, `'scottish'`, or `'celtic'`)
  * @param anchor - Optional reference time override
- * @returns Resolved `QuarterDayScope`
+ * @returns Contiguous array of `QuarterDayScope` windows and the active index
  * @internal
  */
-function getQuarterDayScope(
+function resolveQuarterDayWindows(
 	t: Tempo,
 	defaultTradition: QuarterDayTradition,
 	anchor?: any,
-): QuarterDayScope {
+): { windows: QuarterDayScope[]; activeIndex: number } {
 	const refTempo = resolveReferenceTempo(t, anchor);
 	const refZdt = refTempo.toDateTime();
 	const timeZone = refZdt.timeZoneId;
 	const isoDate = refZdt.withCalendar('iso8601').toPlainDate();
 	const tradition = resolveTradition(refTempo, defaultTradition);
 	const defs = TRADITION_DEFS[tradition];
+	const keys = TRADITION_KEYS[tradition];
 
 	const year = isoDate.year;
-	// Build contiguous windows spanning [last of prevYear, ..., first of nextYear]
 	const candidates = [
 		{ def: defs[defs.length - 1]!, date: Temporal.PlainDate.from({ year: year - 1, month: defs[defs.length - 1]!.month, day: defs[defs.length - 1]!.day }) },
 		...defs.map(def => ({ def, date: Temporal.PlainDate.from({ year, month: def.month, day: def.day }) })),
 		{ def: defs[0]!, date: Temporal.PlainDate.from({ year: year + 1, month: defs[0]!.month, day: defs[0]!.day }) },
 	];
 
-	let activeIndex = 0;
-	for (let i = 0; i < candidates.length - 1; i++) {
-		if (Temporal.PlainDate.compare(isoDate, candidates[i]!.date) >= 0
-			&& Temporal.PlainDate.compare(isoDate, candidates[i + 1]!.date) < 0) {
-			activeIndex = i;
-			break;
-		}
-	}
-
-	const active = candidates[activeIndex]!;
-	const next = candidates[activeIndex + 1]!;
 	const Host = t.constructor as any;
 	const hostOpts = { timeZone };
-	const start = new Host(`${active.date.toString()}T00:00:00`, hostOpts);
-	const end = new Host(`${next.date.toString()}T00:00:00`, hostOpts);
+	const windows: QuarterDayScope[] = [];
+	let activeIndex = 0;
 
-	return {
-		key: active.def.key,
-		tradition,
-		dateLabel: active.def.dateLabel,
-		group: 'quarter-day',
-		keys: TRADITION_KEYS[tradition],
-		span: defineSpan(t, start, end, refTempo),
-	};
+	for (let i = 0; i < candidates.length - 1; i++) {
+		const curr = candidates[i]!;
+		const next = candidates[i + 1]!;
+		if (Temporal.PlainDate.compare(isoDate, curr.date) >= 0
+			&& Temporal.PlainDate.compare(isoDate, next.date) < 0)
+			activeIndex = i;
+
+		const start = new Host(`${curr.date.toString()}T00:00:00`, hostOpts);
+		const end = new Host(`${next.date.toString()}T00:00:00`, hostOpts);
+		windows.push({
+			key: curr.def.key,
+			tradition,
+			dateLabel: curr.def.dateLabel,
+			group: 'quarter-day',
+			keys,
+			span: defineSpan(t, start, end, refTempo),
+		});
+	}
+
+	return { windows, activeIndex };
 }
 
 /**
@@ -166,11 +168,12 @@ export function createQuarterDaysTerm(options: QuarterDaysOptions = {}) {
 		keys: TRADITION_KEYS[defaultTradition],
 
 		resolve(this: Tempo, anchor?: any) {
-			return [getQuarterDayScope(this, defaultTradition, anchor)];
+			return resolveQuarterDayWindows(this, defaultTradition, anchor).windows;
 		},
 
 		define(this: Tempo, keyOnly?: boolean, anchor?: any) {
-			const scopeObj = getQuarterDayScope(this, defaultTradition, anchor);
+			const { windows, activeIndex } = resolveQuarterDayWindows(this, defaultTradition, anchor);
+			const scopeObj = windows[activeIndex]!;
 			return (keyOnly === true || isUndefined(keyOnly))
 				? scopeObj.key
 				: scopeObj;

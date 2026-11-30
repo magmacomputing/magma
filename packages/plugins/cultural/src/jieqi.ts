@@ -166,17 +166,7 @@ function getJieqiScope(t: Tempo, anchor?: any): JieqiScope {
 	const entry = JIEQI_TABLE[index]!;
 	const startDeg = entry.longitude;
 	const endDeg = (startDeg + 15) % 360;
-
-	const startSeed = epochMs - ((lon - startDeg + 360) % 360) / MEAN_SOLAR_RATE_DEG_PER_DAY * MS_PER_DAY;
-	const endSeed = epochMs + ((endDeg - lon + 360) % 360) / MEAN_SOLAR_RATE_DEG_PER_DAY * MS_PER_DAY;
-
-	const startMs = findLongitudeCrossing(startDeg, startSeed);
-	const endMs = findLongitudeCrossing(endDeg, endSeed);
-
-	const Host = t.constructor as any;
-	const hostOpts = { timeZone: refZdt.timeZoneId };
-	const start = new Host(startMs, hostOpts);
-	const end = new Host(endMs, hostOpts);
+	let _span: TermSpan | undefined;
 
 	return {
 		key: entry.key,
@@ -185,7 +175,26 @@ function getJieqiScope(t: Tempo, anchor?: any): JieqiScope {
 		variants: entry.variants,
 		group: 'solar-term',
 		keys: JIEQI_KEYS,
-		span: defineSpan(t, start, end, refTempo),
+		get span(): TermSpan {
+			if (!isUndefined(_span))
+				return _span;
+
+			const startSeed = epochMs - ((lon - startDeg + 360) % 360) / MEAN_SOLAR_RATE_DEG_PER_DAY * MS_PER_DAY;
+			const endSeed = epochMs + ((endDeg - lon + 360) % 360) / MEAN_SOLAR_RATE_DEG_PER_DAY * MS_PER_DAY;
+
+			const startMs = findLongitudeCrossing(startDeg, startSeed);
+			const endMs = findLongitudeCrossing(endDeg, endSeed);
+
+			const timeZone = refZdt.timeZoneId;
+			const Host = t.constructor as any;
+			const hostOpts = { timeZone };
+			const startZdt = Temporal.Instant.fromEpochMilliseconds(startMs).toZonedDateTimeISO(timeZone);
+			const endZdt = Temporal.Instant.fromEpochMilliseconds(endMs).toZonedDateTimeISO(timeZone);
+			const start = new Host(startZdt, hostOpts);
+			const end = new Host(endZdt, hostOpts);
+
+			return (_span = defineSpan(t, start, end, refTempo));
+		},
 	};
 }
 

@@ -569,6 +569,10 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 			}
 			const finalStart = finalRange.span.start;
 			const finalEnd = finalRange.span.end;
+			if (!finalEnd || (mutate === 'mid' && !finalStart)) {
+				Tempo?.[TermError]?.(instance.config, unit);
+				return null;
+			}
 			if (mutate === 'mid') {
 				const startNs = toZdt(finalStart).epochNanoseconds as bigint;
 				const endNs = toZdt(finalEnd).epochNanoseconds as bigint;

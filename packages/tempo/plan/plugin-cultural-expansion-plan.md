@@ -1,10 +1,11 @@
 # Implementation Plan: `@tempo-kit/plugin-cultural` Term Expansion (Waves 1 & 2)
 
-> **Status**: Proposed (Ready for Review)
+> **Status**: Wave 1 (`v1.1.0`) & Wave 2 (`v1.2.0`) Completed; Wave 3 Backlog Proposed
 > **Target Package**: `@tempo-kit/plugin-cultural` (`packages/plugins/cultural/`)
-> **Estimated Effort**: **~16–22 hours (~2.5–3 engineering days)** total across two phased minor releases:
-> - **Wave 1 (`v1.1.0`)**: ~6–8 hours (low–medium complexity — `Temporal`-native calendars, zero custom astronomical math)
-> - **Wave 2 (`v1.2.0`)**: ~10–14 hours (medium complexity — Meeus solar longitude solver, Gregorian Computus, traditional cycles & demographic cohorts)
+> **Estimated Effort**: **~16–22 hours (~2.5–3 engineering days)** for Waves 1 & 2 (completed); Wave 3 scoped separately below.
+> - **Wave 1 (`v1.1.0`)**: Completed — `NengoTerm`, `HijriTerm`, `HebrewTerm` (`Temporal`-native calendars)
+> - **Wave 2 (`v1.2.0`)**: Completed — `JieqiTerm`, `LiturgicalTerm`, `QuarterDaysTerm`, `GenerationTerm`
+> - **Wave 3 (Backlog)**: To Be Evaluated — Additional non-Western `Temporal`-native & astronomical calendars
 > **SemVer Classification**: **Minor (`1.0.0 → 1.1.0` for Wave 1, `1.1.0 → 1.2.0` for Wave 2)** — Strictly additive new Terms, granular subpath exports, and plugin-bundle registration with zero breaking changes to existing `ZodiacTerm`, `EasternTerm`, or `CulturalPlugin` consumers.
 
 ---
@@ -137,3 +138,30 @@ Leverages `Temporal`'s built-in non-ISO calendar engines (`'japanese'`, `'islami
   - `QuarterDaysTerm` across `'english'`, `'scottish'`, and `'celtic'` traditions.
   - `GenerationTerm` boundary years, custom range overrides, and open-ended cohort handling.
 - Full validation before release: `npm run build:all`, `npm test`, `npm run test:dist`, `npm run docs:build --workspace=tempo-kit`, and `node packages/plugins/.bin/check-plugins.mjs main`.
+
+---
+
+## 5. Wave 3 (Backlog / To Be Evaluated): Expanded Global & Non-Western Calendars
+
+> **Status**: Backlog — requires design review before committing to implementation.
+
+### Candidate Terms
+
+| Candidate Term | Calendar / Engine | Highlights & Scope | Estimated Value | Complexity |
+| :--- | :--- | :--- | :--- | :--- |
+| **`PersianTerm`** (`@tempo-kit/plugin-cultural/persian`) | `Temporal` `'persian'` (Solar Hijri / Jalali) | Official calendar of Iran & Afghanistan; Nowruz (vernal equinox) new year, Persian script month names (`فروردین`–`اسفند`), exact month spans. | **High** — ~120M+ speakers; zero custom math via `Temporal`. | Low (~1–2h) |
+| **`IndianTerm`** (`@tempo-kit/plugin-cultural/indian`) | `Temporal` `'indian'` (Saka National Calendar) | Official Indian civil calendar; Chaitra–Phalguna months, Devanagari script, Saka era year, exact month spans. | **High** — Official national calendar; zero custom math via `Temporal`. | Low (~1–2h) |
+| **`EthiopianTerm` / `CopticTerm`** (`.../ethiopian`, `.../coptic`) | `Temporal` `'ethiopic'` & `'coptic'` | 13-month calendars (12 × 30 days + 5/6-day *Pagume* / *Pi Kogi Enavot* epagomenal month); Ge'ez / Coptic month names. | **Medium–High** — Official Ethiopian calendar & Coptic Church; great showcase of non-12-month `Temporal` calendars. | Low (~2h) |
+| **`BuddhistTerm`** (`@tempo-kit/plugin-cultural/buddhist`) | `Temporal` `'buddhist'` (Thai Solar / B.E.) | Official calendar of Thailand (`year + 543` Buddhist Era), Thai month names & abbreviations. | **Medium** — Common in SE Asian localization & travel/finance apps; trivial via `Temporal`. | Low (~1h) |
+| **`ChineseLunarTerm` + Lunisolar `EasternTerm` option** (`.../chinese-lunar`) | `Temporal` `'chinese'` / `'dangi'` (Korean) | Exact lunisolar month (`1..12` + intercalary leap months `M01L`..`M12L`), heavenly stems & earthly branches, plus optional `{ boundary: 'lunisolar' \| 'gregorian' }` mode for `EasternTerm`. | **High** — Directly closes `EasternTerm`'s Jan/Feb Gregorian-year caveat and unlocks Chinese/Korean/Vietnamese lunisolar month & festival spans. | Medium (~3–4h) |
+| **`PanchangTerm`** (`.../panchang`) | Custom Meeus solar + lunar longitude | Hindu lunisolar *Tithi* (30 lunar days, 12° sun–moon elongation steps), *Paksha* (*Shukla* / *Krishna*), and 27 *Nakshatras*. | **Medium** — High cultural depth across South Asia, but requires lunar-longitude math (larger footprint than `Temporal`-native terms). | High (~5–7h) |
+
+### Open Architectural Decisions Before Starting Wave 3
+
+1. **(a) Value vs. Footprint Evaluation**:
+   - Prioritize which candidates deliver the strongest real-world developer utility (e.g. `PersianTerm`, `IndianTerm`, `ChineseLunarTerm` / lunisolar `EasternTerm` boundary mode, and `EthiopianTerm` are high-leverage because `Temporal` already carries the calendar engines with ~4–5 KB subpath cost).
+   - Decide whether heavier astronomical Terms like `PanchangTerm` belong in the same wave or warrant a separate astronomical/vedic effort.
+2. **(b) Packaging Home (`@tempo-kit/plugin-cultural` vs. Dedicated Plugin(s))**:
+   - **Option A — Keep `@tempo-kit/plugin-cultural` as the unified home**: All non-Western & cultural calendar Terms live under one roof with granular tree-shakeable subpaths (`@tempo-kit/plugin-cultural/<term>`). Evaluate whether `CulturalPlugin` (the root barrel bundle, currently ~47 KB ESM / ~38 KB IIFE) should continue auto-registering every Term or curate a lean default set while keeping niche Terms subpath-opt-in.
+   - **Option B — Split by domain**: Keep `@tempo-kit/plugin-cultural` focused on cultural/zodiac/traditional cycles, and extract civil/national `Temporal`-calendar wrappers (`nengo`, `hijri`, `hebrew`, `persian`, `indian`, `ethiopian`, `buddhist`, `chinese-lunar`) into a dedicated `@tempo-kit/plugin-calendars` package (note: moving existing Wave 1 exports would be a breaking change for `plugin-cultural` unless re-exported).
+

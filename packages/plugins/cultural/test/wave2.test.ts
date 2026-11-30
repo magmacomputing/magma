@@ -145,6 +145,22 @@ describe('Wave 2 Cultural Terms: Jieqi, Liturgical, Quarter Days, and Generation
 			expect(new Tempo('2026-03-25T00:00:00Z').term.qday).toBe('Lady Day');
 			expect(new Tempo('2026-07-01T00:00:00Z').term.qday).toBe('Midsummer');
 			expect(new Tempo('2026-10-15T00:00:00Z').term.qday).toBe('Michaelmas');
+
+			// Forward and backward #qday shifts (preserving offset into target window, crossing year boundary)
+			const apr = new Tempo('2026-04-01T12:00:00Z');
+			const nextQday = apr.add({ '#qday': 1 });
+			expect(nextQday.term.qday).toBe('Midsummer');
+			expect(nextQday.term.quarterDay.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2026-06-24');
+
+			const prevQday = apr.subtract({ '#qday': 1 });
+			expect(prevQday.term.qday).toBe('Christmas');
+			expect(prevQday.term.quarterDay.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-12-25');
+
+			// Forward shift crossing year boundary from Christmas (Dec 2026 -> Lady Day Mar 2027)
+			const dec = new Tempo('2026-12-28T12:00:00Z');
+			const nextYearQday = dec.add({ '#qday': 1 });
+			expect(nextYearQday.term.qday).toBe('Lady Day');
+			expect(nextYearQday.term.quarterDay.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2027-03-25');
 		});
 
 		it('supports Scottish and Celtic traditions via pluginOptions and factory', () => {
@@ -188,7 +204,8 @@ describe('Wave 2 Cultural Terms: Jieqi, Liturgical, Quarter Days, and Generation
 			expect(Object.isFrozen(GENERATION_KEYS)).toBe(true);
 
 			// Open-ended latest cohort (Gen Beta: 2025..null)
-			const beta = new Tempo('2026-06-01T00:00:00Z').term.generation;
+			const betaTempo = new Tempo('2026-06-01T00:00:00Z', { catch: true, silent: true });
+			const beta = betaTempo.term.generation;
 			expect(beta.key).toBe('Gen Beta');
 			expect(beta.startYear).toBe(2025);
 			expect(beta.endYear).toBeNull();
@@ -198,6 +215,9 @@ describe('Wave 2 Cultural Terms: Jieqi, Liturgical, Quarter Days, and Generation
 			expect(beta.span.remaining).toBeNull();
 			expect(beta.span.progress).toBeNull();
 			expect(beta.span.elapsed).not.toBeNull();
+			// Open-ended boundary mutation (#gen.end) must not collapse to start - 1ns
+			const betaEnd = betaTempo.set('#gen.end');
+			expect(betaEnd.isValid).toBe(false);
 
 			// Open-start pre-cohort (before 1901)
 			const pre = new Tempo('1895-06-01T00:00:00Z').term.generation;

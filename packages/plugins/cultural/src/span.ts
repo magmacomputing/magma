@@ -54,7 +54,10 @@ export function defineOpenSpan(
 	const getRefTempo = (): Tempo => (_refTempo ??= resolveReferenceTempo(hostTempo, anchor));
 
 	const computeDuration = (from: Tempo, to: Tempo): SpanDuration => {
-		if (isFunction((from as any).until))
+		const hasDurationModule = isFunction((hostTempo as any).hasModule)
+			? (hostTempo as any).hasModule('DurationModule')
+			: isFunction((from as any).until);
+		if (hasDurationModule && isFunction((from as any).until))
 			return (from as any).until(to);
 
 		const Host = hostTempo.constructor as any;

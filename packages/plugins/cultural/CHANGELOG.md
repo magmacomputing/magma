@@ -5,7 +5,7 @@ All notable changes to the `@tempo-kit/plugin-cultural` project will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0] - 2026-11-30
+## [1.1.0] - 2026-11-30
 
 ### Added
 - **`JieqiTerm` (`@tempo-kit/plugin-cultural/jieqi`)**: East Asian 24 Solar Terms (`#jieqi`, `#sekki`, `#solarTerm`, alias `SekkiTerm`, frozen `JIEQI_KEYS`) with a self-contained Meeus Ch. 25 solar longitude solver, exact transition spans, and regional `cn`/`jp`/`kr`/`vn` variants.
@@ -13,10 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`QuarterDaysTerm` & `createQuarterDaysTerm` (`@tempo-kit/plugin-cultural/quarter-days`)**: Traditional English, Scottish, and Celtic Quarter / Cross-Quarter Days (`#qday`, `#crossQuarter`, `#quarterDay`, alias `CrossQuarterTerm`) modeled as contiguous periods with per-instance `pluginOptions.quarterDays.tradition` or factory configuration.
 - **`GenerationTerm` & `createGenerationTerm` (`@tempo-kit/plugin-cultural/generation`)**: Demographic generation cohorts (`#gen`, `#generation`, frozen `GENERATION_KEYS`) defaulting to Pew Research cohorts (`Greatest` through open-ended `Gen Beta` using `OpenTermSpan`) with custom range overrides.
 - **Bundle & Subpaths**: Added all four Wave 2 Terms to `CulturalPlugin` and `CulturalTerms` (9 total Terms), plus granular tree-shakeable subpaths `./jieqi`, `./liturgical`, `./quarter-days`, and `./generation`.
-
-## [1.1.0] - 2026-12-01
-
-### Added
 - **`NengoTerm` (`@tempo-kit/plugin-cultural/nengo`)**: Japanese Imperial Era (Nengō / Wareki) term (`#nengo`, `#era`, `#wareki`) powered by `Temporal`'s `'japanese'` calendar with kanji, ASCII codes (`M`/`T`/`S`/`H`/`R`), `元年` year-1 formatting, closed historical spans, and open-ended `OpenTermSpan` (`end: null`) for *Reiwa* (and `start: null` for pre-Meiji dates).
 - **`HijriTerm` & `createHijriTerm` (`@tempo-kit/plugin-cultural/hijri`)**: Islamic Hijri calendar term (`#hijri`, `#islamic`, `#islamicMonth`) powered by `Temporal` (`'islamic-umalqura'`, `'islamic-civil'`, `'islamic-tbla'`) with Arabic month names, sacred-month flags, per-instance `pluginOptions.hijri.calendar` overrides, and exact month spans.
 - **`HebrewTerm` (`@tempo-kit/plugin-cultural/hebrew`)**: Hebrew lunisolar calendar term (`#hebrew`, `#hebrewMonth`) powered by `Temporal`'s `'hebrew'` calendar with Hebrew script, automatic Metonic leap-year `Adar I` (`M05L`) / `Adar II` (`M06`) resolution, and exact month spans.

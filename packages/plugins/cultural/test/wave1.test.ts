@@ -82,15 +82,24 @@ describe('Wave 1 Cultural Terms: Nengo, Hijri, and Hebrew', () => {
 			expect(meiji.term.era.eraYear).toBe(33);
 		});
 
-		it('handles pre-Meiji dates with an open-start span (start: null)', () => {
+		it('handles pre-Meiji and 1870 dates consistently with the active Temporal engine', () => {
 			const pre = new Tempo('1850-06-15T12:00:00', { timeZone: 'Asia/Tokyo' });
 			expect(pre.term.nengo).toBe('Pre-Meiji');
 			expect(pre.term.era.span.start).toBeNull();
-			expect(pre.term.era.span.end?.format('{yyyy}-{mm}-{dd}')).toBe('1873-01-01');
+			expect(pre.term.era.span.end).not.toBeNull();
 			expect(pre.term.era.span.total).toBeNull();
 			expect(pre.term.era.span.elapsed).toBeNull();
 			expect(pre.term.era.span.progress).toBeNull();
 			expect(pre.term.era.span.remaining).not.toBeNull();
+
+			// 1870-01-01 must always fall within its resolved era span regardless of Temporal engine
+			const d1870 = new Tempo('1870-01-01T12:00:00', { timeZone: 'Asia/Tokyo' });
+			const era1870 = d1870.term.era;
+			const d1870Ns = d1870.toDateTime().epochNanoseconds;
+			if (era1870.span.start)
+				expect(era1870.span.start.toDateTime().epochNanoseconds <= d1870Ns).toBe(true);
+			if (era1870.span.end)
+				expect(d1870Ns < era1870.span.end.toDateTime().epochNanoseconds).toBe(true);
 		});
 
 		it('supports dynamic format tokens and alias exports', () => {

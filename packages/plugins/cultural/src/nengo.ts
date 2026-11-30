@@ -74,7 +74,21 @@ const ERA_TABLE: Record<string, EraMeta> = {
 	},
 };
 
-const MEIJI_START_ISO = '1873-01-01T00:00:00';
+let _meijiStartIso: string | undefined;
+
+/**
+ * Resolves the active Temporal engine's Meiji era start date (`1868-09-08` on
+ * `@js-temporal/polyfill` vs. `1873-01-01` on ICU4X / native V8 Temporal).
+ */
+function getMeijiStartIso(): string {
+	if (!isUndefined(_meijiStartIso))
+		return _meijiStartIso;
+
+	const probe = Temporal.PlainDate.from('1868-09-08').withCalendar('japanese');
+	return (_meijiStartIso = String(probe.era ?? '').toLowerCase() === 'meiji'
+		? '1868-09-08T00:00:00'
+		: '1873-01-01T00:00:00');
+}
 
 /**
  * Resolves the Japanese Imperial Era (Nengō / Wareki) scope for the supplied Tempo instance.
@@ -97,7 +111,8 @@ function getNengoScope(t: Tempo, anchor?: any): NengoScope {
 
 	if (meta) {
 		const yearLabel = eraYear === 1 ? '元年' : `${eraYear}年`;
-		const start = new Host(meta.startIso, { timeZone });
+		const startIso = eraId === 'meiji' ? getMeijiStartIso() : meta.startIso;
+		const start = new Host(startIso, { timeZone });
 		const end = isNull(meta.endIso) ? null : new Host(meta.endIso, { timeZone });
 
 		return {
@@ -112,8 +127,8 @@ function getNengoScope(t: Tempo, anchor?: any): NengoScope {
 		};
 	}
 
-	// Pre-Meiji (before 1873-01-01 in CLDR/ICU Japanese calendar)
-	const end = new Host(MEIJI_START_ISO, { timeZone });
+	// Pre-Meiji (prior to the active Temporal engine's Meiji era start)
+	const end = new Host(getMeijiStartIso(), { timeZone });
 	return {
 		key: 'Pre-Meiji',
 		kanji: '明治以前',
