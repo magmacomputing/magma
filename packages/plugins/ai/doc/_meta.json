@@ -1,0 +1,37 @@
+{
+  "groupName": "AI Plugin",
+  "order": [
+    "index",
+    "onboarding",
+    "init",
+    "parse",
+    "format",
+    "extract",
+    "recurrence",
+    "schedule",
+    "diff",
+    "context",
+    "modes",
+    "security",
+    "grounding",
+    "rate-limits",
+    "architecture",
+    "use-cases-and-patterns"
+  ],
+  "titles": {
+    "onboarding": "AI Configuration & Onboarding Guide",
+    "init": "Initialization (initAI)",
+    "parse": "Smart Parsing (parseAI)",
+    "format": "Narrative Formatting (formatAI)",
+    "extract": "Entity Extraction (extractAI)",
+    "recurrence": "Recurrence Rules (recurrenceAI)",
+    "schedule": "Conflict Scheduling (scheduleAI)",
+    "diff": "Time Differences (diffAI)",
+    "context": "Regional Context (contextAI)",
+    "modes": "Execution Modes",
+    "security": "Security & PII Protection",
+    "grounding": "Grounding & Normalization",
+    "rate-limits": "Rate Limits & Caching",
+    "architecture": "Provider Architecture"
+  }
+}

@@ -6,7 +6,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.0.0] - Unreleased
+## [5.0.1] - 2026-11-30
+
+### Fixed & Changed
+- **Open-Ended Term Span Support (`engine.term.ts`, `term.util.ts`)**: Preserved `null` boundaries in `getTermRange`, added null-boundary guards across relative `add`/`subtract` and boundary mutations (`.start`/`.mid`/`.end`), and separated `.start`/`.mid`/`.end` shorthand suffixes from literal term keys so open-ended cultural/timeline spans (e.g. *Reiwa*, *Gen Beta*, *Pre-Greatest*) behave predictably without throwing `TypeError` or collapsing to `start - 1ns`.
+- **Empty-Dialect Format & Parse Symmetry (`module.parse.ts`, `module.format.ts`)**: Aligned `dialect === ''` native-brace detection (`hasNativeFormatBraces(fmt, 'ldml')`) across `ParseModule` and `FormatModule` so quoted LDML literal braces and unquoted native `{token}` masks round-trip consistently when `dialect` is omitted.
+- **Package Exports Cleanup (`package.json`)**: Removed stale `"./term/zodiac"` and `"./term/eastern"` subpath exports (these Terms live in `@tempo-kit/plugin-cultural`).
+- **Benchmark Module Isolation (`module.benchmark.ts`)**: Added a per-mode warm-up pass and optional `gc()` boundary before timing each strategy in `BenchmarkModule.run` to prevent cross-mode GC skew.
+- **Template & Docs Polish**: Updated `template/tempo.config.sample.ts` (`FinanceNamespace` → `FiscalTerm`), added the dedicated `repl-logo.svg` icon for the interactive REPL & Showcase, and organized static HTML demos under `public/demo/`.
+
+### Deprecated
+- **`Tempo.enums.LIMIT` (`maxTempo`, `minTempo`)**: Marked `@deprecated` in `support.enum.ts` (scheduled for removal in `v6.0.0`); use `null` for unbounded `Interval` / `TermSpan` boundaries or `±Infinity` for numeric comparisons.
+
+## [5.0.0] - 2026-11-28
 
 ### Added & Architecture
 - **TC39 Signals Core Reactive Engine Integration (`Signify`)**:

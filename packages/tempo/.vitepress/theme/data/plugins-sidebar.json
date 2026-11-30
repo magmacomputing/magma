@@ -109,6 +109,10 @@
         "link": "/doc/9-plugins/celestial.index"
       },
       {
+        "text": "Astronomical Seasons, Solstices & Equinoxes",
+        "link": "/doc/9-plugins/celestial.astro"
+      },
+      {
         "text": "Solar Day Cycles, Ephemeris & Apparent Solar Time",
         "link": "/doc/9-plugins/celestial.solar"
       },
@@ -117,16 +121,12 @@
         "link": "/doc/9-plugins/celestial.lunar"
       },
       {
-        "text": "Production Use Cases & Architectural Patterns",
-        "link": "/doc/9-plugins/celestial.use-cases-and-patterns"
-      },
-      {
-        "text": "Astronomical Seasons, Solstices & Equinoxes",
-        "link": "/doc/9-plugins/celestial.astro"
-      },
-      {
         "text": "Astronomical Tidal Mechanics & Coastal Predictions",
         "link": "/doc/9-plugins/celestial.tidal"
+      },
+      {
+        "text": "Production Use Cases & Architectural Patterns",
+        "link": "/doc/9-plugins/celestial.use-cases-and-patterns"
       }
     ]
   },
@@ -137,6 +137,18 @@
       {
         "text": "Overview",
         "link": "/doc/9-plugins/cultural.index"
+      },
+      {
+        "text": "Western & Eastern Zodiac Terms",
+        "link": "/doc/9-plugins/cultural.zodiac-and-eastern"
+      },
+      {
+        "text": "Temporal-Native Calendars (Nengō, Hijri & Hebrew)",
+        "link": "/doc/9-plugins/cultural.temporal-calendars"
+      },
+      {
+        "text": "Astronomical, Liturgical & Traditional Cycles",
+        "link": "/doc/9-plugins/cultural.cycles-and-traditions"
       },
       {
         "text": "Use Cases & Production Patterns",
@@ -153,6 +165,10 @@
         "link": "/doc/9-plugins/dialects.index"
       },
       {
+        "text": "Design Strategy & Deliberate Omissions",
+        "link": "/doc/9-plugins/dialects.design-philosophy-and-omissions"
+      },
+      {
         "text": "Migration & Legacy Compatibility",
         "link": "/doc/9-plugins/dialects.migration-and-compatibility"
       },
@@ -163,10 +179,6 @@
       {
         "text": "Production Use Cases & Architectural Patterns",
         "link": "/doc/9-plugins/dialects.use-cases-and-patterns"
-      },
-      {
-        "text": "Design Strategy & Deliberate Omissions",
-        "link": "/doc/9-plugins/dialects.design-philosophy-and-omissions"
       }
     ]
   },
@@ -343,12 +355,12 @@
         "link": "/doc/9-plugins/ticker.intervals-and-scheduling"
       },
       {
-        "text": "Event Streams & Reactive Clocks",
-        "link": "/doc/9-plugins/ticker.reactive-clocks-and-events"
-      },
-      {
         "text": "Resource Management & Lifecycle",
         "link": "/doc/9-plugins/ticker.resource-management"
+      },
+      {
+        "text": "Event Streams & Reactive Clocks",
+        "link": "/doc/9-plugins/ticker.reactive-clocks-and-events"
       },
       {
         "text": "Production Use Cases & Architectural Patterns",

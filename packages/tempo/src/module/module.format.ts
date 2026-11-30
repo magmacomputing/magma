@@ -238,8 +238,8 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 
 	const isNamedFormat = isString(fmt) && hasOwn(formats, fmt);
 	const dialect = evaluate(options?.dialect ?? config?.dialect);
-	const isDialectMask = isString(fmt) && fmt.length > 0 && (Boolean(dialect) || RE_DIALECT_MASK.test(fmt));
-	if (isDialectMask && !isNamedFormat && !hasNativeFormatBraces(fmt, dialect)) {
+	const isDialectMask = isString(fmt) && fmt.length > 0 && (Boolean(dialect) || dialect === '' || RE_DIALECT_MASK.test(fmt));
+	if (isDialectMask && !isNamedFormat && !hasNativeFormatBraces(fmt, dialect === '' ? 'ldml' : dialect)) {
 		const TempoClass = getRuntime().modules['Tempo'] ?? (obj as any)?.constructor;
 		const dialectsRegistry = config?.registry?.dialects
 			?? (getRuntime() as any).dialects

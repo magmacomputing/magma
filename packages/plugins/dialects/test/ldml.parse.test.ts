@@ -100,18 +100,103 @@ describe('Unicode LDML Parsing', () => {
 		expect(t3.toDateTime().offset).toBe('+05:00');
 	});
 
-	it('matches first candidate format across array of masks', () => {
-		const masks = ['yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy'];
-		const t1 = Tempo.dialects.fromFormats('2026-10-24', masks);
-		const t2 = Tempo.dialects.fromFormats('24/10/2026', masks);
+	it('matches first candidate format across array of masks without logging errors for rejected candidates', () => {
+		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const masks = ['yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy'];
+			const t1 = Tempo.dialects.fromFormats('2026-10-24', masks);
+			const t2 = Tempo.dialects.fromFormats('24/10/2026', masks);
+			const t3 = Tempo.fromFormats('24/10/2026 15:30', [
+				'yyyy-MM-dd HH:mm',
+				'dd/MM/yyyy HH:mm',
+			]);
 
-		expect(t1.isValid).toBe(true);
-		expect(t1.dd).toBe(24);
-		expect(t1.mm).toBe(10);
+			expect(t1.isValid).toBe(true);
+			expect(t1.dd).toBe(24);
+			expect(t1.mm).toBe(10);
 
-		expect(t2.isValid).toBe(true);
-		expect(t2.dd).toBe(24);
-		expect(t2.mm).toBe(10);
+			expect(t2.isValid).toBe(true);
+			expect(t2.dd).toBe(24);
+			expect(t2.mm).toBe(10);
+
+			expect(t3.isValid).toBe(true);
+			expect(t3.dd).toBe(24);
+			expect(t3.mm).toBe(10);
+			expect(t3.hh).toBe(15);
+			expect(t3.mi).toBe(30);
+			expect(t3.config.silent).not.toBe(true);
+
+			expect(errorSpy).not.toHaveBeenCalled();
+			expect(warnSpy).not.toHaveBeenCalled();
+		} finally {
+			errorSpy.mockRestore();
+			warnSpy.mockRestore();
+		}
+	});
+
+	it('does not reinterpret rejected Oracle candidates as LDML in fromFormats', () => {
+		const rejected = Tempo.fromFormats('1ON', ['MON'], { error: 'catch', silent: true });
+		expect(rejected.isValid).toBe(false);
+
+		const valid = Tempo.fromFormats('JAN', ['MON'], { error: 'catch', silent: true });
+		expect(valid.isValid).toBe(true);
+		expect(valid.mm).toBe(1);
+	});
+
+	it('infers dialect per mask across mixed-dialect candidate arrays in both fromFormats entrypoints even when config.dialect is set', () => {
+		const masks = ['yyyy-MM-dd', '%d/%m/%Y'];
+		const tShim = Tempo.fromFormats('29/11/2026', masks);
+		const tNs = Tempo.dialects.fromFormats('29/11/2026', masks);
+
+		Tempo.init({ dialect: 'ldml' });
+		try {
+			const tShimWithConfig = Tempo.fromFormats('29/11/2026', masks);
+			const tNsWithConfig = Tempo.dialects.fromFormats('29/11/2026', masks);
+
+			for (const t of [tShim, tNs, tShimWithConfig, tNsWithConfig]) {
+				expect(t.isValid).toBe(true);
+				expect(t.yy).toBe(2026);
+				expect(t.mm).toBe(11);
+				expect(t.dd).toBe(29);
+			}
+		} finally {
+			Tempo.init();
+		}
+	});
+
+	it('parses quoted LDML literal braces and native braced masks via fromFormats when dialect is omitted', () => {
+		const tQuoted = Tempo.fromFormats('{dd} 2026-11-29', ["'{dd}' yyyy-MM-dd"]);
+		expect(tQuoted.isValid).toBe(true);
+		expect(tQuoted.yy).toBe(2026);
+		expect(tQuoted.mm).toBe(11);
+		expect(tQuoted.dd).toBe(29);
+
+		const tNative = Tempo.fromFormats('2026-10-24', ['{yyyy}-{mm}-{dd}']);
+		expect(tNative.isValid).toBe(true);
+		expect(tNative.yy).toBe(2026);
+		expect(tNative.mm).toBe(10);
+		expect(tNative.dd).toBe(24);
+
+		// Format and parse agree on quote-wrapped braced literals when dialect is ''
+		const formatted = tQuoted.format("'{dd}' yyyy-MM-dd", { dialect: '' } as any);
+		expect(formatted).toBe('{dd} 2026-11-29');
+	});
+
+	it('preserves FormatMask diagnostics and evaluates option suppliers once in fromFormats', () => {
+		const tMask = Tempo.fromFormats('2026-10-24', ['yyyy-MM-dd']);
+		expect(tMask.isValid).toBe(true);
+		expect((tMask as any).parse?.result?.some((r: any) => r.match === 'FormatMask')).toBe(true);
+
+		let calls = 0;
+		const tzSupplier = () => (calls++ === 0 ? 'UTC' : '-05:00');
+		const tSup = Tempo.fromFormats('2026-01-24 12:00', ['yyyy-MM-dd HH:mm'], {
+			timeZone: tzSupplier,
+			cache: false,
+		});
+		expect(tSup.isValid).toBe(true);
+		expect(tSup.hh).toBe(12);
+		expect(tSup.format('{hh}')).toBe('12');
 	});
 
 	it('parses week of year and validates week limits for the given year', () => {
@@ -120,7 +205,7 @@ describe('Unicode LDML Parsing', () => {
 		expect(validWeek.yy).toBe(2025);
 
 		// 2025 has 52 ISO weeks, so week 53 rolls into 2026 and should be rejected
-		const invalidWeek = Tempo.fromFormat('2025-53-1', 'yyyy-ww-e', { error: 'catch' });
+		const invalidWeek = Tempo.fromFormat('2025-53-1', 'yyyy-ww-e', { error: 'catch', silent: true });
 		expect(invalidWeek.isValid).toBe(false);
 	});
 
@@ -192,11 +277,11 @@ describe('Unicode LDML Parsing', () => {
 		expect(tValid.dd).toBe(24);
 
 		// Month mismatch
-		const tMonthMismatch = Tempo.fromFormat('2026-11-24 297', 'yyyy-MM-dd D', { error: 'catch' });
+		const tMonthMismatch = Tempo.fromFormat('2026-11-24 297', 'yyyy-MM-dd D', { error: 'catch', silent: true });
 		expect(tMonthMismatch.isValid).toBe(false);
 
 		// Day mismatch
-		const tDayMismatch = Tempo.fromFormat('2026-10-25 297', 'yyyy-MM-dd D', { error: 'catch' });
+		const tDayMismatch = Tempo.fromFormat('2026-10-25 297', 'yyyy-MM-dd D', { error: 'catch', silent: true });
 		expect(tDayMismatch.isValid).toBe(false);
 
 		// Weekday validation with DOY
@@ -204,14 +289,14 @@ describe('Unicode LDML Parsing', () => {
 		expect(tWeekdayValid.isValid).toBe(true);
 		expect(tWeekdayValid.dd).toBe(24);
 
-		const tWeekdayMismatch = Tempo.fromFormat('2026-297 Monday', 'yyyy-D EEEE', { error: 'catch' });
+		const tWeekdayMismatch = Tempo.fromFormat('2026-297 Monday', 'yyyy-D EEEE', { error: 'catch', silent: true });
 		expect(tWeekdayMismatch.isValid).toBe(false);
 
 		// Quarter validation with DOY
 		const tQuarterValid = Tempo.fromFormat('2026-297 Q4', 'yyyy-D QQQ');
 		expect(tQuarterValid.isValid).toBe(true);
 
-		const tQuarterMismatch = Tempo.fromFormat('2026-297 Q1', 'yyyy-D QQQ', { error: 'catch' });
+		const tQuarterMismatch = Tempo.fromFormat('2026-297 Q1', 'yyyy-D QQQ', { error: 'catch', silent: true });
 		expect(tQuarterMismatch.isValid).toBe(false);
 	});
 });

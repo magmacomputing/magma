@@ -1,7 +1,7 @@
 {
   "name": "@tempo-kit/plugin-cultural",
-  "version": "1.0.0",
-  "description": "Tempo community plugin for traditional and cultural calendar terms — Western Tropical Zodiac (ZodiacTerm) and East Asian Sexagenary Lunar Zodiac (EasternTerm) with regional variants.",
+  "version": "1.1.0",
+  "description": "Tempo community plugin for traditional and cultural calendar terms — Zodiacs, Japanese Imperial Eras, Islamic Hijri, Hebrew, Persian, Indian Saka, Ethiopian, Coptic, Thai Buddhist, Chinese Lunisolar, 24 Solar Terms (Jieqi), Liturgical Seasons, Quarter Days, and Demographic Generations.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "sideEffects": [
@@ -32,10 +32,10 @@
     "tempo-fns": "^1.2.0"
   },
   "peerDependencies": {
-    "tempo-kit": "^5.0.0"
+    "tempo-kit": "^5.0.1"
   },
   "devDependencies": {
-    "tempo-kit": "^5.0.0"
+    "tempo-kit": "^5.0.1"
   },
   "keywords": [
     "tempo-kit",
@@ -47,6 +47,24 @@
     "zodiac",
     "eastern-zodiac",
     "shengxiao",
+    "nengo",
+    "wareki",
+    "hijri",
+    "islamic-calendar",
+    "hebrew-calendar",
+    "jieqi",
+    "solar-terms",
+    "liturgical",
+    "quarter-days",
+    "generations",
+    "persian-calendar",
+    "jalali",
+    "indian-calendar",
+    "saka",
+    "ethiopian-calendar",
+    "coptic-calendar",
+    "buddhist-calendar",
+    "chinese-lunar",
     "astrology",
     "calendar",
     "typescript"
@@ -67,6 +85,76 @@
       "types": "./dist/eastern.d.ts",
       "import": "./dist/eastern.js",
       "default": "./dist/eastern.js"
+    },
+    "./nengo": {
+      "types": "./dist/nengo.d.ts",
+      "import": "./dist/nengo.js",
+      "default": "./dist/nengo.js"
+    },
+    "./hijri": {
+      "types": "./dist/hijri.d.ts",
+      "import": "./dist/hijri.js",
+      "default": "./dist/hijri.js"
+    },
+    "./hebrew": {
+      "types": "./dist/hebrew.d.ts",
+      "import": "./dist/hebrew.js",
+      "default": "./dist/hebrew.js"
+    },
+    "./jieqi": {
+      "types": "./dist/jieqi.d.ts",
+      "import": "./dist/jieqi.js",
+      "default": "./dist/jieqi.js"
+    },
+    "./liturgical": {
+      "types": "./dist/liturgical.d.ts",
+      "import": "./dist/liturgical.js",
+      "default": "./dist/liturgical.js"
+    },
+    "./quarter-days": {
+      "types": "./dist/quarter-days.d.ts",
+      "import": "./dist/quarter-days.js",
+      "default": "./dist/quarter-days.js"
+    },
+    "./generation": {
+      "types": "./dist/generation.d.ts",
+      "import": "./dist/generation.js",
+      "default": "./dist/generation.js"
+    },
+    "./calendar": {
+      "types": "./dist/calendar.d.ts",
+      "import": "./dist/calendar.js",
+      "default": "./dist/calendar.js"
+    },
+    "./persian": {
+      "types": "./dist/persian.d.ts",
+      "import": "./dist/persian.js",
+      "default": "./dist/persian.js"
+    },
+    "./indian": {
+      "types": "./dist/indian.d.ts",
+      "import": "./dist/indian.js",
+      "default": "./dist/indian.js"
+    },
+    "./ethiopian": {
+      "types": "./dist/ethiopian.d.ts",
+      "import": "./dist/ethiopian.js",
+      "default": "./dist/ethiopian.js"
+    },
+    "./coptic": {
+      "types": "./dist/coptic.d.ts",
+      "import": "./dist/coptic.js",
+      "default": "./dist/coptic.js"
+    },
+    "./buddhist": {
+      "types": "./dist/buddhist.d.ts",
+      "import": "./dist/buddhist.js",
+      "default": "./dist/buddhist.js"
+    },
+    "./chinese-lunar": {
+      "types": "./dist/chinese-lunar.d.ts",
+      "import": "./dist/chinese-lunar.js",
+      "default": "./dist/chinese-lunar.js"
     },
     "./install": {
       "types": "./dist/install.d.ts",

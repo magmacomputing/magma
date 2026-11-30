@@ -1,7 +1,21 @@
 import type { Tempo } from 'tempo-kit';
-import { formatWithDialect, detectDialect } from './dialect.registry.js';
+import { formatWithDialect } from './dialect.registry.js';
 import { DIALECT } from '../constants.js';
 import { isFunction, hasKey } from 'tempo-kit/library';
+
+/** @internal */
+export function parseFromFormats(
+	TempoClass: any,
+	input: string,
+	masks: string[],
+	options: Tempo.Options = {},
+): Tempo {
+	return (TempoClass as any).from(input, {
+		...options,
+		format: masks,
+		dialect: options.dialect ?? '',
+	});
+}
 
 /**
  * Attaches convenience shims for developers migrating from Luxon or Moment.
@@ -47,37 +61,7 @@ export function attachDialectShims(TempoClass: any): void {
 	if (!TempoClass.fromFormats) {
 		Object.defineProperty(TempoClass, 'fromFormats', {
 			value: function fromFormats(input: string, masks: string[], options: Tempo.Options = {}): Tempo {
-				if (options.dialect != null) {
-					return (TempoClass as any).from(input, {
-						...options,
-						format: masks,
-					});
-				}
-				let lastInstance: any;
-				let firstError: unknown;
-				for (const mask of masks) {
-					try {
-						const t = (TempoClass as any).from(input, {
-							...options,
-							format: mask,
-							dialect: detectDialect(mask),
-						});
-						if (t && t.isValid) return t;
-						lastInstance = t;
-					} catch (err) {
-						if (firstError === undefined) firstError = err;
-					}
-				}
-				try {
-					return lastInstance ?? (TempoClass as any).from(input, {
-						...options,
-						format: masks,
-						dialect: DIALECT.Ldml,
-					});
-				} catch (fallbackErr) {
-					if (firstError !== undefined) throw firstError;
-					throw fallbackErr;
-				}
+				return parseFromFormats(TempoClass, input, masks, options);
 			},
 			writable: false,
 			configurable: true,

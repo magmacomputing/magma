@@ -364,13 +364,14 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 				meta[k] = v;
 		}
 
+		const isOpenSpan = Boolean(matchItem.span && (matchItem.span.start === null || matchItem.span.end === null));
 		const resolvedStart = matchItem.span?.start ?? start;
 		const resolvedEnd = matchItem.span?.end ?? end;
 		const resolvedConfig = defineTermConfig(config ?? matchItem.config);
 
 		return {
 			...meta,
-			span: defineSpan(hostTempo, resolvedStart, resolvedEnd, zdt),
+			span: isOpenSpan ? matchItem.span : defineSpan(hostTempo, resolvedStart, resolvedEnd, zdt),
 			...(resolvedConfig ? { config: resolvedConfig } : {}),
 		} as ResolvedRange;
 	};

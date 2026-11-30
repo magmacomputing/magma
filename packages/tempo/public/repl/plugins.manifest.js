@@ -41,8 +41,8 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"dialects": {
 		name: "@tempo-kit/plugin-dialects",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-dialects").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-dialects" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-dialects").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-dialects" + "@2.0.1"))
 	},
 	"holidays": {
 		name: "@tempo-kit/plugin-holidays",
@@ -71,7 +71,7 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"cultural": {
 		name: "@tempo-kit/plugin-cultural",
-		version: "1.0.0",
-		loader: () => import("@tempo-kit/plugin-cultural").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-cultural" + "@1.0.0"))
+		version: "1.1.0",
+		loader: () => import("@tempo-kit/plugin-cultural").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-cultural" + "@1.1.0"))
 	}
 };

@@ -206,6 +206,16 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 		return null;
 	}
 
+	// Separate boundary suffixes (.start / .mid / .end) from range keys when not a literal key of the term
+	if (!RELATIVE_MUTATIONS.has(mutate as RelativeMutation) && !mod && (rKey === 'start' || rKey === 'mid' || rKey === 'end')) {
+		const isLiteralKey = Array.isArray((termObj as any)?.keys)
+			&& (termObj as any).keys.some((k: any) => isString(k) && k.toLowerCase() === rKey!.toLowerCase());
+		if (!isLiteralKey) {
+			mutate = rKey as MutationSymbol;
+			rKey = undefined;
+		}
+	}
+
 	// 0a. Term Lifecycle Hook: [TermHook.step]
 	if (RELATIVE_MUTATIONS.has(mutate as RelativeMutation) && isFunction((termObj as any)[TermHook.step])) {
 		const baseCount = (mod && !['this', '=', '>=', '<='].includes(mod))
@@ -258,6 +268,10 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 
 			// Calculate cursor's offset within current range (nanoseconds)
 			const curStart = currentRange.span.start;
+			if (!curStart) {
+				Tempo?.[TermError]?.(instance.config, unit);
+				return null;
+			}
 			const startNs = toZdt(curStart).epochNanoseconds as bigint;
 			const cursorNs = zdt.epochNanoseconds as bigint;
 			const positionNs = cursorNs - startNs;
@@ -279,17 +293,21 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 
 				const matchKey = !rKey || range.key?.toLowerCase() === rKey.toLowerCase();
 				const hasMoved = (shiftDir > 0)
-					? (toZdt(rStart).epochNanoseconds as bigint) > (zdt.epochNanoseconds as bigint)
-					: (toZdt(rEnd).epochNanoseconds as bigint) < (zdt.epochNanoseconds as bigint);
+					? Boolean(rStart && (toZdt(rStart).epochNanoseconds as bigint) > (zdt.epochNanoseconds as bigint))
+					: Boolean(rEnd && (toZdt(rEnd).epochNanoseconds as bigint) < (zdt.epochNanoseconds as bigint));
 
 				if (matchKey && (iters > 1 || hasMoved)) {
 					target = range;
 					remaining--;
 				}
 
-				jump = (shiftDir > 0)
-					? toZdt(rEnd)
-					: toZdt(rStart).subtract({ nanoseconds: 1 });
+				if (remaining > 0) {
+					if ((shiftDir > 0 && !rEnd) || (shiftDir < 0 && !rStart))
+						break;
+					jump = (shiftDir > 0)
+						? toZdt(rEnd)
+						: toZdt(rStart).subtract({ nanoseconds: 1 });
+				}
 			}
 
 			if (!target || remaining > 0) {
@@ -300,10 +318,16 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 			// Apply same position-offset, clamped to target range bounds
 			const tStart = target.span.start;
 			const tEnd = target.span.end;
+			if (!tStart) {
+				Tempo?.[TermError]?.(instance.config, unit);
+				return null;
+			}
 			const tStartNs = toZdt(tStart).epochNanoseconds as bigint;
-			const tEndNs = toZdt(tEnd).epochNanoseconds as bigint;
 			let tNs = tStartNs + positionNs;
-			if (tNs >= tEndNs) tNs = tEndNs - 1n;	// clamp to range end
+			if (tEnd) {
+				const tEndNs = toZdt(tEnd).epochNanoseconds as bigint;
+				if (tNs >= tEndNs) tNs = tEndNs - 1n;	// clamp to range end
+			}
 			if (tNs < tStartNs) tNs = tStartNs;		// clamp to range start
 
 			return toInstant(tNs).toZonedDateTimeISO(tz).withCalendar(cal);
@@ -329,7 +353,8 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 				candidates = rawList.filter(r => r.key?.toLowerCase() === rKey.toLowerCase());
 			}
 
-			const starts = candidates.map(c => ({ range: c, start: toZdtItem(c, jump.year, tz, cal) }));
+			const boundedCandidates = candidates.filter(c => !(c?.span && c.span.start === null));
+			const starts = boundedCandidates.map(c => ({ range: c, start: toZdtItem(c, jump.year, tz, cal) }));
 
 			// prefer the latest start that is <= cursor
 			const prev = starts
@@ -358,7 +383,8 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 
 		// 1. Core resolving loop: handle shifters and absolute searching with repeat counts
 		const direction = isBackwardShift(mod) ? -1 : 1;
-		let remaining = nbr;
+		// Simple active-range boundary mutation (e.g. .set('#gen.end') or .set({ end: '#gen' })) resolves directly against jump
+		let remaining = (BOUNDARY_MUTATIONS.has(mutate as BoundaryMutation) && !mod && !rKey && nbr === 1) ? 0 : nbr;
 		let iterations = 0;
 		while (remaining > 0 && iterations < 200) {
 			iterations++;
@@ -547,10 +573,18 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 					}
 					return found;
 				}
+				if ((direction > 0 && !target.end) || (direction < 0 && !target.start)) {
+					Tempo?.[TermError]?.(instance.config, unit);
+					return null;
+				}
 				jump = (direction > 0) ? toZdt(target.end) : toZdt(target.start).subtract({ nanoseconds: 1 });
 			} else {
 				const currentRes = (getTermRange(instance, rawList, false, jump) as any);
 				if (!currentRes?.span) { jump = (direction > 0) ? jump.add({ days: 30 }) : jump.subtract({ days: 30 }); continue; }
+				if ((direction > 0 && !currentRes.span.end) || (direction < 0 && !currentRes.span.start)) {
+					Tempo?.[TermError]?.(instance.config, unit);
+					return null;
+				}
 				jump = (direction > 0) ? toZdt(currentRes.span.end) : toZdt(currentRes.span.start).subtract({ nanoseconds: 1 });
 			}
 		}
@@ -569,6 +603,10 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 			}
 			const finalStart = finalRange.span.start;
 			const finalEnd = finalRange.span.end;
+			if (!finalEnd || (mutate === 'mid' && !finalStart)) {
+				Tempo?.[TermError]?.(instance.config, unit);
+				return null;
+			}
 			if (mutate === 'mid') {
 				const startNs = toZdt(finalStart).epochNanoseconds as bigint;
 				const endNs = toZdt(finalEnd).epochNanoseconds as bigint;
@@ -672,6 +710,10 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 
 				const curEnd = current.span.end;
 				const curStart = current.span.start;
+				if ((direction > 0 && !curEnd) || (direction < 0 && !curStart)) {
+					Tempo?.[TermError]?.(instance.config, unit);
+					return null;
+				}
 				const nextJump = (direction > 0) ? toZdt(curEnd) : toZdt(curStart).subtract({ nanoseconds: 1 });
 				if (nextJump.epochNanoseconds === jump.epochNanoseconds) {			// detect zero-progress stall
 					jump = (direction > 0) ? jump.add({ days: 1 }) : jump.subtract({ days: 1 });

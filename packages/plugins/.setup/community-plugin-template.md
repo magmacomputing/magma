@@ -63,7 +63,6 @@ Ensure the plugin's `package.json` contains the correct community configuration:
   - Include the prepublish safeguard: `"prepublishOnly": "tempo-cli prepublish"`.
   - Include the correct test script: `"test": "vitest run -c ../vitest.shared.ts"`.
 - **Keywords**: Ensure relevant keywords are present (`tempo`, `tempo-plugin`, `magmacomputing`, `temporal`, `plugin`, etc.).
-- **tempo**: Set `"plan": "community"`.
 
 ## 2. Standard `/install` Subpath (`src/install.ts`)
 
@@ -172,13 +171,13 @@ Plugin documentation in `doc/` is organized into three distinct tiers:
    - **Domain Theory & Core Mechanics**: Foundational algorithms and mechanics (e.g. astronomical coordinate frames, solar zenith angles, geodetic datums, NTP clock skew filtering & Marzullo intersections).
    - **Architecture & Operational Caveats**: Realities of running in production—event loop blocking, drift accumulation, unref/dispose lifecycles (`using`), timezone ambiguities, concurrency, caching tiers, or upstream rate limits.
    - *Reference Implementations*:
-     - **Ticker Plugin**: [`intervals-and-scheduling.md`](./intervals-and-scheduling.md) (interval precision, jitter, drift), [`reactive-clocks-and-events.md`](./reactive-clocks-and-events.md) (event emitters, async generators), and [`resource-management.md`](./resource-management.md) (explicit disposal via `using`, `unref()`).
-     - **NTP Plugin**: [`algorithms-and-precision.md`](./algorithms-and-precision.md) (packet filters, dispersion) and [`ticker-integration.md`](./ticker-integration.md) (drift synchronization).
-     - **Celestial Plugin**: [`solar.md`](./solar.md), [`lunar.md`](./lunar.md), and [`tides.md`](./tides.md).
-     - **Geo Plugin**: [`provider-gateway.md`](./provider-gateway.md), [`cultural-sync.md`](./cultural-sync.md), and [`storage-and-caching.md`](./storage-and-caching.md).
-     - **Spatial Plugin**: [`transit-and-navigation.md`](./transit-and-navigation.md), [`geofencing.md`](./geofencing.md), and [`solar-offset.md`](./solar-offset.md).
-     - **Holidays Plugin**: [`business-days.md`](./business-days.md) and [`regional-calendars.md`](./regional-calendars.md).
-     - **AI Plugin**: [`modes.md`](./modes.md), [`security.md`](./security.md), [`grounding.md`](./grounding.md), [`rate-limits.md`](./rate-limits.md), and [`architecture.md`](./architecture.md).
+     - **Ticker Plugin**: [`intervals-and-scheduling.md`](../ticker/doc/intervals-and-scheduling.md) (interval precision, jitter, drift), [`resource-management.md`](../ticker/doc/resource-management.md) (explicit disposal via `using`, `unref()`), and [`reactive-clocks-and-events.md`](../ticker/doc/reactive-clocks-and-events.md) (event emitters, async generators).
+     - **NTP Plugin**: [`algorithms-and-precision.md`](../ntp/doc/algorithms-and-precision.md) (packet filters, dispersion) and [`ticker-integration.md`](../ntp/doc/ticker-integration.md) (drift synchronization).
+     - **Celestial Plugin**: [`astro.md`](../celestial/doc/astro.md), [`solar.md`](../celestial/doc/solar.md), [`lunar.md`](../celestial/doc/lunar.md), and [`tidal.md`](../celestial/doc/tidal.md).
+     - **Geo Plugin**: [`provider-gateway.md`](../geo/doc/provider-gateway.md), [`cultural-sync.md`](../geo/doc/cultural-sync.md), and [`storage-and-caching.md`](../geo/doc/storage-and-caching.md).
+     - **Spatial Plugin**: [`transit-and-navigation.md`](../spatial/doc/transit-and-navigation.md), [`geofencing.md`](../spatial/doc/geofencing.md), and [`solar-offset.md`](../spatial/doc/solar-offset.md).
+     - **Holidays Plugin**: [`business-days.md`](../holidays/doc/business-days.md) and [`regional-calendars.md`](../holidays/doc/regional-calendars.md).
+     - **AI Plugin**: [`modes.md`](../ai/doc/modes.md), [`security.md`](../ai/doc/security.md), [`grounding.md`](../ai/doc/grounding.md), [`rate-limits.md`](../ai/doc/rate-limits.md), and [`architecture.md`](../ai/doc/architecture.md).
 
 3. **Use-Cases & Production Patterns Sub-Topic Page (`doc/use-cases-and-patterns.md`)**:
    Every multi-page plugin must include a dedicated `use-cases-and-patterns.md` guide. While API references and concept pages document *how* functions work, this page 'sells the benefits' and demonstrates *why* the plugin is valuable:
@@ -206,23 +205,27 @@ To maintain visual hierarchy and clean reading UX across VitePress:
 3. **Internal Sibling Navigation**:
    Cross-link between sibling guides within the plugin using relative links (e.g. `[Deep Dive](./deep-dive.md)` or `[Use Cases](./use-cases-and-patterns.md)`). The monorepo harvester automatically translates these into flat VitePress topic routes (`[pluginId].[file].md`).
 
-### Sidebar & Harvester Registration (`packages/tempo/bin/harvest-plugins.mjs`)
+### Sidebar & Harvester Integration (`doc/index.md` & Optional `doc/_meta.json`)
 
-Whenever introducing a new multi-page plugin or adding sub-pages:
-1. Register the plugin's page hierarchy in `PREFERRED_DOC_ORDER` in `packages/tempo/bin/harvest-plugins.mjs`:
-   ```javascript
-   const PREFERRED_DOC_ORDER = {
-     // ...
-     [name]: [
-       'index',
-       'concept-1',
-       'concept-2',
-       'use-cases-and-patterns',
-     ],
-   };
+`packages/tempo/bin/harvest-plugins.mjs` is plugin-agnostic and derives each plugin's VitePress sidebar and bottom **Next Page / Previous Page** chain directly from the plugin's own `doc/` folder (which is excluded from npm tarballs):
+
+1. **Zero-Config Default (Standard Plugins)**:
+   - **Page Order**: Automatically derived from the relative `./*.md` links under `## Topic Guides` in `doc/index.md` (with `'index'` always first and any unlinked files appended alphabetically). Keeping `## Topic Guides` in logical reading order—concluding with `./use-cases-and-patterns.md`—automatically keeps VitePress's sidebar and **Next Page** links in lockstep with zero extra configuration.
+   - **Page Titles**: Extracted from each file's first `# Heading`.
+   - **Group Name**: Defaults to `${Capitalize(pluginId)} Plugin` (e.g. `Dialects Plugin`).
+2. **Optional `doc/_meta.json` Override**:
+   Only add a `packages/plugins/[name]/doc/_meta.json` when a plugin needs custom overrides (e.g. acronym capitalization like `"AI Plugin"` / `"NTP Plugin"`, shorter sidebar titles, or a multi-tier hierarchy where `doc/index.md` does not link every sub-page). All fields are optional:
+   ```json
+   {
+     "groupName": "NTP Plugin",
+     "order": ["index", "concept-1", "concept-2", "use-cases-and-patterns"],
+     "titles": {
+       "concept-1": "Short Sidebar Title"
+     }
+   }
    ```
-2. **Ordering Convention**: Always list `'index'` first, followed by the logical progression of sub-topic concept pages (from fundamental concepts to advanced operational caveats), concluding with `'use-cases-and-patterns'`.
-3. If the plugin name requires custom title capitalization in the sidebar accordion, register it in `getPluginGroupName()` in `harvest-plugins.mjs`.
+   **Precedence**: `doc/_meta.json` (`order` / `titles` / `groupName`) → `doc/index.md` `## Topic Guides` link order & `# H1` headings → alphabetical fallback.
+3. Re-run `node packages/tempo/bin/harvest-plugins.mjs` (or `npm run docs:build --workspace=tempo-kit`) after adding or reordering docs to regenerate `packages/tempo/.vitepress/theme/data/plugins-sidebar.json`.
 
 ### Standard `doc/index.md` Section Skeleton
 
@@ -555,7 +558,7 @@ Update `.github/workflows/publish.yml` to enable manual `workflow_dispatch` prov
 When introducing or retiring a plugin, register it across the browser REPL playground, the interactive documentation components, and the plugin ecosystem catalog:
 
 1. **Catalog Registration & Synchronization**:
-   - Ensure the plugin's `package.json` contains valid metadata (`name`, `version`, `description`, `"tempo": { "plan": "community" }`).
+   - Ensure the plugin's `package.json` contains valid metadata (`name`, `version`, `description`).
    - Run the catalog sync CLI command from the repository root:
      ```bash
      node packages/tempo-cli/index.js catalog-sync
