@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`OpenTermSpan` Type**: Exported symmetric open-ended span interface (`start: Tempo | null`, `end: Tempo | null`) mirroring `Tempo.Interval`.
 - **Bundle & Subpaths**: Registered the 9 core Terms in `CulturalPlugin` and `CulturalTerms`, plus granular tree-shakeable subpaths `./nengo`, `./hijri`, `./hebrew`, `./jieqi`, `./liturgical`, `./quarter-days`, `./generation`, `./calendar`, `./persian`, `./indian`, `./ethiopian`, `./coptic`, `./buddhist`, and `./chinese-lunar`.
 
+### Changed
+- **Peer Dependency Floor**: Updated `peerDependencies.tempo-kit` to `^5.0.1` to guarantee core open-ended `OpenTermSpan` boundary and relative-mutation guards.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added
