@@ -169,6 +169,14 @@ describe('Wave 2 Cultural Terms: Jieqi, Liturgical, Quarter Days, and Generation
 			});
 			expect(xmas3rd.isValid).toBe(true);
 			expect(xmas3rd.format('{yyyy}-{mm}-{dd}')).toBe('2026-12-27');
+
+			// Numeric cycle selectors (#qday.1 -> Lady Day Mar 25, #qday.2 -> Midsummer Jun 24)
+			const q1 = Tempo.from('1st day of #qday.1', { anchor: apr, timeZone: 'UTC' });
+			const q2 = Tempo.from('1st day of #qday.2', { anchor: apr, timeZone: 'UTC' });
+			expect(q1.isValid).toBe(true);
+			expect(q1.format('{yyyy}-{mm}-{dd}')).toBe('2026-03-25');
+			expect(q2.isValid).toBe(true);
+			expect(q2.format('{yyyy}-{mm}-{dd}')).toBe('2026-06-24');
 		});
 
 		it('supports Scottish and Celtic traditions via pluginOptions and factory', () => {

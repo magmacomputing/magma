@@ -1,6 +1,6 @@
 import type { Tempo } from 'tempo-kit';
 import { defineTerm, defineSpan, resolveRangeOrdinal, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
-import { isString, isUndefined } from 'tempo-kit/library';
+import { isNumber, isString, isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
 
 export type QuarterDayTradition = 'english' | 'scottish' | 'celtic';
@@ -171,8 +171,13 @@ export function createQuarterDaysTerm(options: QuarterDaysOptions = {}) {
 			return resolveQuarterDayWindows(this, defaultTradition, anchor).windows;
 		},
 
-		define(this: Tempo, keyOnly?: boolean | string, anchor?: any) {
+		define(this: Tempo, keyOnly?: boolean | string | number, anchor?: any) {
 			const { windows, activeIndex } = resolveQuarterDayWindows(this, defaultTradition, anchor);
+			if (isNumber(keyOnly)) {
+				return (Number.isInteger(keyOnly) && keyOnly >= 1 && keyOnly <= 4)
+					? windows[keyOnly]
+					: undefined;
+			}
 			if (isString(keyOnly)) {
 				const target = keyOnly.toLowerCase();
 				const matched = windows.find((w, i) => i >= activeIndex && w.key.toLowerCase() === target)

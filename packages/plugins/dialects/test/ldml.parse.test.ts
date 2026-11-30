@@ -177,6 +177,10 @@ describe('Unicode LDML Parsing', () => {
 		expect(tNative.yy).toBe(2026);
 		expect(tNative.mm).toBe(10);
 		expect(tNative.dd).toBe(24);
+
+		// Format and parse agree on quote-wrapped braced literals when dialect is ''
+		const formatted = tQuoted.format("'{dd}' yyyy-MM-dd", { dialect: '' } as any);
+		expect(formatted).toBe('{dd} 2026-11-29');
 	});
 
 	it('preserves FormatMask diagnostics and evaluates option suppliers once in fromFormats', () => {

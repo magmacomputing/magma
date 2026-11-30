@@ -70,7 +70,7 @@ console.log(eve.term.sign, eve.term.shengxiao.element); // 'Snake' 'Wood'
 const cny = new Tempo('2026-02-17T12:00:00Z');
 console.log(cny.term.sign, cny.term.shengxiao.element); // 'Horse' 'Fire'
 console.log(cny.term.shengxiao.span.start.format('{yyyy}-{mm}-{dd}')); // '2026-02-17'
-console.log(cny.term.shengxiao.span.end.format('{yyyy}-{mm}-{dd}'));   // '2027-02-06'
+console.log(cny.term.shengxiao.span.end.format('{yyyy}-{mm}-{dd}'));   // '2027-02-06' (or '2027-02-07' on ICU4C polyfill backends; 2027 new moon falls at 23:56 CST)
 ```
 
 ### Regional Variants (`cn`, `jp`, `kr`, `vn`)

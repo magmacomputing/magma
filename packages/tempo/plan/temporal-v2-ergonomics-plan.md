@@ -1,118 +1,133 @@
-# Implementation Plan: Idiomatic Comparison Predicates & Stepped `Interval` Iteration
+# Implementation Plan: `tempo-kit` v5.1 — Temporal v2 Wishlist Ergonomics
 
-> **Status**: Proposed (Future Point Release)
+> **Status**: Proposed (Targeted for `tempo-kit@5.1.0`)
 > **Source Reference**: https://github.com/js-temporal/proposal-temporal-v2 ([README.md](https://github.com/js-temporal/proposal-temporal-v2/blob/main/README.md) · [Issues](https://github.com/js-temporal/proposal-temporal-v2/issues))
 > **Target Packages**: `tempo-kit` (`packages/tempo/`) & `@magmacomputing/library` (`packages/library/`)
-> **Estimated Effort**: **~4–6 hours (~0.5–0.75 engineering days)**
-> - **Comparison Predicates (`Tempo`)**: ~1.5–2 hours (implementation, overloads, unit tests)
-> - **Stepped Range Iteration (`Interval`)**: ~2–3 hours (lazy generators, month-end drift & guard handling, unit tests)
-> - **Docs & Verification**: ~1 hour (`tempo.interval.md`, comparison docs, `llms.txt` regeneration)
-> **SemVer Classification**: **Minor (`tempo-kit` `5.0.x → 5.1.0`, `@magmacomputing/library` Minor)** — Strictly additive public methods (`isBefore`, `isAfter`, `isSameOrBefore`, `isSameOrAfter`, `isBetween` on `Tempo`; `each` and `splitBy` on `Interval`) with zero breaking changes to existing APIs.
+> **Estimated Effort**: **~8–12 hours (~1–1.5 engineering days)** total across two phases
+> - **Phase 1 (~4–6 hours)**: `Interval.each()` / `splitBy()` (`#4`) + `Tempo` comparison predicates (`#6`)
+> - **Phase 2 (~4–6 hours)**: `t.epoch.s` / `t.epoch.us` (`#40`, `#33`), `Duration` scaling (`#7`), month/year rounding (`#20`), and DST ambiguity/non-existence diagnostics (`#35`)
+> **SemVer Classification**: **Minor (`tempo-kit` `5.0.x → 5.1.0`, `@magmacomputing/library` Minor)** — Strictly additive public methods and getters with zero breaking changes to existing APIs.
 
 ---
 
-## 1. Motivation & Scope
+## 1. Already Solved by Tempo (Prior Art Audit)
 
-Reviewing the TC39 community wishlist in [`js-temporal/proposal-temporal-v2`](https://github.com/js-temporal/proposal-temporal-v2) highlights four frequently requested Temporal ergonomic gaps:
+Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://github.com/js-temporal/proposal-temporal-v2/issues) wishlist are already solved (and often exceeded) by `tempo-kit` and its plugin ecosystem:
 
-1. **User-supplied format parsing** — Already solved and exceeded by `ParseModule`, `Tempo.fromFormats()`, layout registries, `Intl` locale parsing, and `@tempo-kit/plugin-dialects`. *(Out of scope — no work needed.)*
-2. **User-supplied format serialization** — Already solved and exceeded by `FormatModule`, modifiers, pluggable Terms, and `@tempo-kit/plugin-dialects`. *(Out of scope — no work needed.)*
-3. **Idiomatic relational comparison methods** (`isBefore`, `isAfter`, `isSameOrBefore`, `isSameOrAfter`, `isBetween`) — **Valid gap.** Tempo already surpasses Temporal with unit-granular `Tempo.compare(a, b, unit?)` and `t.equals(other, unit?)`, but lacks fluent instance predicates.
-4. **Stepped iteration over an `Interval`** (`each`, `splitBy`) — **Valid gap.** `Interval` already provides immutable half-open `[start, end)` set algebra (`contains`, `overlaps`, `abuts`, `intersection`, `union`), but lacks lazy range iteration.
-
----
-
-## 2. Workstream A: Idiomatic Comparison Predicates on `Tempo`
-
-### Target File
-- `packages/tempo/src/tempo.class.ts`
-
-### Proposed Public API
-All five instance methods delegate directly to `Tempo.#compareWithFrame` / `Tempo.compare` and support the exact same `unit?: CompareUnit | CompareOptions` granularity as `t.equals()` (`'day'`, `'month'`, `'year'`, `'time'`, `{ unit, timeZone, calendar, anchor }`):
-
-```typescript
-// Relational predicates (also support single-arg shorthand comparing against `now`, mirroring t.equals(unit))
-t.isBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-t.isAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-t.isSameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-t.isSameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-
-// Range containment predicate (defaults to half-open '[)' matching Interval, configurable via inclusivity)
-t.isBetween(
-	start: DateTime | Options,
-	end: DateTime | Options,
-	unit?: CompareUnit | CompareOptions,
-	inclusivity?: '()' | '[)' | '(]' | '[]', // default: '[)'
-): boolean;
-```
-
-### Design & Edge-Case Rules
-1. **Invalid Instances Return `false` (Consistent with `t.equals()`)**:
-   - Unlike `Tempo.compare()` (which throws `RangeError` for invalid date-times to prevent corrupting `Array.prototype.sort()`), boolean predicates should return `false` when `this`, `other`, `start`, `end`, or `anchor` is invalid.
-   - Internal helper `Tempo.#safeCompare(one, two, unit)` returns `-1 | 0 | 1 | null` (`null` on invalid inputs) so all five predicates remain one-liners without duplicating `try/catch` logic.
-2. **Zero-Allocation Hot Path**:
-   - When `unit` is omitted and both operands are valid `Tempo` instances, compare `this.epoch.ns` and `other.epoch.ns` directly (BigInt comparison, $O(1)$).
-3. **`isBetween` Boundary Handling**:
-   - Defaults to `'[)'` (inclusive start, exclusive end) to match `Interval.contains()` and Tempo's half-open span convention.
-   - If `start > end`, returns `false` (non-empty range semantics) rather than silently swapping, keeping `a.isBetween(b, c)` unambiguous.
+| Wishlist Issue | Request | How Tempo Solves It Today |
+| :--- | :--- | :--- |
+| **`#2`** | Parsing a string with a custom format | `ParseModule` (`{token}` masks, `Tempo.fromFormats()`, layout registries, `Intl`-driven zero-table locale month/weekday parsing) + `@tempo-kit/plugin-dialects` (Moment, LDML/Luxon, POSIX `strftime`, Oracle `TO_CHAR`). |
+| **`#3`** | Shorthand for current Unix epoch time in ms | `t.ts` / `t.epoch.ms` / `t.epoch.ns` (with `Tempo.now()`). |
+| **`#5`** (31 comments) | Formatting a Temporal object into a user-supplied string format | `t.format('{mon} {dd}, {yyyy}')`, modifiers (`:ordinal`, `:roman`, `:compact`, `:zero`), pluggable Term tokens (`{#nengo.formatted}`, `{#hijri}`), and `@tempo-kit/plugin-dialects`. |
+| **`#9`** | `PlainYearMonth.atEndOfMonth` | `t.set({ month: 'end' })`. |
+| **`#11`** (5 comments) | First-class support for year-week-day dates | ISO `{yw}`, `{wy}`, `{dow}` tokens and `.wy` / `.dow` live getters. |
+| **`#23`** | Min/Max constants for Temporal types | `LIMIT.minTempo` / `LIMIT.maxTempo`. |
+| **`#28`** (8 comments) | Formatting & parsing RFC 7231 HTTP-dates | Built-in RFC 2822 / 5322 / 7231 parsing and formatting in `ParseModule` / `FormatModule`. |
+| **`#30`** (5 comments) | Lunar calendars starting new days at sunset instead of midnight | Composable today by pairing `@tempo-kit/plugin-celestial` (exact sunset instant for lat/lng) with `@tempo-kit/plugin-cultural` (`HebrewTerm` / `HijriTerm`). *(Candidate for a recipe in `plugin-cultural/doc/use-cases-and-patterns.md`.)* |
+| **`#34`** (4 comments) | `Intl.RelativeTimeFormat` ergonomics | `t.relative()` and reactive `@tempo-kit/plugin-signals` (`toRelativeSignal()`). |
 
 ---
 
-## 3. Workstream B: Lazy Stepped Iteration on `Interval`
+## 2. Phase 1 (Core `v5.1.0` Focus)
 
-### Target File
-- `packages/library/src/common/scheduling/interval.class.ts`
+### Workstream A: Lazy Stepped Iteration on `Interval` (`#4`)
 
-### Proposed Public API
-Add two lazy generator methods to `Interval<T>`:
+- **Target File**: `packages/library/src/common/scheduling/interval.class.ts`
+- **Proposed Public API**:
+  ```typescript
+  /**
+   * Lazily yields points across this half-open [start, end) interval advancing by `step`.
+   * Works with `Tempo` instances as well as `Temporal` types supporting `.add(step)`.
+   */
+  *each(step: Temporal.DurationLike | number): IterableIterator<T>;
 
-```typescript
-/**
- * Lazily yields points across this half-open [start, end) interval advancing by `step`.
- * Works with `Tempo` instances as well as `Temporal` types supporting `.add(step)`.
- */
-*each(step: Temporal.DurationLike | number): IterableIterator<T>;
+  /**
+   * Lazily splits this interval into contiguous half-open sub-intervals of size `step`.
+   * The final chunk is clamped to `this.end` when `end` is bounded.
+   */
+  *splitBy(step: Temporal.DurationLike | number): IterableIterator<Interval<T>>;
+  ```
+- **Design & Edge-Case Rules**:
+  1. **Unbounded Start / End Semantics**:
+     - `this.start === null`: throw `RangeError('Cannot iterate an Interval with an unbounded start.')`.
+     - `this.end === null`: yield an open-ended lazy stream starting at `this.start` (safe with `for ... of` + `break`).
+  2. **Non-Positive Step Guard (Infinite-Loop Protection)**:
+     - Verify `getNs(next) > this.#startNs` on step 1; throw `RangeError('Interval iteration step must be strictly positive.')` otherwise.
+  3. **Avoiding Calendar Month-End Drift**:
+     - Scale calendar steps from `this.start` by iteration index `n` (`start.add(scaleStep(step, n))`) so `Jan 31 → Feb 28 → Mar 31 → Apr 30` stays anchored to the start day rather than drifting to the 28th.
+     - Advance numeric millisecond steps cleanly via `add({ milliseconds: step * n })`.
+  4. **Type Compatibility (`Tempo` & `Temporal`)**:
+     - Require `isFunction((start as any).add)`; throw a descriptive `TypeError` for non-addable endpoints.
+     - `splitBy(step)` yields `new Interval(chunkStart, chunkEnd)` with `chunkEnd` clamped to `this.end` when bounded.
 
-/**
- * Lazily splits this interval into contiguous half-open sub-intervals of size `step`.
- * The final chunk is clamped to `this.end` when `end` is bounded.
- */
-*splitBy(step: Temporal.DurationLike | number): IterableIterator<Interval<T>>;
-```
+### Workstream B: Idiomatic Comparison Predicates on `Tempo` (`#6`)
 
-### Design & Edge-Case Rules
-1. **Unbounded Start / End Semantics**:
-   - If `this.start === null`: throw `RangeError('Cannot iterate an Interval with an unbounded start.')` (there is no starting point to step from).
-   - If `this.end === null`: `each(step)` and `splitBy(step)` yield an **open-ended lazy stream** starting at `this.start` — safe for `for (const d of openInterval.each({ days: 1 })) { if (...) break; }`.
-2. **Non-Positive Step Guard (Infinite-Loop Protection)**:
-   - On the first step (`next = advance(start, 1)`), verify `getNs(next) > this.#startNs`. If `getNs(next) <= this.#startNs`, throw `RangeError('Interval iteration step must be strictly positive.')`.
-3. **Avoiding Calendar Month-End Drift**:
-   - Naive `cursor = cursor.add({ months: 1 })` drifts: `Jan 31 → Feb 28 → Mar 28 → Apr 28`.
-   - When `step` is a duration object with calendar units (`years`, `months`, `weeks`, `days`), scale the step from `this.start` by iteration index `n` (`start.add(scaleStep(step, n))`) so `Jan 31 → Feb 28 → Mar 31 → Apr 30` stays anchored to the original start day.
-   - When `step` is a numeric millisecond count (or pure clock duration), advance cleanly via `add({ milliseconds: step * n })` (or `Temporal.Duration`).
-4. **Type Compatibility (`Tempo` & `Temporal`)**:
-   - Require `isFunction((start as any).add)`; if the endpoint type lacks `.add()` (e.g., raw epoch numbers or `Date`), throw a descriptive `TypeError`.
-   - `splitBy(step)` yields `new Interval(chunkStart, chunkEnd)` where `chunkEnd` is clamped to `this.end` when `this.end !== null && getNs(next) > this.#endNs`.
+- **Target File**: `packages/tempo/src/tempo.class.ts`
+- **Proposed Public API** (full `unit?: CompareUnit | CompareOptions` parity with `t.equals()`):
+  ```typescript
+  t.isBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.isAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.isSameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.isSameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+  t.isBetween(
+  	start: DateTime | Options,
+  	end: DateTime | Options,
+  	unit?: CompareUnit | CompareOptions,
+  	inclusivity?: '()' | '[)' | '(]' | '[]', // default: '[)'
+  ): boolean;
+  ```
+- **Design & Edge-Case Rules**:
+  1. **Invalid Instances Return `false`**: Consistent with `t.equals()`, introduce internal `Tempo.#safeCompare(one, two, unit): -1 | 0 | 1 | null` so invalid `this`, `other`, `start`, `end`, or `anchor` return `false` without throwing.
+  2. **Zero-Allocation Hot Path**: When `unit` is omitted and both operands are valid `Tempo` instances, compare `epoch.ns` directly ($O(1)$).
+  3. **`isBetween` Semantics**: Defaults to `'[)'` (matching `Interval.contains()`). If `start > end`, returns `false` rather than silently swapping.
+
+---
+
+## 3. Phase 2 (`v5.1.0` Follow-On Ergonomics)
+
+### Workstream C: Epoch Seconds & Microseconds (`#40`, `#33`)
+- **Target File**: `packages/tempo/src/tempo.class.ts`
+- **API**:
+  - Extend `t.epoch` with `.s` (`Math.trunc(t.epoch.ms / 1000)` — Unix epoch seconds for JWT/POSIX interop) and `.us` (`t.epoch.ns / 1000n` or `Math.trunc` — microseconds alongside existing `.ms` and `.ns`).
+  - Optional static `Tempo.fromEpochSeconds(seconds, options?)` convenience factory.
+- **Effort**: ~30–45 minutes.
+
+### Workstream D: Duration Scaling (`#7`)
+- **Target File**: `packages/tempo/src/module/module.duration.ts` (and `#library` duration helpers)
+- **API**:
+  - `duration.scale(factor: number)` (with `multiply(n)` / `divide(n)` aliases or helpers) — scales all non-zero duration fields by `factor`, balancing sub-day clock units cleanly while rejecting `NaN` / `Infinity` / division by `0`.
+  - Document calendar-unit semantics explicitly (e.g., scaling `{ months: 1 }` by `1.5` vs. integer factors).
+- **Effort**: ~1.5–2 hours.
+
+### Workstream E: Month/Year Rounding (`#20`) & DST Wall-Time Diagnostics (`#35`)
+- **Month/Year Rounding (`#20`)**:
+  - `Temporal.ZonedDateTime.round()` stops at `'day'`. Extend Tempo's rounding/snapping support (core `round()` or `@tempo-kit/plugin-snap`) to support `'month'` and `'year'` nearest-boundary rounding (using exact month/year midpoint in nanoseconds).
+- **DST Wall-Time Diagnostics (`#35`)**:
+  - Add a lightweight helper (e.g., `Tempo.inspectWallTime(plainDateTime, timeZone)` or `t.dstState` / `#library` `temporal.library.ts` helper) returning `'unique' | 'ambiguous' | 'nonexistent'` (plus candidate offsets for ambiguous fall-back times and the gap shift for spring-forward times) by comparing `disambiguation: 'earlier'` vs. `'later'` vs. `'reject'`.
+- **Effort**: ~2–3 hours.
 
 ---
 
 ## 4. Verification & Testing Plan
 
 ### Unit Tests
-1. **`packages/tempo/test/compare.predicates.test.ts`**:
-   - Instant precision: `isBefore`, `isAfter`, `isSameOrBefore`, `isSameOrAfter` across equal, earlier, and later `Tempo` instances (including sub-millisecond `epoch.ns` differences and mixed time zones).
-   - Unit granularity: `'day'`, `'month'`, `'year'`, `'time'`, and `{ unit: 'day', timeZone: 'Australia/Sydney' }`.
-   - `isBetween`: all four inclusivity modes (`'()'`, `'[)'`, `'(]'`, `'[]'`), default `'[)'`, and `start > end` returning `false`.
-   - Invalid operands: invalid `this`, invalid `other`, and invalid `anchor` all return `false` without throwing.
-2. **`packages/library/test/interval.iterate.test.ts`**:
-   - `each({ days: 1 })` across DST spring-forward / fall-back transitions (verifying wall-clock preservation via `Tempo.add`).
-   - `each({ months: 1 })` starting on `Jan 31` (verifying `Jan 31 → Feb 28 → Mar 31 → Apr 30` with no drift).
-   - `splitBy({ weeks: 1 })` verifying contiguous `abuts()` chunks and final-chunk clamping to `interval.end`.
-   - Open-ended `end: null` lazy iteration with early `break`.
-   - Error guards: `start: null`, zero duration `{ days: 0 }`, negative duration `{ days: -1 }`, and non-addable endpoints.
+1. **`packages/library/test/interval.iterate.test.ts`** (Phase 1):
+   - `each({ days: 1 })` across DST spring-forward / fall-back transitions.
+   - `each({ months: 1 })` starting `Jan 31` (`Jan 31 → Feb 28 → Mar 31 → Apr 30`, zero drift).
+   - `splitBy({ weeks: 1 })` contiguous `abuts()` chunks and final-chunk clamping.
+   - Open-ended `end: null` lazy iteration with early `break`; error guards for `start: null`, zero/negative steps, and non-addable endpoints.
+2. **`packages/tempo/test/compare.predicates.test.ts`** (Phase 1):
+   - Instant precision (`epoch.ns`), mixed time zones, unit granularity (`'day'`, `'month'`, `'year'`, `'time'`, `{ unit, timeZone }`).
+   - `isBetween` across `'()'`, `'[)'`, `'(]'`, `'[]'`, and `start > end` → `false`.
+   - Invalid operands returning `false` without throwing.
+3. **Phase 2 tests**:
+   - `t.epoch.s`, `t.epoch.us`, and `Tempo.fromEpochSeconds()` (including negative pre-1970 timestamps).
+   - Duration scaling (positive, negative, fractional clock units, divide-by-zero / `NaN` guards).
+   - Month/year rounding midpoints (leap vs. common years, 28/30/31-day months) and DST `'unique' | 'ambiguous' | 'nonexistent'` diagnostics.
 
 ### Documentation & Build Validation
-- Update `packages/tempo/doc/` comparison and interval guides with verified runnable snippets.
+- Update `packages/tempo/doc/` guides for `Interval` iteration, comparison predicates, epoch helpers, and duration scaling.
 - Run:
   - `npm run build --workspace=@magmacomputing/library`
   - `npm run build --workspace=tempo-kit`

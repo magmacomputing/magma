@@ -115,16 +115,17 @@ function findLunarNewYearZdt(
 	calendar: 'chinese' | 'dangi',
 	refZdt: Temporal.ZonedDateTime,
 ): Temporal.ZonedDateTime {
+	const hostCal = refZdt.calendarId;
 	const timeZone = refZdt.timeZoneId;
-	// Chinese / Korean Lunar New Year always falls between Jan 20 and Feb 21
-	let cursor = refZdt.with({ year: isoYear, month: 1, day: 20 }).startOfDay();
+	// Chinese / Korean Lunar New Year always falls between Jan 20 and Feb 21 (ISO)
+	let cursor = refZdt.withCalendar('iso8601').with({ year: isoYear, month: 1, day: 20 }).startOfDay();
 	for (let i = 0; i < 35; i++) {
 		const parts = readIntlCalendarParts(cursor.epochMilliseconds, calendar, timeZone);
 		if (parts.year === isoYear && parts.monthCode === 'M01' && parts.day === 1)
-			return cursor;
+			return cursor.withCalendar(hostCal);
 		cursor = cursor.add({ days: 1 }).startOfDay();
 	}
-	return cursor;
+	return cursor.withCalendar(hostCal);
 }
 
 /**
