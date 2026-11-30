@@ -206,6 +206,16 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 		return null;
 	}
 
+	// Separate boundary suffixes (.start / .mid / .end) from range keys when not a literal key of the term
+	if (!RELATIVE_MUTATIONS.has(mutate as RelativeMutation) && !mod && (rKey === 'start' || rKey === 'mid' || rKey === 'end')) {
+		const isLiteralKey = Array.isArray((termObj as any)?.keys)
+			&& (termObj as any).keys.some((k: any) => isString(k) && k.toLowerCase() === rKey!.toLowerCase());
+		if (!isLiteralKey) {
+			mutate = rKey as MutationSymbol;
+			rKey = undefined;
+		}
+	}
+
 	// 0a. Term Lifecycle Hook: [TermHook.step]
 	if (RELATIVE_MUTATIONS.has(mutate as RelativeMutation) && isFunction((termObj as any)[TermHook.step])) {
 		const baseCount = (mod && !['this', '=', '>=', '<='].includes(mod))
@@ -343,7 +353,8 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 				candidates = rawList.filter(r => r.key?.toLowerCase() === rKey.toLowerCase());
 			}
 
-			const starts = candidates.map(c => ({ range: c, start: toZdtItem(c, jump.year, tz, cal) }));
+			const boundedCandidates = candidates.filter(c => !(c?.span && c.span.start === null));
+			const starts = boundedCandidates.map(c => ({ range: c, start: toZdtItem(c, jump.year, tz, cal) }));
 
 			// prefer the latest start that is <= cursor
 			const prev = starts
@@ -372,7 +383,8 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 
 		// 1. Core resolving loop: handle shifters and absolute searching with repeat counts
 		const direction = isBackwardShift(mod) ? -1 : 1;
-		let remaining = nbr;
+		// Simple active-range boundary mutation (e.g. .set('#gen.end') or .set({ end: '#gen' })) resolves directly against jump
+		let remaining = (BOUNDARY_MUTATIONS.has(mutate as BoundaryMutation) && !mod && !rKey && nbr === 1) ? 0 : nbr;
 		let iterations = 0;
 		while (remaining > 0 && iterations < 200) {
 			iterations++;
