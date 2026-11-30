@@ -30,7 +30,8 @@ export function resolveReferenceTempo(t: Tempo, anchor?: any): Tempo {
 	if (isNumber(anchor)) {
 		const Host = t.constructor as any;
 		const timeZone = t.tz ?? (t as any).config?.timeZone ?? 'UTC';
-		return new Host(anchor, { ...(t as any).config, timeZone });
+		const zdt = Temporal.Instant.fromEpochMilliseconds(anchor).toZonedDateTimeISO(timeZone);
+		return new Host(zdt, { ...(t as any).config, timeZone });
 	}
 
 	if (isFunction(anchor?.toDateTime))

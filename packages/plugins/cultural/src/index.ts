@@ -13,8 +13,11 @@ import {
 	EasternTerm,
 	LunarSignTerm,
 	EasternZodiacTerm,
+	createEasternTerm,
 	EASTERN_ANIMAL_KEYS,
 	type EasternAnimalKey,
+	type EasternBoundary,
+	type EasternOptions,
 	type EasternZodiacScope,
 	type LunarZodiacVariants,
 	type RegionalVariant,
@@ -88,6 +91,54 @@ import {
 	type CalendarTermOptions,
 	type CalendarTermScope,
 } from './calendar.js';
+import {
+	PersianTerm,
+	JalaliTerm,
+	ShamsiTerm,
+	PERSIAN_MONTH_KEYS,
+	type PersianMonthKey,
+	type PersianSeason,
+	type PersianScope,
+} from './persian.js';
+import {
+	IndianTerm,
+	SakaTerm,
+	INDIAN_MONTH_KEYS,
+	type IndianMonthKey,
+	type IndianScope,
+} from './indian.js';
+import {
+	EthiopianTerm,
+	EthiopicTerm,
+	ETHIOPIAN_MONTH_KEYS,
+	type EthiopianMonthKey,
+	type EthiopianScope,
+} from './ethiopian.js';
+import {
+	CopticTerm,
+	COPTIC_MONTH_KEYS,
+	type CopticMonthKey,
+	type CopticScope,
+} from './coptic.js';
+import {
+	BuddhistTerm,
+	ThaiTerm,
+	BUDDHIST_MONTH_KEYS,
+	type BuddhistMonthKey,
+	type BuddhistScope,
+} from './buddhist.js';
+import {
+	ChineseLunarTerm,
+	NongliTerm,
+	createChineseLunarTerm,
+	CHINESE_LUNAR_MONTH_KEYS,
+	HEAVENLY_STEMS,
+	EARTHLY_BRANCHES,
+	type ChineseLunarCalendar,
+	type ChineseLunarMonthKey,
+	type ChineseLunarOptions,
+	type ChineseLunarScope,
+} from './chinese-lunar.js';
 import type { OpenTermSpan } from './span.js';
 
 export const CulturalTerms = [
@@ -128,6 +179,7 @@ export {
 	EasternTerm,
 	LunarSignTerm,
 	EasternZodiacTerm,
+	createEasternTerm,
 	EASTERN_ANIMAL_KEYS,
 	NengoTerm,
 	WarekiTerm,
@@ -156,12 +208,35 @@ export {
 	GENERATION_KEYS,
 	DEFAULT_GENERATION_RANGES,
 	createCalendarTerm,
+	PersianTerm,
+	JalaliTerm,
+	ShamsiTerm,
+	PERSIAN_MONTH_KEYS,
+	IndianTerm,
+	SakaTerm,
+	INDIAN_MONTH_KEYS,
+	EthiopianTerm,
+	EthiopicTerm,
+	ETHIOPIAN_MONTH_KEYS,
+	CopticTerm,
+	COPTIC_MONTH_KEYS,
+	BuddhistTerm,
+	ThaiTerm,
+	BUDDHIST_MONTH_KEYS,
+	ChineseLunarTerm,
+	NongliTerm,
+	createChineseLunarTerm,
+	CHINESE_LUNAR_MONTH_KEYS,
+	HEAVENLY_STEMS,
+	EARTHLY_BRANCHES,
 };
 
 export type {
 	WesternZodiacKey,
 	WesternZodiacScope,
 	EasternAnimalKey,
+	EasternBoundary,
+	EasternOptions,
 	EasternZodiacScope,
 	LunarZodiacVariants,
 	RegionalVariant,
@@ -191,6 +266,21 @@ export type {
 	GenerationScope,
 	CalendarTermOptions,
 	CalendarTermScope,
+	PersianMonthKey,
+	PersianSeason,
+	PersianScope,
+	IndianMonthKey,
+	IndianScope,
+	EthiopianMonthKey,
+	EthiopianScope,
+	CopticMonthKey,
+	CopticScope,
+	BuddhistMonthKey,
+	BuddhistScope,
+	ChineseLunarCalendar,
+	ChineseLunarMonthKey,
+	ChineseLunarOptions,
+	ChineseLunarScope,
 	OpenTermSpan,
 };
 

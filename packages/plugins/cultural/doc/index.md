@@ -21,11 +21,17 @@ The **Cultural Plugin** provides traditional, historical, and lunisolar calendar
 - **`LiturgicalTerm`** (`#liturgy`, `#ecclesiastical`, `#liturgical`) — Western Christian Liturgical seasons via Gregorian Computus with liturgical colors and 3-year Sunday lectionary cycle (`A` / `B` / `C`).
 - **`QuarterDaysTerm`** (`#qday`, `#crossQuarter`, `#quarterDay`) — Contiguous English, Scottish, and Celtic quarter/cross-quarter day periods.
 - **`GenerationTerm`** (`#gen`, `#generation`) — Pew Research demographic cohorts (or custom ranges) with open-ended `OpenTermSpan` for the active cohort.
-- **`createCalendarTerm`** (`@tempo-kit/plugin-cultural/calendar`) — Generic zero-table factory unlocking any `Temporal` calendar (`'persian'`, `'indian'`, `'ethiopic'`, `'coptic'`, `'buddhist'`, `'chinese'`, etc.) on demand without crowding `t.term.*`.
-- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew,jieqi,liturgical,quarter-days,generation,calendar}`.
+- **`createCalendarTerm`** (`@tempo-kit/plugin-cultural/calendar`) — Generic zero-table factory unlocking any `Temporal` calendar on demand without crowding `t.term.*`.
+- **Opt-In Global Calendar Terms** (subpath imports, keeping `CulturalPlugin` lean):
+  - **`PersianTerm`** (`@tempo-kit/plugin-cultural/persian`, `#persian`, `#jalali`, `#shamsi`) — Solar Hijri calendar with Persian script and seasonal alignment.
+  - **`IndianTerm`** (`@tempo-kit/plugin-cultural/indian`, `#indian`, `#saka`) — Indian National (Saka) civil calendar with Devanagari script.
+  - **`EthiopianTerm` & `CopticTerm`** (`.../ethiopian`, `.../coptic`) — 13-month calendars with Ge'ez / Coptic script and epagomenal month flags.
+  - **`BuddhistTerm`** (`@tempo-kit/plugin-cultural/buddhist`, `#buddhist`, `#thai`) — Thai Solar Buddhist Era (`year + 543`) with Thai month names and abbreviations.
+  - **`ChineseLunarTerm`** (`@tempo-kit/plugin-cultural/chinese-lunar`, `#nongli`, `#chineseMonth`, `#chineseLunar`) — Chinese (`'chinese'`) and Korean (`'dangi'`) lunisolar months with intercalary leap months (`M01L`–`M12L`) and 60-year Sexagenary `ganzhi` stems & branches.
+- **Granular Tree-Shakeable Subpaths**: Import the full `CulturalPlugin` bundle or individual terms via `@tempo-kit/plugin-cultural/{zodiac,eastern,nengo,hijri,hebrew,jieqi,liturgical,quarter-days,generation,calendar,persian,indian,ethiopian,coptic,buddhist,chinese-lunar}`.
 
 > [!NOTE]
-> `EasternTerm` selects the zodiac animal and `.span` boundaries (`{yyyy}-01-01` → next year's `01-01`) using the **Gregorian calendar year** (`t.yy`) rather than the lunisolar New Year boundary. Dates in January or early February prior to Lunar New Year resolve to the Gregorian year's sign.
+> `EasternTerm` defaults to **Gregorian year boundaries** (`{yyyy}-01-01` → next year's `01-01`). For exact Chinese New Year transitions, register `createEasternTerm({ boundary: 'lunisolar' })`.
 
 ---
 

@@ -108,6 +108,42 @@ console.log(adar.term.hebrew, adar.term.hebrewMonth.isLeapYear);
 
 ---
 
+## Opt-In Global Calendar Subpaths
+
+To keep the default `CulturalPlugin` bundle and `t.term.*` namespace lean, the following `Temporal`-native calendar Terms are shipped as opt-in subpath exports (also re-exported from `@tempo-kit/plugin-cultural`):
+
+| Term | Subpath | Keys / Scope | Highlights |
+| :--- | :--- | :--- | :--- |
+| **`PersianTerm`** (`JalaliTerm`, `ShamsiTerm`) | `@tempo-kit/plugin-cultural/persian` | `persian`, `jalali`, `shamsi` · `persianMonth` | Solar Hijri (Nowruz vernal equinox new year), Persian script (`فروردین`–`اسفند`), `season` (`Spring`–`Winter`). |
+| **`IndianTerm`** (`SakaTerm`) | `@tempo-kit/plugin-cultural/indian` | `indian`, `saka` · `indianMonth` | Indian National (Saka) civil calendar, Devanagari script (`चैत्र`–`फाल्गुन`), Saka era year. |
+| **`EthiopianTerm`** (`EthiopicTerm`) | `@tempo-kit/plugin-cultural/ethiopian` | `ethiopian`, `ethiopic` · `ethiopianMonth` | 13-month Ge'ez calendar (12 × 30 days + 5/6-day *Pagume*), Amharic script, `isEpagomenal`. |
+| **`CopticTerm`** | `@tempo-kit/plugin-cultural/coptic` | `coptic` · `copticMonth` | 13-month Alexandrian calendar (12 × 30 days + *Pi Kogi Enavot*), Coptic script, `isEpagomenal`. |
+| **`BuddhistTerm`** (`ThaiTerm`) | `@tempo-kit/plugin-cultural/buddhist` | `buddhist`, `thai` · `buddhistMonth` | Thai Solar Buddhist Era (`year + 543`), Thai month names (`เมษายน`) and abbreviations (`เม.ย.`). |
+| **`ChineseLunarTerm`** (`NongliTerm`, `createChineseLunarTerm`) | `@tempo-kit/plugin-cultural/chinese-lunar` | `nongli`, `chineseMonth` · `chineseLunar` | `'chinese'` or Korean `'dangi'` lunisolar months, intercalary leap months (`M01L`–`M12L`, `isLeapMonth`), Chinese month labels (`正月`, `闰六月`), and 60-year `ganzhi` stems & branches (`Bing-Wu` / `丙午`). |
+
+```typescript
+import { Tempo } from 'tempo-kit';
+import { PersianTerm } from '@tempo-kit/plugin-cultural/persian';
+import { EthiopianTerm } from '@tempo-kit/plugin-cultural/ethiopian';
+import { ChineseLunarTerm } from '@tempo-kit/plugin-cultural/chinese-lunar';
+
+Tempo.use([PersianTerm, EthiopianTerm, ChineseLunarTerm]);
+
+const t = new Tempo('2026-04-05T12:00:00Z');
+console.log(t.term.persian, t.term.persianMonth.persian, t.term.persianMonth.year);
+// 'Farvardin' 'فروردین' 1405
+
+const pagume = new Tempo('2026-09-08T12:00:00Z');
+console.log(pagume.term.ethiopian, pagume.term.ethiopianMonth.isEpagomenal);
+// 'Pagume' true
+
+const leap = new Tempo('2025-07-30T12:00:00Z');
+console.log(leap.term.nongli, leap.term.chineseLunar.zh, leap.term.chineseLunar.ganzhiChar);
+// 'Leap Month 6' '闰六月' '乙巳'
+```
+
+---
+
 ## Any Other `Temporal` Calendar (`createCalendarTerm`)
 
 - **Subpath**: `@tempo-kit/plugin-cultural/calendar`

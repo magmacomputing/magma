@@ -16,8 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`QuarterDaysTerm` & `createQuarterDaysTerm` (`@tempo-kit/plugin-cultural/quarter-days`)**: Traditional English, Scottish, and Celtic Quarter / Cross-Quarter Days (`#qday`, `#crossQuarter`, `#quarterDay`, alias `CrossQuarterTerm`) modeled as contiguous periods with full forward/backward shift support across year boundaries.
 - **`GenerationTerm` & `createGenerationTerm` (`@tempo-kit/plugin-cultural/generation`)**: Demographic generation cohorts (`#gen`, `#generation`, frozen `GENERATION_KEYS`) defaulting to Pew Research cohorts (`Greatest` through open-ended `Gen Beta` using `OpenTermSpan`) with custom range overrides and explicit gap/post-range handling.
 - **`createCalendarTerm` (`@tempo-kit/plugin-cultural/calendar`)**: Generic factory for any `Temporal`-supported calendar (`'persian'`, `'indian'`, `'ethiopic'`, `'coptic'`, `'buddhist'`, `'chinese'`, `'dangi'`, etc.) with `Intl` localized month names and zero hardcoded lookup tables.
+- **Opt-In Global Calendar Terms**: Added 6 tree-shakeable `Temporal`-native subpath Terms (exported individually and from the root barrel while keeping `CulturalPlugin` lean):
+  - `PersianTerm` (`@tempo-kit/plugin-cultural/persian`, aliases `JalaliTerm`, `ShamsiTerm`)
+  - `IndianTerm` (`@tempo-kit/plugin-cultural/indian`, alias `SakaTerm`)
+  - `EthiopianTerm` (`@tempo-kit/plugin-cultural/ethiopian`, alias `EthiopicTerm`) & `CopticTerm` (`@tempo-kit/plugin-cultural/coptic`) with 13th-month `isEpagomenal` support
+  - `BuddhistTerm` (`@tempo-kit/plugin-cultural/buddhist`, alias `ThaiTerm`)
+  - `ChineseLunarTerm` & `createChineseLunarTerm` (`@tempo-kit/plugin-cultural/chinese-lunar`, alias `NongliTerm`) supporting `'chinese'` and Korean `'dangi'` lunisolar months, intercalary leap months (`M01L`–`M12L`), and 60-year `ganzhi` stems & branches
+- **`createEasternTerm({ boundary: 'lunisolar' | 'gregorian' })`**: Added exact Chinese New Year lunisolar boundary mode for `EasternTerm` while preserving `'gregorian'` as the backwards-compatible default.
 - **`OpenTermSpan` Type**: Exported symmetric open-ended span interface (`start: Tempo | null`, `end: Tempo | null`) mirroring `Tempo.Interval`.
-- **Bundle & Subpaths**: Registered all 9 curated Terms in `CulturalPlugin` and `CulturalTerms`, plus granular tree-shakeable subpaths `./nengo`, `./hijri`, `./hebrew`, `./jieqi`, `./liturgical`, `./quarter-days`, `./generation`, and `./calendar`.
+- **Bundle & Subpaths**: Registered the 9 core Terms in `CulturalPlugin` and `CulturalTerms`, plus granular tree-shakeable subpaths `./nengo`, `./hijri`, `./hebrew`, `./jieqi`, `./liturgical`, `./quarter-days`, `./generation`, `./calendar`, `./persian`, `./indian`, `./ethiopian`, `./coptic`, `./buddhist`, and `./chinese-lunar`.
 
 ## [1.0.0] - 2026-11-28
 

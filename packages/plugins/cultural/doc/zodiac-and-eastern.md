@@ -50,7 +50,28 @@ console.log(t.set('#zdc.>taurus').format('{yyyy}-{mm}-{dd}')); // '2026-04-20'
 - **Static Discovery**: `EASTERN_ANIMAL_KEYS` (frozen 16-entry array covering all regional variants)
 
 > [!NOTE]
-> `EasternTerm` derives its animal, element, Yin/Yang polarity, and `.span` boundaries (`{yyyy}-01-01` → next year's `01-01`) from the **Gregorian calendar year** (`t.yy`), rather than the lunisolar New Year boundary. Dates in January or early February prior to Lunar New Year resolve to that Gregorian year's sign.
+> `EasternTerm` defaults to **Gregorian calendar year boundaries** (`{yyyy}-01-01` → next year's `01-01`). If you need transitions on the exact Chinese New Year (`M01` day 1), register `createEasternTerm({ boundary: 'lunisolar' })`.
+
+### Lunisolar Year Boundaries (`createEasternTerm`)
+
+Use `createEasternTerm({ boundary: 'lunisolar' })` to resolve the zodiac sign and `.span` against `Temporal`'s `'chinese'` lunisolar calendar:
+
+```typescript
+import { Tempo } from 'tempo-kit';
+import { createEasternTerm } from '@tempo-kit/plugin-cultural/eastern';
+
+Tempo.use(createEasternTerm({ boundary: 'lunisolar' }));
+
+// Feb 16, 2026 is the last day of the lunar Year of the Wood Snake (2025)
+const eve = new Tempo('2026-02-16T12:00:00Z');
+console.log(eve.term.sign, eve.term.shengxiao.element); // 'Snake' 'Wood'
+
+// Feb 17, 2026 is Chinese New Year — Year of the Fire Horse (2026)
+const cny = new Tempo('2026-02-17T12:00:00Z');
+console.log(cny.term.sign, cny.term.shengxiao.element); // 'Horse' 'Fire'
+console.log(cny.term.shengxiao.span.start.format('{yyyy}-{mm}-{dd}')); // '2026-02-17'
+console.log(cny.term.shengxiao.span.end.format('{yyyy}-{mm}-{dd}'));   // '2027-02-06'
+```
 
 ### Regional Variants (`cn`, `jp`, `kr`, `vn`)
 

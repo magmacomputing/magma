@@ -1,7 +1,19 @@
 import { defineTerm, defineSpan, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
-import { isNumber } from 'tempo-kit/library';
+import { isUndefined } from 'tempo-kit/library';
 import { getChineseZodiac as getChineseZodiacFn } from 'tempo-fns';
 import type { Tempo } from 'tempo-kit';
+import { resolveReferenceTempo } from './span.js';
+
+export type EasternBoundary = 'gregorian' | 'lunisolar';
+
+export interface EasternOptions {
+	/**
+	 * Year boundary system used to determine the active zodiac sign and `.span`.
+	 * - `'gregorian'` (default): Jan 1 – Dec 31 Gregorian calendar year (`t.yy`).
+	 * - `'lunisolar'`: Exact Chinese New Year (`M01` day 1) boundaries via `Temporal`'s `'chinese'` calendar.
+	 */
+	boundary?: EasternBoundary;
+}
 
 export interface RegionalVariant {
 	animal: string;
@@ -44,6 +56,7 @@ export interface EasternZodiacScope {
 	emoji: string;
 	element: 'Wood' | 'Fire' | 'Earth' | 'Metal' | 'Water';
 	yinYang: 'Yin' | 'Yang';
+	boundary: EasternBoundary;
 	variants: LunarZodiacVariants;
 	group: 'lunar-zodiac';
 	keys: readonly EasternAnimalKey[];
@@ -141,11 +154,15 @@ const BASE_EMOJI_MAP: Record<string, string> = {
  * @returns Complete Eastern Zodiac scope with localized emoji, animal names, and temporal boundaries
  * @internal
  */
-function getEasternScope(t: Tempo, anchor?: any): EasternZodiacScope {
-	const refTempo = isNumber(anchor)
-		? new (t.constructor as any)(new Date(anchor), { ...(t as any).config, timeZone: t.tz ?? (t as any).config?.timeZone })
-		: anchor;
-	const year = refTempo?.year ?? refTempo?.yy ?? t.yy;
+function getEasternScope(
+	t: Tempo,
+	anchor?: any,
+	boundary: EasternBoundary = 'gregorian',
+): EasternZodiacScope {
+	const refTempo = resolveReferenceTempo(t, anchor);
+	const refZdt = refTempo.toDateTime();
+	const chZdt = (boundary === 'lunisolar') ? refZdt.withCalendar('chinese') : undefined;
+	const year = chZdt ? chZdt.year : refTempo.yy;
 	const res = getChineseZodiacFn(year);
 
 	const animal = res.animal;
@@ -171,10 +188,7 @@ function getEasternScope(t: Tempo, anchor?: any): EasternZodiacScope {
 		else if (loc.startsWith('zh') || loc === 'cn') { key = variants.cn.animal; emoji = variants.cn.emoji; }
 	}
 
-	const timeZone = (refTempo as any)?.tz ?? (refTempo as any)?.timeZoneId ?? (typeof (refTempo as any)?.toDateTime === 'function' ? (refTempo as any).toDateTime().timeZoneId : undefined) ?? t.tz ?? 'UTC';
-	const start = new (t.constructor as any)(`${year}-01-01T00:00:00`, { timeZone });
-	const nextYear = year + 1;
-	const end = new (t.constructor as any)(`${nextYear}-01-01T00:00:00`, { timeZone });
+	let _span: TermSpan | undefined;
 
 	return {
 		key,
@@ -182,36 +196,65 @@ function getEasternScope(t: Tempo, anchor?: any): EasternZodiacScope {
 		emoji,
 		element: res.element as EasternZodiacScope['element'],
 		yinYang: res.yinYang as EasternZodiacScope['yinYang'],
+		boundary,
 		variants,
 		group: 'lunar-zodiac',
 		keys: EASTERN_ANIMAL_KEYS,
-		span: defineSpan(t, start, end, refTempo),
+		get span(): TermSpan {
+			return (_span ??= (() => {
+				const Host = t.constructor as any;
+				if (chZdt) {
+					const cnyStart = chZdt.with({ monthCode: 'M01', day: 1 }).startOfDay();
+					const startZdt = cnyStart.withCalendar(refZdt.calendarId);
+					const endZdt = cnyStart.add({ years: 1 }).startOfDay().withCalendar(refZdt.calendarId);
+					const hostOpts = { timeZone: chZdt.timeZoneId };
+					return defineSpan(t, new Host(startZdt, hostOpts), new Host(endZdt, hostOpts), refTempo);
+				}
+				const timeZone = refZdt.timeZoneId ?? t.tz ?? 'UTC';
+				const start = new Host(`${year}-01-01T00:00:00`, { timeZone });
+				const end = new Host(`${year + 1}-01-01T00:00:00`, { timeZone });
+				return defineSpan(t, start, end, refTempo);
+			})());
+		},
 	};
+}
+
+/**
+ * Factory creating a configured Eastern Lunar Zodiac Term with either `'gregorian'`
+ * (Jan 1 – Dec 31, default) or `'lunisolar'` (exact Chinese New Year) year boundaries.
+ *
+ * @param options - Optional boundary mode (`'gregorian'` | `'lunisolar'`)
+ * @returns Configured Term definition ready for `Tempo.use(...)`
+ */
+export function createEasternTerm(options?: EasternOptions) {
+	const boundary: EasternBoundary = options?.boundary ?? 'gregorian';
+
+	return /*#__PURE__*/ defineTerm({
+		key: 'sign',
+		scope: 'shengxiao',
+		aliases: ['lunarSign', 'eastern'],
+		description: `Eastern Lunar Zodiac cycle and regional variants (${boundary} boundaries)`,
+		keys: EASTERN_ANIMAL_KEYS,
+		resolve(this: Tempo, anchor?: any) {
+			return [getEasternScope(this, anchor, boundary)];
+		},
+		define(this: Tempo, keyOnly?: boolean, anchor?: any) {
+			const scopeObj = getEasternScope(this, anchor, boundary);
+			return (keyOnly === true || isUndefined(keyOnly))
+				? scopeObj.key
+				: scopeObj;
+		},
+		[TermHook.format](this: any, token: string, tempo: Tempo) {
+			return resolveRangeFormat(this, token, tempo);
+		},
+	});
 }
 
 /**
  * ## EasternTerm
  * Primary Eastern Lunar Zodiac term definition (`t.term.sign`, `t.term.shengxiao`).
  */
-export const EasternTerm = /*#__PURE__*/ defineTerm({
-	key: 'sign',
-	scope: 'shengxiao',
-	aliases: ['lunarSign', 'eastern'],
-	description: 'Eastern Lunar Zodiac cycle and regional variants',
-	keys: EASTERN_ANIMAL_KEYS,
-	resolve(this: Tempo, anchor?: any) {
-		return [getEasternScope(this, anchor)];
-	},
-	define(this: Tempo, keyOnly?: boolean, anchor?: any) {
-		const scopeObj = getEasternScope(this, anchor);
-		return (keyOnly === true || keyOnly === undefined)
-			? scopeObj.key
-			: scopeObj;
-	},
-	[TermHook.format](this: any, token: string, tempo: Tempo) {
-		return resolveRangeFormat(this, token, tempo);
-	},
-});
+export const EasternTerm = /*#__PURE__*/ createEasternTerm();
 
 export const LunarSignTerm = EasternTerm;
 export const EasternZodiacTerm = EasternTerm;

@@ -15,6 +15,12 @@ export default defineConfig({
 		'src/quarter-days.ts',
 		'src/generation.ts',
 		'src/calendar.ts',
+		'src/persian.ts',
+		'src/indian.ts',
+		'src/ethiopian.ts',
+		'src/coptic.ts',
+		'src/buddhist.ts',
+		'src/chinese-lunar.ts',
 		'src/install.ts',
 	],
 });

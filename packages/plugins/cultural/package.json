@@ -1,7 +1,7 @@
 {
   "name": "@tempo-kit/plugin-cultural",
   "version": "1.1.0",
-  "description": "Tempo community plugin for traditional and cultural calendar terms — Zodiacs, Japanese Imperial Eras, Islamic Hijri, Hebrew Lunisolar, East Asian 24 Solar Terms (Jieqi), Liturgical Seasons, Quarter Days, and Demographic Generations.",
+  "description": "Tempo community plugin for traditional and cultural calendar terms — Zodiacs, Japanese Imperial Eras, Islamic Hijri, Hebrew, Persian, Indian Saka, Ethiopian, Coptic, Thai Buddhist, Chinese Lunisolar, 24 Solar Terms (Jieqi), Liturgical Seasons, Quarter Days, and Demographic Generations.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "sideEffects": [
@@ -57,6 +57,14 @@
     "liturgical",
     "quarter-days",
     "generations",
+    "persian-calendar",
+    "jalali",
+    "indian-calendar",
+    "saka",
+    "ethiopian-calendar",
+    "coptic-calendar",
+    "buddhist-calendar",
+    "chinese-lunar",
     "astrology",
     "calendar",
     "typescript"
@@ -117,6 +125,36 @@
       "types": "./dist/calendar.d.ts",
       "import": "./dist/calendar.js",
       "default": "./dist/calendar.js"
+    },
+    "./persian": {
+      "types": "./dist/persian.d.ts",
+      "import": "./dist/persian.js",
+      "default": "./dist/persian.js"
+    },
+    "./indian": {
+      "types": "./dist/indian.d.ts",
+      "import": "./dist/indian.js",
+      "default": "./dist/indian.js"
+    },
+    "./ethiopian": {
+      "types": "./dist/ethiopian.d.ts",
+      "import": "./dist/ethiopian.js",
+      "default": "./dist/ethiopian.js"
+    },
+    "./coptic": {
+      "types": "./dist/coptic.d.ts",
+      "import": "./dist/coptic.js",
+      "default": "./dist/coptic.js"
+    },
+    "./buddhist": {
+      "types": "./dist/buddhist.d.ts",
+      "import": "./dist/buddhist.js",
+      "default": "./dist/buddhist.js"
+    },
+    "./chinese-lunar": {
+      "types": "./dist/chinese-lunar.d.ts",
+      "import": "./dist/chinese-lunar.js",
+      "default": "./dist/chinese-lunar.js"
     },
     "./install": {
       "types": "./dist/install.d.ts",

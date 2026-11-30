@@ -1,12 +1,12 @@
 # Implementation Plan: `@tempo-kit/plugin-cultural` Term Expansion (Waves 1 & 2)
 
-> **Status**: Wave 1 (`v1.1.0`) & Wave 2 (`v1.2.0`) Completed; Wave 3 Backlog Proposed
+> **Status**: Waves 1–3 (`v1.1.0`) Completed (`PanchangTerm` deferred to future backlog)
 > **Target Package**: `@tempo-kit/plugin-cultural` (`packages/plugins/cultural/`)
-> **Estimated Effort**: **~16–22 hours (~2.5–3 engineering days)** for Waves 1 & 2 (completed); Wave 3 scoped separately below.
+> **Estimated Effort**: **~16–22 hours (~2.5–3 engineering days)** for Waves 1 & 2 (completed); Wave 3 `Temporal`-native calendars & lunisolar `EasternTerm` completed in `v1.1.0`.
 > - **Wave 1 (`v1.1.0`)**: Completed — `NengoTerm`, `HijriTerm`, `HebrewTerm` (`Temporal`-native calendars)
 > - **Wave 2 (`v1.1.0`)**: Completed — `JieqiTerm`, `LiturgicalTerm`, `QuarterDaysTerm`, `GenerationTerm`
-> - **Wave 3 (Backlog)**: To Be Evaluated — Additional non-Western `Temporal`-native & astronomical calendars
-> **SemVer Classification**: **Minor (`1.0.0 → 1.1.0` for Wave 1, `1.1.0 → 1.2.0` for Wave 2)** — Strictly additive new Terms, granular subpath exports, and plugin-bundle registration with zero breaking changes to existing `ZodiacTerm`, `EasternTerm`, or `CulturalPlugin` consumers.
+> - **Wave 3 (`v1.1.0`)**: Completed (opt-in subpaths) — `PersianTerm`, `IndianTerm`, `EthiopianTerm`, `CopticTerm`, `BuddhistTerm`, `ChineseLunarTerm`, and `createEasternTerm({ boundary: 'lunisolar' })` (`PanchangTerm` deferred)
+> **SemVer Classification**: **Minor (`1.0.0 → 1.1.0` for Wave 1, `1.1.0` for Wave 2)** — Strictly additive new Terms, granular subpath exports, and plugin-bundle registration with zero breaking changes to existing `ZodiacTerm`, `EasternTerm`, or `CulturalPlugin` consumers.
 
 ---
 
