@@ -232,9 +232,9 @@ describe('Wave 2 Cultural Terms: Jieqi, Liturgical, Quarter Days, and Generation
 			expect(beta.span.progress).toBeNull();
 			expect(beta.span.elapsed).not.toBeNull();
 			// Open-ended boundary mutations (#gen.end and { end: '#gen' }) must return invalid instead of start - 1ns
-			expect(betaTempo.set('#gen.end').isValid).toBe(false);
-			expect(betaTempo.set({ end: '#gen' }).isValid).toBe(false);
 			expect(betaTempo.set('#gen.start').format('{yyyy}-{mm}-{dd}')).toBe('2025-01-01');
+			expect(new Tempo('2026-06-01T00:00:00Z', { catch: true, silent: true }).set('#gen.end').isValid).toBe(false);
+			expect(new Tempo('2026-06-01T00:00:00Z', { catch: true, silent: true }).set({ end: '#gen' }).isValid).toBe(false);
 
 			// Closed cohort boundary mutations (#gen.end and { end: '#gen' }) resolve to end - 1ns
 			const millTempo = new Tempo('1985-06-01T00:00:00Z');
@@ -243,15 +243,15 @@ describe('Wave 2 Cultural Terms: Jieqi, Liturgical, Quarter Days, and Generation
 			expect(millTempo.set('#gen.start').format('{yyyy}-{mm}-{dd}')).toBe('1981-01-01');
 
 			// Open-start pre-cohort (before 1901)
-			const preTempo = new Tempo('1895-06-01T00:00:00Z');
+			const preTempo = new Tempo('1895-06-01T00:00:00Z', { catch: true, silent: true });
 			const pre = preTempo.term.generation;
 			expect(pre.key).toBe('Pre-Greatest');
 			expect(pre.span.start).toBeNull();
 			expect(pre.span.end?.format('{yyyy}-{mm}-{dd}')).toBe('1901-01-01');
 			expect(pre.span.elapsed).toBeNull();
 			expect(pre.span.remaining).not.toBeNull();
-			expect(preTempo.set('#gen.start').isValid).toBe(false);
 			expect(preTempo.set('#gen.end').format('{yyyy}-{mm}-{dd}')).toBe('1900-12-31');
+			expect(new Tempo('1895-06-01T00:00:00Z', { catch: true, silent: true }).set('#gen.start').isValid).toBe(false);
 		});
 
 		it('supports custom cohort range overrides via pluginOptions and factory', () => {
