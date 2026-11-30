@@ -660,7 +660,7 @@ const _ParseEngine = {
 				for (const fmt of formats) {
 					if (!isString(fmt)) continue;
 					try {
-						const res = (dialect !== '' && hasNativeFormatBraces(fmt, dialect))
+						const res = hasNativeFormatBraces(fmt, dialect === '' ? 'ldml' : dialect)
 							? parseBracedFormat(trim, fmt, dateTime, tz, cal)
 							: parseDialectFormat(trim, fmt, state, dateTime, tz, cal, dialectOpt);
 						if (isZonedDateTime(res)) {

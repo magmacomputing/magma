@@ -165,12 +165,18 @@ describe('Unicode LDML Parsing', () => {
 		}
 	});
 
-	it('parses quoted LDML literal braces via fromFormats when dialect is omitted', () => {
-		const t = Tempo.fromFormats('{dd} 2026-11-29', ["'{dd}' yyyy-MM-dd"]);
-		expect(t.isValid).toBe(true);
-		expect(t.yy).toBe(2026);
-		expect(t.mm).toBe(11);
-		expect(t.dd).toBe(29);
+	it('parses quoted LDML literal braces and native braced masks via fromFormats when dialect is omitted', () => {
+		const tQuoted = Tempo.fromFormats('{dd} 2026-11-29', ["'{dd}' yyyy-MM-dd"]);
+		expect(tQuoted.isValid).toBe(true);
+		expect(tQuoted.yy).toBe(2026);
+		expect(tQuoted.mm).toBe(11);
+		expect(tQuoted.dd).toBe(29);
+
+		const tNative = Tempo.fromFormats('2026-10-24', ['{yyyy}-{mm}-{dd}']);
+		expect(tNative.isValid).toBe(true);
+		expect(tNative.yy).toBe(2026);
+		expect(tNative.mm).toBe(10);
+		expect(tNative.dd).toBe(24);
 	});
 
 	it('preserves FormatMask diagnostics and evaluates option suppliers once in fromFormats', () => {

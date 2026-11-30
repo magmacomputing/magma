@@ -102,6 +102,19 @@ describe('Wave 1 Cultural Terms: Nengo, Hijri, and Hebrew', () => {
 				expect(d1870Ns < era1870.span.end.toDateTime().epochNanoseconds).toBe(true);
 		});
 
+		it('handles open-span relative add/subtract safely on Reiwa and Pre-Meiji', () => {
+			const reiwa = new Tempo('2026-05-15T12:00:00', { timeZone: 'Asia/Tokyo', catch: true, silent: true });
+			const prevEra = reiwa.subtract({ '#nengo': 1 });
+			expect(prevEra.isValid).toBe(true);
+			expect(prevEra.term.nengo).toBe('Heisei');
+
+			const nextEra = reiwa.add({ '#nengo': 1 });
+			expect(nextEra.isValid).toBe(false);
+
+			const pre = new Tempo('1850-06-15T12:00:00', { timeZone: 'Asia/Tokyo', catch: true, silent: true });
+			expect(pre.add({ '#nengo': 1 }).isValid).toBe(false);
+		});
+
 		it('supports dynamic format tokens and alias exports', () => {
 			expect(WarekiTerm).toBe(NengoTerm);
 			const t = new Tempo('2026-05-15T12:00:00', { timeZone: 'Asia/Tokyo' });

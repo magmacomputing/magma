@@ -1,5 +1,5 @@
 import type { Tempo } from 'tempo-kit';
-import { defineTerm, defineSpan, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
+import { defineTerm, defineSpan, resolveRangeOrdinal, resolveRangeFormat, TermHook, type TermSpan } from 'tempo-kit/plugin/sdk';
 import { isString, isUndefined } from 'tempo-kit/library';
 import { resolveReferenceTempo } from './span.js';
 
@@ -171,12 +171,22 @@ export function createQuarterDaysTerm(options: QuarterDaysOptions = {}) {
 			return resolveQuarterDayWindows(this, defaultTradition, anchor).windows;
 		},
 
-		define(this: Tempo, keyOnly?: boolean, anchor?: any) {
+		define(this: Tempo, keyOnly?: boolean | string, anchor?: any) {
 			const { windows, activeIndex } = resolveQuarterDayWindows(this, defaultTradition, anchor);
+			if (isString(keyOnly)) {
+				const target = keyOnly.toLowerCase();
+				const matched = windows.find((w, i) => i >= activeIndex && w.key.toLowerCase() === target)
+					?? windows.find(w => w.key.toLowerCase() === target);
+				return matched;
+			}
 			const scopeObj = windows[activeIndex]!;
 			return (keyOnly === true || isUndefined(keyOnly))
 				? scopeObj.key
 				: scopeObj;
+		},
+
+		[TermHook.ordinal](this: any, groups: Record<string, any>, anchor: Tempo) {
+			return resolveRangeOrdinal(this, groups, anchor);
 		},
 
 		[TermHook.format](this: any, token: string, tempo: Tempo) {

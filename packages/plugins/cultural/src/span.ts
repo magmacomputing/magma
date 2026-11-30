@@ -61,7 +61,8 @@ export function defineOpenSpan(
 			return (from as any).until(to);
 
 		const Host = hostTempo.constructor as any;
-		const raw = from.toDateTime().until(to.toDateTime());
+		const fromZdt = from.toDateTime();
+		const raw = fromZdt.until(to.toDateTime().withCalendar(fromZdt.calendarId));
 		return isFunction(Host?.duration)
 			? Host.duration(raw)
 			: (raw as unknown as SpanDuration);
