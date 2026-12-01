@@ -32,10 +32,10 @@
     "tempo-fns": "^1.2.0"
   },
   "peerDependencies": {
-    "tempo-kit": "^5.0.1"
+    "tempo-kit": "^5.1.0"
   },
   "devDependencies": {
-    "tempo-kit": "^5.0.1"
+    "tempo-kit": "^5.1.0"
   },
   "keywords": [
     "tempo-kit",

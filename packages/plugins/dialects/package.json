@@ -51,10 +51,10 @@
 		"access": "public"
 	},
 	"peerDependencies": {
-		"tempo-kit": "^5.0.1"
+		"tempo-kit": "^5.1.0"
 	},
 	"devDependencies": {
-		"tempo-kit": "^5.0.1"
+		"tempo-kit": "^5.1.0"
 	},
 	"exports": {
 		".": {
