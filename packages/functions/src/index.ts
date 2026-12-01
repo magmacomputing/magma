@@ -71,7 +71,14 @@ export {
 } from './timezone/index.js';
 
 // --- Duration ---
-export { normaliseFractionalDurations } from './duration/normaliseFractionalDurations.js';
+export {
+	normaliseFractionalDurations,
+	scaleDuration,
+	multiplyDuration,
+	divideDuration,
+	type DurationInput,
+	type ScaleDurationOptions,
+} from './duration/index.js';
 
 // --- Celestial & Astro ---
 export {

@@ -2,6 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
+      "#functions": [ "../../functions/src/index.ts" ],
+      "#functions/*.js": [ "../../functions/src/*.ts" ],
+      "#functions/*": [ "../../functions/src/*" ],
       "#library": [ "../../library/src/common.index.ts" ],
       "#library/*.js": [
         "../../library/src/common/primitives/*.ts",

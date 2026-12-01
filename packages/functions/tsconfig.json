@@ -26,9 +26,6 @@
   "references": [
     {
       "path": "../library"
-    },
-    {
-      "path": "../tempo/src"
     }
   ]
 }

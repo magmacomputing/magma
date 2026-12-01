@@ -174,3 +174,37 @@ Tempo.init({
 // Now, all format calls will automatically use 'short' display
 const shortDur = Tempo.duration('P1Y1M').format(); // "1 yr, 1 mth"
 ```
+
+---
+
+## Scaling Durations (`.scale`, `.multiply`, `.divide`) {#scaling-durations}
+
+Every `Tempo.Duration` object exposes `.scale(factor, opts?)`, `.multiply(factor, opts?)`, and `.divide(divisor, opts?)` for multiplying or dividing durations while preserving calendar semantics and balancing clock units:
+
+```typescript
+const sprint = Tempo.duration({ hours: 1, minutes: 30 });
+
+sprint.scale(2).iso;      // → 'PT3H'
+sprint.multiply(1.5).iso; // → 'PT2H15M'
+sprint.divide(3).iso;     // → 'PT30M'
+sprint.scale(-1).iso;     // → '-PT1H30M'
+sprint.scale(0).iso;      // → 'PT0S'
+```
+
+### Calendar Unit Rules
+- **Clock units (`hours`..`nanoseconds`)** scale exactly and balance upward to `hours` (e.g. `45m × 2 → 1h 30m`).
+- **Integer calendar scaling** preserves exact units (`{ months: 1 } × 3 → P3M`, `{ months: 3 } ÷ 3 → P1M`).
+- **Fractional cascades**: Fractional `years` cascade to `months` (`× 12`), fractional `weeks` to `days` (`× 7`), and fractional `days` to `hours` (`× 24`).
+- **Fractional `months`**: Because months vary between 28–31 days, scaling `months` to a fractional value requires a `relativeTo` anchor (automatically inherited when the duration came from `t1.until(t2)` or `t1.since(t2)`), or throws a `RangeError`:
+
+```typescript
+const t1 = new Tempo('2026-01-01T00:00:00Z');
+const t2 = new Tempo('2026-02-01T00:00:00Z');
+const oneMonth = t1.until(t2).balance({ largestUnit: 'month' });
+
+// Inherits `relativeTo` from `t1.until(t2)` automatically:
+oneMonth.scale(1.5).iso; // → 'P1M15DT12H' (31-day January × 1.5 = 46.5 days)
+```
+
+> [!TIP]
+> Using native `Temporal.Duration` directly without `Tempo`? The exact same engine is exported standalone from `tempo-fns` as `scaleDuration`, `multiplyDuration`, and `divideDuration`.

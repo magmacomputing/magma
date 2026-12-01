@@ -5,6 +5,7 @@ import { singular } from '#library/string.library.js';
 import { getAccessors } from '#library/reflection.library.js';
 import { ifDefined } from '#library/object.library.js';
 import { getRelativeTime, formatNumber, formatDuration, formatList } from '#library/international.library.js';
+import { scaleDuration, divideDuration } from '#functions/duration/scaleDuration.js';
 
 import { defineInterpreterModule, interpret, type TempoModule } from '../plugin/plugin.util.js';
 import { findTermPlugin } from '../plugin/term/term.util.js';
@@ -132,6 +133,22 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 
 			return formatList(parts, locale, 'conjunction', 'long');
 		}, 'sealed');
+
+	defineProp(edo, 'scale', function (factor: number, opts: { relativeTo?: any } = {}) {
+		const anchor = opts.relativeTo ?? ctx.relativeTo;
+		const scaled = scaleDuration(dur as any, factor, isDefined(anchor) ? { relativeTo: anchor } : undefined);
+		return toDuration(scaled as unknown as Temporal.Duration, { ...ctx, relativeTo: anchor });
+	}, 'sealed');
+
+	defineProp(edo, 'multiply', function (factor: number, opts: { relativeTo?: any } = {}) {
+		return edo.scale(factor, opts);
+	}, 'sealed');
+
+	defineProp(edo, 'divide', function (divisor: number, opts: { relativeTo?: any } = {}) {
+		const anchor = opts.relativeTo ?? ctx.relativeTo;
+		const divided = divideDuration(dur as any, divisor, isDefined(anchor) ? { relativeTo: anchor } : undefined);
+		return toDuration(divided as unknown as Temporal.Duration, { ...ctx, relativeTo: anchor });
+	}, 'sealed');
 
 	return edo;
 }

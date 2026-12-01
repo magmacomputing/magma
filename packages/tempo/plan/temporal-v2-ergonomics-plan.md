@@ -159,7 +159,7 @@ Zero-dependency, tree-shakeable standalone functions in `packages/functions/` ac
 | :--- | :--- | :--- | :--- |
 | **`#4`** Stepped Iteration | `Interval.each()` / `splitBy()` | `scheduling/interval.ts`: `eachInterval`, `splitInterval` (yields points / `{ start, end }` chunks, zero month-end drift, open-ended `end: null`) | **Completed** |
 | **`#6`** Comparison Predicates | `t.is.*` & `Tempo.enums.BOUNDS` | `compare/predicates.ts`: `BOUNDS`, `isBefore`, `isAfter`, `isSame`, `isSameOrBefore`, `isSameOrAfter`, `isBetween`, `isToday`, `isPast`, `isFuture` *(complementing existing `isLeapYear`, `isWeekend`, `isWeekday`, `isDST`)* | **Completed** |
-| **`#7`** Duration Scaling | `duration.scale()` | `duration/scaleDuration.ts`: `scaleDuration` *(alongside existing `normaliseFractionalDurations`)* | Phase 2 (with D) |
+| **`#7`** Duration Scaling | `duration.scale()` | `duration/scaleDuration.ts`: `scaleDuration`, `multiplyDuration`, `divideDuration` *(alongside existing `normaliseFractionalDurations`; shared by `tempo-kit` via `#functions`)* | **Completed** |
 | **`#20`** Month/Year Rounding | `round()` / `plugin-snap` | `calendar/round.ts`: `roundToMonth`, `roundToYear` | Phase 2 (with E) |
 | **`#35`** DST Wall-Time Diagnostics | `Tempo.inspectWallTime()` | `timezone/inspectWallTime.ts`: `inspectWallTime` *(alongside existing `getDSTTransitions`, `isDST`)* | Phase 2 (with E) |
 | **`#9`** End/Start of Month | `t.set({ month: 'end' })` | `calendar/`: `startOfMonth`, `endOfMonth` *(accepting `PlainYearMonth`, `PlainDate`, `ZonedDateTime`, `Tempo`)* | Phase 2 (Optional) |
