@@ -1,11 +1,10 @@
-import type { Tempo } from 'tempo-kit';
-import { isTempo } from '../support/index.js';
+import { isTempo, type TempoLike } from '../support/index.js';
 
 /**
  * Checks if two dates fall in the same Fiscal Quarter.
  * Prioritizes FiscalTerm if loaded, falling back to QuarterTerm.
  */
-export const isSameFiscalQuarter = (date1: Tempo, date2: Tempo): boolean => {
+export const isSameFiscalQuarter = (date1: TempoLike, date2: TempoLike): boolean => {
 	if (!isTempo(date1) || !isTempo(date2))
 		throw new TypeError("isSameFiscalQuarter requires Tempo instances.");
 

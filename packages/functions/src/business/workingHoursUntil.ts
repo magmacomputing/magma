@@ -1,7 +1,6 @@
 import { getPublicHolidays } from '../calendar/getPublicHolidays.js';
 import { getLocale, isTempo, getTemporal } from '../support/index.js';
-import type { Temporal } from '../support/index.js';
-import type { Tempo } from 'tempo-kit/core';
+import type { Temporal, TempoLike } from '../support/index.js';
 
 /** Configuration options for the workingHoursUntil SLA calculation. */
 export type SLAOptions = {
@@ -32,7 +31,7 @@ const remoteHolidaysCache: Map<string, string[]> = new Map();
  * const hours = workingHoursUntil(startDate, endDate, { startHour: 9, endHour: 17 });
  * ```
  */
-export const workingHoursUntil = function (start: Tempo | Temporal.ZonedDateTime, deadline: Tempo | Temporal.ZonedDateTime, options?: SLAOptions): number {
+export const workingHoursUntil = function (start: TempoLike | Temporal.ZonedDateTime, deadline: TempoLike | Temporal.ZonedDateTime, options?: SLAOptions): number {
 	const startZdt = isTempo(start) ? start.toDateTime() : start;
 	const endZdt = isTempo(deadline) ? deadline.toDateTime() : deadline;
 
