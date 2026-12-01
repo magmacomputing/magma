@@ -1,4 +1,4 @@
-import { ValueOf } from 'tempo-kit/plugin/sdk';
+import type { ValueOf } from '../support/index.js';
 import {
 	SolarOptions,
 	SolarTwilightWindow,

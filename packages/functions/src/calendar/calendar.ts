@@ -1,4 +1,4 @@
-import { extractDateParts, isNumber, isUndefined, getLocale, isLeapYearNumber, type TemporalLikeDate, type DateInput } from '../support/index.js';
+import { extractDateParts, isBoolean, isNumber, isUndefined, getLocale, isLeapYearNumber, type TemporalLikeDate, type DateInput } from '../support/index.js';
 
 export type { TemporalLikeDate, DateInput };
 
@@ -48,7 +48,10 @@ function extractDayOfWeek(input: any): number {
 }
 
 /**
- * Determines whether a given year or date falls in a Gregorian leap year.
+ * Determines whether a given year or date falls in a leap year.
+ * Honors the native `inLeapYear` property on `Temporal` and `Tempo` instances (calendar-aware for
+ * non-Gregorian calendars such as Hebrew or Hijri), falling back to the Gregorian rule for raw years,
+ * `Date` objects, and ISO strings.
  *
  * @param yearOrDate - 4-digit calendar year number, Date, ISO date string, or Tempo/Temporal instance
  * @returns `true` if the year is a leap year, `false` otherwise
@@ -62,6 +65,9 @@ function extractDayOfWeek(input: any): number {
  */
 export function isLeapYear(yearOrDate: DateInput): boolean {
 	const parts = extractDateParts(yearOrDate);
+	if (isBoolean(parts.target?.inLeapYear))
+		return parts.target.inLeapYear;
+
 	const year = parts.year;
 
 	if (!isNumber(year) || isNaN(year))

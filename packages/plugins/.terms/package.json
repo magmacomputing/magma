@@ -5,7 +5,8 @@
   "description": "Built-in Civic and Cultural Terms for tempo-kit (bundled natively under ./terms — not published separately)",
   "type": "module",
   "scripts": {
-    "build": "tsc -b",
+    "clean": "tempo-cli rm dist",
+    "build": "npm run clean && tempo-cli tsc -b",
     "test": "vitest run -c ../vitest.shared.ts"
   },
   "peerDependencies": {

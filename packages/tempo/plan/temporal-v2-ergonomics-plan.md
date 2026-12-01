@@ -1,8 +1,9 @@
 # Implementation Plan: `tempo-kit` v5.1 — Temporal v2 Wishlist Ergonomics
 
-> **Status**: Proposed (Targeted for `tempo-kit@5.1.0`)
+> **Status**: In Progress (Targeted for `tempo-kit@5.1.0` & `tempo-fns@1.3.0`)
 > **Source Reference**: https://github.com/js-temporal/proposal-temporal-v2 ([README.md](https://github.com/js-temporal/proposal-temporal-v2/blob/main/README.md) · [Issues](https://github.com/js-temporal/proposal-temporal-v2/issues))
-> **Target Packages**: `tempo-kit` (`packages/tempo/`) & `@magmacomputing/library` (`packages/library/`)
+> **Target Packages**: `tempo-kit` (`packages/tempo/`), `tempo-fns` (`packages/functions/`), & `@magmacomputing/library` (`packages/library/`)
+> **Architectural Principle — Dual-Target Pattern**: Wherever possible and practical, deliver Temporal v2 wishlist ergonomics across **both** `tempo-kit` (fluent class API, `t.is.*`, `Interval`, Terms) **and** `tempo-fns` (zero-dependency, tree-shakeable standalone functions accepting native `Temporal.*`, `Tempo`, `Date`, and ISO strings). This ensures native-`Temporal` developers get zero-lock-in v2 utilities today while `tempo-kit` users get the full fluent platform.
 > **Estimated Effort**: **~8–12 hours (~1–1.5 engineering days)** total across two phases
 > - **Phase 1 (~4–6 hours)**: `Interval.each()` / `splitBy()` (`#4` — **Completed**) + `Tempo` `t.is.*` comparison namespace & `Tempo.enums.BOUNDS` (`#6` — **Completed**)
 > - **Phase 2 (~4–6 hours)**: `Duration` scaling (`#7`), month/year rounding (`#20`), DST ambiguity/non-existence diagnostics (`#35`), and opt-in `DstTerm` / `OffsetTerm` *(note: `#33` & `#40` already satisfied natively by `t.epoch.{ss,ms,us,ns}` & `{ timeStamp: 'ss' | 'us' }`)*
@@ -150,6 +151,21 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
   - Zero-dependency opt-in Term (alongside `FiscalTerm`) modeling contiguous DST / UTC offset regimes via native `zdt.getTimeZoneTransition('previous' | 'next')`.
   - Exposes `key` (`'DST'` | `'Standard'`), `offset` (e.g. `'+11:00'`), `abbreviation` (e.g. `'AEDT'` / `'AEST'`), `isDst`, and a lazy `span` (`TermSpan` for DST-observing zones; `OpenTermSpan` with `null` endpoints for fixed-offset zones like `UTC` or `Asia/Tokyo`), unlocking `t.term.dst.span.remaining` (*"days until clocks change"*) and `t.set('#dst.>')` transition navigation.
 - **Effort**: ~3–4 hours.
+
+### Workstream F: `tempo-fns` Dual-Target Companion (`tempo-fns@1.3.0`)
+Zero-dependency, tree-shakeable standalone functions in `packages/functions/` accepting native `Temporal.*`, `Tempo`, `Date`, and ISO strings directly (no runtime dependency on `tempo-kit` or `tempo-lib`):
+
+| Wishlist Issue | `tempo-kit` Surface | `tempo-fns` Companion Module & Exports | Status |
+| :--- | :--- | :--- | :--- |
+| **`#4`** Stepped Iteration | `Interval.each()` / `splitBy()` | `scheduling/interval.ts`: `eachInterval`, `splitInterval` (yields points / `{ start, end }` chunks, zero month-end drift, open-ended `end: null`) | **Completed** |
+| **`#6`** Comparison Predicates | `t.is.*` & `Tempo.enums.BOUNDS` | `compare/predicates.ts`: `BOUNDS`, `isBefore`, `isAfter`, `isSame`, `isSameOrBefore`, `isSameOrAfter`, `isBetween`, `isToday`, `isPast`, `isFuture` *(complementing existing `isLeapYear`, `isWeekend`, `isWeekday`, `isDST`)* | **Completed** |
+| **`#7`** Duration Scaling | `duration.scale()` | `duration/scaleDuration.ts`: `scaleDuration` *(alongside existing `normaliseFractionalDurations`)* | Phase 2 (with D) |
+| **`#20`** Month/Year Rounding | `round()` / `plugin-snap` | `calendar/round.ts`: `roundToMonth`, `roundToYear` | Phase 2 (with E) |
+| **`#35`** DST Wall-Time Diagnostics | `Tempo.inspectWallTime()` | `timezone/inspectWallTime.ts`: `inspectWallTime` *(alongside existing `getDSTTransitions`, `isDST`)* | Phase 2 (with E) |
+| **`#9`** End/Start of Month | `t.set({ month: 'end' })` | `calendar/`: `startOfMonth`, `endOfMonth` *(accepting `PlainYearMonth`, `PlainDate`, `ZonedDateTime`, `Tempo`)* | Phase 2 (Optional) |
+| **`#28`** RFC 7231 HTTP-Dates | `ParseModule` / `FormatModule` | `format/` or `http/`: `formatHttpDate`, `parseHttpDate` | Phase 2 (Optional) |
+| **`#34`** Relative Time Formatting | `t.relative()` | `intl/`: `formatRelativeTime` *(thin `Intl.RelativeTimeFormat` wrapper)* | Phase 2 (Optional) |
+| **`#33`/`#40`** Epoch Seconds/Micros | `t.epoch.{ss,us}` | `support/` or `epoch/`: `toEpochSeconds`, `fromEpochSeconds`, `toEpochMicroseconds` | Phase 2 (Optional) |
 
 ---
 

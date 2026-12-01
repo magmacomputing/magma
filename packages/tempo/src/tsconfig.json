@@ -8,6 +8,9 @@
     "types": [
     ],
     "paths": {
+      "#functions": [ "../../functions/dist/index.d.ts" ],
+      "#functions/*.js": [ "../../functions/dist/*.d.ts" ],
+      "#functions/*": [ "../../functions/dist/*" ],
       "#library": [ "../../library/src/common.index.ts" ],
       "#library/*.js": [
         "../../library/src/common/primitives/*.ts",

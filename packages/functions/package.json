@@ -48,7 +48,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "npm run clean && npm run build:esm && npm run build:global",
-    "build:esm": "node ../../node_modules/typescript-7/bin/tsc -b --force",
+    "build:esm": "tempo-cli tsc -b",
     "build:global": "rollup -c",
     "clean": "tempo-cli rm dist",
     "prepublishOnly": "tempo-cli prepublish",

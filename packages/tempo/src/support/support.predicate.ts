@@ -1,4 +1,4 @@
-import { isFunction, isNotNullish, isNull, isNullish, isPlainObject, isSafeKey, isUndefined } from '#library/assertion.library.js';
+import { isFunction, isNotNullish, isNull, isNullish, isPlainObject, isSafeKey, isString, isUndefined } from '#library/assertion.library.js';
 import { ownEntries, ownKeys } from '#library/primitive.library.js';
 import { Interval } from '#library/scheduling/interval.class.js';
 
@@ -20,6 +20,20 @@ const RELATIONAL_PREDICATES = new Set([
 	'sameOrAfter',
 	'between',
 ]);
+
+/** keys valid exclusively on `CompareOptions` bags */
+const COMPARE_OPTION_KEYS = new Set(['unit', 'timeZone', 'calendar', 'anchor']);
+
+/** keys valid exclusively on `BetweenOptions` bags */
+const BETWEEN_OPTION_KEYS = new Set(['unit', 'timeZone', 'calendar', 'anchor', 'bounds']);
+
+/** returns `true` only when `val` is a non-empty plain object whose keys all belong to `allowed` */
+const isOptionOnlyBag = (val: unknown, allowed: Set<string>): boolean => {
+	if (!isPlainObject(val))
+		return false;
+	const keys = ownKeys(val);
+	return keys.length > 0 && keys.every((k) => isString(k) && allowed.has(k));
+};
 
 /** @internal Comparator callback signature injected from `Tempo.#safeCompare`. */
 export type SafeCompareFn = (
@@ -59,7 +73,7 @@ export function createPredicates(
 	): -1 | 0 | 1 | null => {
 		if (!isValid())
 			return null;
-		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit))))
+		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || isOptionOnlyBag(otherOrUnit, COMPARE_OPTION_KEYS)))
 			return safeCompare(host, tempo, undefined, otherOrUnit as t.CompareUnit | t.CompareOptions);
 		return safeCompare(host, tempo, otherOrUnit as t.DateTime | t.Options, unit);
 	};
@@ -92,7 +106,7 @@ export function createPredicates(
 
 			const isSecondArgOpts = isUndefined(endOrOpts)
 				|| isCompareUnit(endOrOpts)
-				|| (isPlainObject(endOrOpts) && ('bounds' in endOrOpts || 'unit' in endOrOpts || 'timeZone' in endOrOpts || 'calendar' in endOrOpts || 'anchor' in endOrOpts) && !('value' in endOrOpts));
+				|| isOptionOnlyBag(endOrOpts, BETWEEN_OPTION_KEYS);
 
 			const isRange = startOrRange instanceof Interval
 				|| (isPlainObject(startOrRange) && ('start' in startOrRange || 'end' in startOrRange) && !('value' in startOrRange))

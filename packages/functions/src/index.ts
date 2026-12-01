@@ -27,7 +27,36 @@ export {
 } from './calendar/index.js';
 
 // --- Scheduling ---
-export { parseCron, nextCron, prevCron } from './scheduling/cron.js';
+export {
+	parseCron,
+	nextCron,
+	prevCron,
+	eachInterval,
+	splitInterval,
+	type IntervalDurationLike,
+	type IntervalStep,
+	type IntervalRange,
+	type IntervalChunk,
+} from './scheduling/index.js';
+
+// --- Compare & Predicates ---
+export {
+	BOUNDS,
+	isBefore,
+	isAfter,
+	isSame,
+	isSameOrBefore,
+	isSameOrAfter,
+	isBetween,
+	isToday,
+	isPast,
+	isFuture,
+	type Bounds,
+	type CompareUnit,
+	type CompareOptions,
+	type BetweenOptions,
+	type BetweenRange,
+} from './compare/index.js';
 
 // --- Timezone & Location ---
 export {

@@ -75,6 +75,7 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 
 			expect(farPast.is.before()).toBe(true);
 			expect(farPast.is.before('year')).toBe(true);
+			expect(farPast.is.before({ anchor: farPast })).toBe(true);
 			expect(farFuture.is.after()).toBe(true);
 			expect(farFuture.is.after('year')).toBe(true);
 			expect(now.is.same('day')).toBe(true);
@@ -154,6 +155,9 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 			const soon = new Tempo().add({ hours: 1 });
 			expect(farPast.is.between({}, farFuture)).toBe(false);
 			expect(soon.is.between({}, farFuture)).toBe(true);
+			// Date-time field bags with `timeZone` remain positional endpoints, not options
+			expect(farPast.is.between({}, { year: 2099, month: 1, day: 1, timeZone: 'UTC' })).toBe(false);
+			expect(soon.is.between({}, { year: 2099, month: 1, day: 1, timeZone: 'UTC' })).toBe(true);
 		});
 
 		it('evaluates mixed-timezone unit comparisons in a consistent frame', () => {
