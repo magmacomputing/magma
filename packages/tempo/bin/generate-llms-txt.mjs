@@ -30,16 +30,16 @@ async function getMarkdownFiles(dir) {
 	return files.sort();
 }
 
-async function updateLlmsTxt(version, glossarySection) {
+async function updateLlmsTxt(versionLabel, glossarySection) {
 	try {
 		let llmsTxt = await readFile(llmsTxtFile, 'utf-8');
 		llmsTxt = llmsTxt.replace(
-			/^# Tempo: Immutable Date-Time Engine & AI Syntax Rules(?:\s+\(v[^\)]+\))?/m,
-			`# Tempo: Immutable Date-Time Engine & AI Syntax Rules (v${version})`
+			/^# Tempo: Immutable Date-Time Engine & AI Syntax Rules(?:\s+\([^)]+\))?/m,
+			`# Tempo: Immutable Date-Time Engine & AI Syntax Rules (${versionLabel})`
 		);
 		llmsTxt = llmsTxt.replace(
-			/^> Tempo(?:\s+\(v[^\)]+\))?\s+is an immutable/m,
-			`> Tempo (v${version}) is an immutable`
+			/^> Tempo(?:\s+\([^)]+\))?\s+is an immutable/m,
+			`> Tempo (${versionLabel}) is an immutable`
 		);
 		if (glossarySection) {
 			const block = `<!-- GLOSSARY:START -->\n${glossarySection}\n<!-- GLOSSARY:END -->`;
@@ -50,7 +50,7 @@ async function updateLlmsTxt(version, glossarySection) {
 			}
 		}
 		await writeFile(llmsTxtFile, llmsTxt, 'utf-8');
-		console.log(`✅ Successfully updated llms.txt with version v${version}`);
+		console.log(`✅ Successfully updated llms.txt with version ${versionLabel}`);
 	} catch (err) {
 		console.error('❌ Error updating llms.txt version:', err);
 	}
@@ -59,13 +59,14 @@ async function updateLlmsTxt(version, glossarySection) {
 async function generateLlmsFull() {
 	try {
 		const pkg = JSON.parse(await readFile(pkgFile, 'utf-8'));
-		const version = pkg.version || '4.0.0';
+		const rawVersion = process.env.TEMPO_PUBLISHED_VERSION?.trim() || pkg.version;
+		const versionLabel = rawVersion ? `v${rawVersion}` : 'Latest';
 
 		const glossarySection = await buildGlossarySection();
-		await updateLlmsTxt(version, glossarySection);
+		await updateLlmsTxt(versionLabel, glossarySection);
 
 		const files = await getMarkdownFiles(docDir);
-		let content = `# Tempo Full Documentation Context (v${version})\n\n> This file contains the complete concatenated markdown documentation set for tempo-kit (v${version}). It is intended for automated LLM context ingestion and RAG indexing.\n\n---\n\n`;
+		let content = `# Tempo Full Documentation Context (${versionLabel})\n\n> This file contains the complete concatenated markdown documentation set for tempo-kit (${versionLabel}). It is intended for automated LLM context ingestion and RAG indexing.\n\n---\n\n`;
 		if (glossarySection)
 			content += `${glossarySection}\n\n---\n\n`;
 
@@ -76,7 +77,7 @@ async function generateLlmsFull() {
 		}
 
 		await writeFile(outputFile, content, 'utf-8');
-		console.log(`✅ Successfully generated llms-full.txt v${version} (${files.length} markdown documents merged)`);
+		console.log(`✅ Successfully generated llms-full.txt ${versionLabel} (${files.length} markdown documents merged)`);
 	} catch (err) {
 		console.error('❌ Error generating llms-full.txt:', err);
 		process.exit(1);

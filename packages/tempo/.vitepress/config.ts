@@ -9,6 +9,7 @@ import pluginsSidebar from './theme/data/plugins-sidebar.json'
 const pkgVersion: string = JSON.parse(
   readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')
 ).version
+const navVersion: string = process.env.TEMPO_PUBLISHED_VERSION?.trim() || pkgVersion
 
 function collectHtmlRoutes(rootDir: string, currentDir = rootDir, out: string[] = []): string[] {
   if (!existsSync(rootDir)) return out
@@ -90,9 +91,9 @@ export default withMermaid(defineConfig({
         ]
       },
       {
-        text: `v${pkgVersion} (Latest)`,
+        text: `v${navVersion} (Latest)`,
         items: [
-          { text: `v${pkgVersion} (Latest)`, link: '/README' },
+          { text: `v${navVersion} (Latest)`, link: '/README' },
           { text: 'v4.7.0 (Legacy ↗)', link: '/v4/index.html', target: '_self' },
           { text: 'Migration Guide (v4 → v5)', link: '/doc/8-project-and-support/migration-guide' }
         ]
