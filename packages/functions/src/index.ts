@@ -20,6 +20,10 @@ export {
 	isWeekend,
 	isWeekday,
 	getPublicHolidays,
+	roundToMonth,
+	roundToYear,
+	type CalendarRoundingMode,
+	type CalendarRoundOptions,
 	type WeekendOptions,
 	type PublicHoliday,
 	type DateInput,
@@ -66,8 +70,14 @@ export {
 	getHemisphere,
 	isValidTimeZone,
 	getDSTTransitions,
+	inspectWallTime,
 	type Hemisphere,
 	type DSTTransitionsResult,
+	type WallTimeInput,
+	type UniqueWallTime,
+	type AmbiguousWallTime,
+	type NonexistentWallTime,
+	type WallTimeInspection,
 } from './timezone/index.js';
 
 // --- Duration ---

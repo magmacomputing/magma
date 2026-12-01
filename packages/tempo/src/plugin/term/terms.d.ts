@@ -15,3 +15,4 @@ export const QuarterTerm: TermPlugin & { keys: readonly string[] };
 export const FiscalTerm: TermPlugin & { keys: readonly string[] };
 export const SeasonTerm: TermPlugin & { keys: readonly string[] };
 export const TimelineTerm: TermPlugin & { keys: readonly string[] };
+export const DstTerm: TermPlugin & { keys: readonly string[] };

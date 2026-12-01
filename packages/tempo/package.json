@@ -178,6 +178,11 @@
       "import": "./dist/term/term.fiscal.js",
       "default": "./dist/term/term.fiscal.js"
     },
+    "./terms/dst": {
+      "types": "./dist/term/term.dst.d.ts",
+      "import": "./dist/term/term.dst.js",
+      "default": "./dist/term/term.dst.js"
+    },
     "./term/*": {
       "types": "./dist/plugin/term/term.*.d.ts",
       "import": "./dist/plugin/term/term.*.js",
@@ -207,6 +212,11 @@
       "types": "./dist/term/term.fiscal.d.ts",
       "import": "./dist/term/term.fiscal.js",
       "default": "./dist/term/term.fiscal.js"
+    },
+    "./term/dst": {
+      "types": "./dist/term/term.dst.d.ts",
+      "import": "./dist/term/term.dst.js",
+      "default": "./dist/term/term.dst.js"
     },
     "./plugin": {
       "types": "./dist/plugin/plugin.index.d.ts",

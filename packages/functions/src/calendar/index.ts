@@ -11,3 +11,9 @@ export {
 } from './calendar.js';
 export { getISOWeekOfYear } from './getISOWeekOfYear.js';
 export { getPublicHolidays, type PublicHoliday } from './getPublicHolidays.js';
+export {
+	roundToMonth,
+	roundToYear,
+	type CalendarRoundingMode,
+	type CalendarRoundOptions,
+} from './round.js';
