@@ -159,6 +159,83 @@ export interface CompareOptions {
 	anchor?: DateTime | Options;
 }
 export type EqualOptions = CompareOptions
+/** Interval and range boundary inclusivity modes (`'[)' | '[]' | '()' | '(]'`) */
+export type Bounds = enums.BOUNDS
+export type BOUNDS = enums.BOUNDS
+/** Options for `t.is.between()` controlling unit granularity, anchor frame, and boundary inclusivity */
+export interface BetweenOptions extends CompareOptions {
+	/** Boundary inclusivity mode (defaults to `Tempo.enums.BOUNDS.halfOpen` / `'[)'`) */
+	bounds?: Bounds;
+}
+/** Range-like input accepted by `t.is.between(range, options?)` */
+export type BetweenRange = TempoInterval<any> | { start?: DateTime | null; end?: DateTime | null }
+/** Custom predicate function registered via `config.registry.predicates` */
+export type PredicateFn<Args extends any[] = any[]> = (tempo: Tempo, ...args: Args) => boolean
+
+/**
+ * Augment this interface in your plugin or app to register additional
+ * custom predicates for compile-time autocomplete on `t.is`.
+ *
+ * @example
+ * declare module 'tempo-kit' {
+ *   interface TempoPredicateRegistry {
+ *     businessDay(): boolean;
+ *     olderThan(years: number): boolean;
+ *   }
+ * }
+ */
+export interface TempoPredicateRegistry {}
+
+/** Built-in relational and calendar state predicates exposed on `t.is` */
+export interface TempoBuiltinPredicates {
+	/** checks whether this `Tempo` is strictly earlier than `now` at the requested unit or options precision. */
+	before(unitOrOptions: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is strictly earlier than `other` (or `now` if omitted). */
+	before(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+	/** checks whether this `Tempo` is strictly later than `now` at the requested unit or options precision. */
+	after(unitOrOptions: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is strictly later than `other` (or `now` if omitted). */
+	after(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+	/** checks whether this `Tempo` matches `now` at the requested unit or options precision. */
+	same(unitOrOptions: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` matches `other` (or `now` if omitted). */
+	same(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+	/** checks whether this `Tempo` is earlier than or equal to `now` at the requested unit or options precision. */
+	sameOrBefore(unitOrOptions: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is earlier than or equal to `other` (or `now` if omitted). */
+	sameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+	/** checks whether this `Tempo` is later than or equal to `now` at the requested unit or options precision. */
+	sameOrAfter(unitOrOptions: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is later than or equal to `other` (or `now` if omitted). */
+	sameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+	/** checks whether this `Tempo` falls within an `Interval` or `{ start, end }` range. */
+	between(range: BetweenRange, unitOrOptions?: CompareUnit | BetweenOptions): boolean;
+	/** checks whether this `Tempo` falls between `start` and `end` (default bounds: `'[)'` half-open). */
+	between(start: DateTime | Options | null | undefined, end: DateTime | Options | null | undefined, unitOrOptions?: CompareUnit | BetweenOptions): boolean;
+
+	/** checks whether this `Tempo`'s year is a leap year in its active calendar. */
+	leapYear(): boolean;
+	/** checks whether this `Tempo` falls on a weekend day according to its active locale's `weekInfo.weekend` (default `[6, 7]`). */
+	weekend(): boolean;
+	/** checks whether this `Tempo` falls on a weekday (the logical inverse of `weekend()`). */
+	weekday(): boolean;
+	/** checks whether this `Tempo` is on the same calendar day as `now`. */
+	today(): boolean;
+	/** checks whether this `Tempo`'s instant is strictly before `now`. */
+	past(): boolean;
+	/** checks whether this `Tempo`'s instant is strictly after `now`. */
+	future(): boolean;
+	/** checks whether this `Tempo` is currently observing Daylight Saving Time in its timezone. */
+	dst(): boolean;
+}
+
+/** Frozen predicate namespace exposed on `Tempo` instances via `t.is` */
+export type TempoPredicates = Readonly<TempoBuiltinPredicates & TempoPredicateRegistry>
 export type Units = Plural<DateTimeUnit>
 export type BaseDuration = Record<Units, number>
 /**
@@ -429,6 +506,7 @@ export namespace Internal {
 		/** Locale-specific configurations */											locales?: Record<string, Record<string, string | Function | Record<string, any>>>;
 		/** Temporal modifiers for relative dates */							modifiers?: Record<string, string | readonly string[] | string[]>;
 		/** Token evaluators for custom parsing patterns */				tokens?: Record<string, TokenEvaluator>;
+		/** Custom predicate functions bound onto `t.is` */				predicates?: Record<string, PredicateFn>;
 		/** Snippet registry for parsing shortcuts */							snippets?: Snippet | RegistryOption<Pattern>;
 		/** Layout registry for date/time patterns */							layouts?: Layout | RegistryOption<Pattern>;
 		/** Event registry for special dates */										events?: Event | RegistryOption<Logic>;
@@ -539,6 +617,7 @@ export namespace Internal {
 			locales: Readonly<Record<string, Readonly<Record<string, any>>>>;
 			modifiers?: Readonly<Record<string, string | readonly string[]>>;
 			tokens?: Readonly<Record<string, TokenEvaluator>>;
+			predicates?: Readonly<Record<string, PredicateFn>>;
 			dialects?: Readonly<Record<string, any>>;
 			numbers?: Readonly<Record<string, number>>;
 			ordinals?: Readonly<Record<string, number>>;
@@ -562,6 +641,7 @@ export namespace Internal {
 			locales?: Record<string, Record<string, string | Function | Record<string, any>>>;
 			modifiers?: Record<string, string | readonly string[] | string[]>;
 			tokens?: Record<string, TokenEvaluator>;
+			predicates?: Record<string, PredicateFn>;
 			numbers?: Record<string, number>;
 			ordinals?: Record<string, number>;
 		};

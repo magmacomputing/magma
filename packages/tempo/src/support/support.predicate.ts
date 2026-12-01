@@ -1,0 +1,146 @@
+import { isFunction, isNotNullish, isNull, isNullish, isPlainObject, isSafeKey, isUndefined } from '#library/assertion.library.js';
+import { ownEntries } from '#library/primitive.library.js';
+import { Interval } from '#library/scheduling/interval.class.js';
+
+import { BOUNDS } from './support.enum.js';
+import { isCompareUnit } from './support.util.js';
+
+import type * as t from '../tempo.type.js';
+import type { Tempo } from '../tempo.class.js';
+
+/** valid interval / range boundary inclusivity strings */
+const VALID_BOUNDS = new Set<string>(Object.values(BOUNDS));
+
+/** core relational operators locked against overwrite by `config.registry.predicates` */
+const RELATIONAL_PREDICATES = new Set([
+	'before',
+	'after',
+	'same',
+	'sameOrBefore',
+	'sameOrAfter',
+	'between',
+]);
+
+/** @internal Comparator callback signature injected from `Tempo.#safeCompare`. */
+export type SafeCompareFn = (
+	host: typeof Tempo,
+	tempo1?: t.DateTime | t.Options,
+	tempo2?: t.DateTime | t.Options,
+	unit?: t.CompareUnit | t.CompareOptions,
+) => -1 | 0 | 1 | null;
+
+/**
+ * Builds the frozen, lazy-memoized `t.is` predicate namespace for a `Tempo` instance.
+ *
+ * - Attaches the 6 core relational operators (`before`, `after`, `same`, `sameOrBefore`, `sameOrAfter`, `between`),
+ *   which are locked against overwrite.
+ * - Binds all predicates from `config.registry.predicates` (seeded by `Default.registry.predicates` with the 7 pure
+ *   calendar/state checks, and overridable or extensible per sandbox via `Tempo.extend({ registry: { predicates } })`).
+ *
+ * @internal
+ */
+export function createPredicates(
+	tempo: Tempo,
+	host: typeof Tempo,
+	config: t.Internal.Config,
+	safeCompare: SafeCompareFn,
+): t.TempoPredicates {
+	const cmp = (
+		otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions,
+		unit?: t.CompareUnit | t.CompareOptions,
+	): -1 | 0 | 1 | null => {
+		if (!tempo.isValid)
+			return null;
+		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit))))
+			return safeCompare(host, tempo, undefined, otherOrUnit as t.CompareUnit | t.CompareOptions);
+		return safeCompare(host, tempo, otherOrUnit as t.DateTime | t.Options, unit);
+	};
+
+	const api: Record<string, any> = {
+		before(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
+			return cmp(otherOrUnit, unit) === -1;
+		},
+		after(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
+			return cmp(otherOrUnit, unit) === 1;
+		},
+		same(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
+			return cmp(otherOrUnit, unit) === 0;
+		},
+		sameOrBefore(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
+			const res = cmp(otherOrUnit, unit);
+			return res === -1 || res === 0;
+		},
+		sameOrAfter(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
+			const res = cmp(otherOrUnit, unit);
+			return res === 1 || res === 0;
+		},
+		between(
+			startOrRange: t.BetweenRange | t.DateTime | t.Options | null | undefined,
+			endOrOpts?: t.DateTime | t.Options | t.CompareUnit | t.BetweenOptions | null | undefined,
+			unitOrOpts?: t.CompareUnit | t.BetweenOptions,
+		): boolean {
+			if (!tempo.isValid)
+				return false;
+
+			const isRange = startOrRange instanceof Interval
+				|| (isPlainObject(startOrRange) && ('start' in startOrRange || 'end' in startOrRange) && !('value' in startOrRange));
+
+			const start = isRange ? (startOrRange as t.BetweenRange).start : startOrRange;
+			const end = isRange ? (startOrRange as t.BetweenRange).end : endOrOpts;
+			const rawOpts = isRange ? (endOrOpts as t.CompareUnit | t.BetweenOptions | undefined) : unitOrOpts;
+
+			const bounds: t.Bounds = (isPlainObject(rawOpts) && isNotNullish(rawOpts.bounds))
+				? rawOpts.bounds
+				: BOUNDS.halfOpen;
+
+			if (!VALID_BOUNDS.has(bounds))
+				throw new RangeError(`Invalid bounds "${String(bounds)}" for .is.between(). Expected one of '[)', '[]', '()', '(]'.`);
+
+			const compareOpt: t.CompareUnit | t.CompareOptions | undefined = isPlainObject(rawOpts)
+				&& isUndefined(rawOpts.unit)
+				&& isUndefined(rawOpts.timeZone)
+				&& isUndefined(rawOpts.calendar)
+				&& isUndefined(rawOpts.anchor)
+				? undefined
+				: rawOpts;
+
+			const hasStart = !isNullish(start);
+			const hasEnd = !isNullish(end);
+
+			if (hasStart && hasEnd) {
+				const boundCmp = safeCompare(host, start as t.DateTime | t.Options, end as t.DateTime | t.Options, compareOpt);
+				if (isNull(boundCmp) || boundCmp > 0)
+					return false;
+			}
+
+			if (hasStart) {
+				const cmpStart = safeCompare(host, tempo, start as t.DateTime | t.Options, compareOpt);
+				if (isNull(cmpStart))
+					return false;
+				if (bounds[0] === '[' ? cmpStart < 0 : cmpStart <= 0)
+					return false;
+			}
+
+			if (hasEnd) {
+				const cmpEnd = safeCompare(host, tempo, end as t.DateTime | t.Options, compareOpt);
+				if (isNull(cmpEnd))
+					return false;
+				if (bounds[1] === ']' ? cmpEnd > 0 : cmpEnd >= 0)
+					return false;
+			}
+
+			return true;
+		},
+	};
+
+	const registered = config.registry?.predicates;
+	if (registered) {
+		for (const [name, fn] of ownEntries(registered)) {
+			if (!isSafeKey(name) || RELATIONAL_PREDICATES.has(name) || !isFunction(fn))
+				continue;
+			api[name] = (...args: any[]) => tempo.isValid && Boolean(fn(tempo, ...args));
+		}
+	}
+
+	return Object.freeze(api) as t.TempoPredicates;
+}

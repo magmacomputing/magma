@@ -142,7 +142,8 @@ export default withMermaid(defineConfig({
             { text: 'Smart Formatting', link: '/doc/2-core-concepts/tempo.format' },
             { text: 'Duration Logic', link: '/doc/2-core-concepts/tempo.duration' },
             { text: 'Mutation & Math', link: '/doc/2-core-concepts/tempo.mutate' },
-            { text: 'Intervals', link: '/doc/2-core-concepts/tempo.interval' }
+            { text: 'Intervals', link: '/doc/2-core-concepts/tempo.interval' },
+            { text: 'Comparisons & Predicates', link: '/doc/2-core-concepts/tempo.compare' }
           ]
         },
         {

@@ -144,12 +144,15 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
   - Document calendar-unit semantics explicitly (e.g., scaling `{ months: 1 }` by `1.5` vs. integer factors).
 - **Effort**: ~1.5–2 hours.
 
-### Workstream E: Month/Year Rounding (`#20`) & DST Wall-Time Diagnostics (`#35`)
+### Workstream E: Month/Year Rounding (`#20`), DST Wall-Time Diagnostics (`#35`) & Opt-In `DstTerm` / `OffsetTerm`
 - **Month/Year Rounding (`#20`)**:
   - `Temporal.ZonedDateTime.round()` stops at `'day'`. Extend Tempo's rounding/snapping support (core `round()` or `@tempo-kit/plugin-snap`) to support `'month'` and `'year'` nearest-boundary rounding (using exact month/year midpoint in nanoseconds).
 - **DST Wall-Time Diagnostics (`#35`)**:
   - Add a lightweight helper (e.g., `Tempo.inspectWallTime(plainDateTime, timeZone)` or `t.dstState` / `#library` `temporal.library.ts` helper) returning `'unique' | 'ambiguous' | 'nonexistent'` (plus candidate offsets for ambiguous fall-back times and the gap shift for spring-forward times) by comparing `disambiguation: 'earlier'` vs. `'later'` vs. `'reject'`.
-- **Effort**: ~2–3 hours.
+- **Opt-In `DstTerm` (or `OffsetTerm` / `TZoneTerm`) in `tempo-kit/terms` (`packages/plugins/.terms/`)**:
+  - Zero-dependency opt-in Term (alongside `FiscalTerm`) modeling contiguous DST / UTC offset regimes via native `zdt.getTimeZoneTransition('previous' | 'next')`.
+  - Exposes `key` (`'DST'` | `'Standard'`), `offset` (e.g. `'+11:00'`), `abbreviation` (e.g. `'AEDT'` / `'AEST'`), `isDst`, and a lazy `span` (`TermSpan` for DST-observing zones; `OpenTermSpan` with `null` endpoints for fixed-offset zones like `UTC` or `Asia/Tokyo`), unlocking `t.term.dst.span.remaining` (*"days until clocks change"*) and `t.set('#dst.>')` transition navigation.
+- **Effort**: ~3–4 hours.
 
 ---
 

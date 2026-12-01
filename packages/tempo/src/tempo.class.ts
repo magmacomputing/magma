@@ -37,7 +37,7 @@ import { $Identity, $Discover, $LogConfig } from '#library/symbol.library.js';
 
 import { resolveMonthDay, setProperty, proto } from './support/support.util.js';
 import { datePattern } from './support/support.default.js';
-import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, usePlugin, createSandbox, _lifecycle, ClassStates } from '#tempo/support';
+import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, usePlugin, createSandbox, _lifecycle, ClassStates } from '#tempo/support';
 import * as t from './tempo.type.js';												// namespaced types (Tempo.*)
 
 declare module '#library/type.library.js' {
@@ -959,24 +959,37 @@ export class Tempo {
 		return Tempo.#compareWithFrame(one, two, frame);
 	}
 
-	/**
-	 * Determines whether two `Tempo` instances or date-time values represent the same instant or matching unit boundary.
-	 */
-	static equals(tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): boolean {
-		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
+	/** @internal Non-throwing comparison returning `-1 | 0 | 1`, or `null` if any operand/anchor is invalid. */
+	static #safeCompare(host: typeof Tempo, tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): -1 | 0 | 1 | null {
+		if (isUndefined(unit) && host.isTempo(tempo1) && host.isTempo(tempo2)) {
+			if (!tempo1.isValid || !tempo2.isValid)
+				return null;
+			return compareValues(tempo1.epoch.ns, tempo2.epoch.ns);
+		}
+
 		const frame = Tempo.#resolveCompareFrame(host, unit, true);
-		if (frame.anchorInvalid) return false;
+		if (frame.anchorInvalid)
+			return null;
 
 		let one: Tempo;
 		let two: Tempo;
 		try {
 			[one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
-			if (!one.isValid || !two.isValid) return false;
+			if (!one.isValid || !two.isValid)
+				return null;
 		} catch {
-			return false;
+			return null;
 		}
 
-		return Tempo.#compareWithFrame(one, two, frame) === 0;
+		return Tempo.#compareWithFrame(one, two, frame);
+	}
+
+	/**
+	 * Determines whether two `Tempo` instances or date-time values represent the same instant or matching unit boundary.
+	 */
+	static equals(tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): boolean {
+		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
+		return Tempo.#safeCompare(host, tempo1, tempo2, unit) === 0;
 	}
 
 	/** global Tempo configuration */
@@ -1183,6 +1196,7 @@ export class Tempo {
 		geo?: t.GeoConfig | undefined;
 		fmt?: Record<string, string | undefined>;
 		config?: Readonly<t.Internal.Config>;
+		is?: t.TempoPredicates;
 	} = {};
 	/** indicator that the instance failed to parse */				#errored = false;
 	/** temporary anchor used during parsing */								#anchor: Temporal.ZonedDateTime | undefined;
@@ -1671,10 +1685,15 @@ export class Tempo {
 	equals(other?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): boolean;
 	equals(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
 		const host: typeof Tempo = isCallable((this?.constructor as any)?.equals) ? (this.constructor as typeof Tempo) : Tempo;
-		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit)))) {
+		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit))))
 			return host.equals(this, undefined, otherOrUnit as t.CompareUnit | t.CompareOptions);
-		}
 		return host.equals(this, otherOrUnit as t.DateTime | t.Options, unit);
+	}
+
+	/** lazy-memoized relational, calendar-state, and custom predicate namespace */
+	get is(): t.TempoPredicates {
+		const host: typeof Tempo = isCallable((this?.constructor as any)?.isTempo) ? (this.constructor as typeof Tempo) : Tempo;
+		return this.#memo.is ??= createPredicates(this, host, this.#local.config, Tempo.#safeCompare);
 	}
 
 	/** returns the underlying Temporal.ZonedDateTime */			toDateTime() { return this.#resolve() as Temporal.ZonedDateTime; }
@@ -1922,6 +1941,18 @@ export namespace Tempo {
 	export type CompareOptions = t.CompareOptions;
 	/** Options controlling comparison granularity in Tempo.equals() and .equals() */
 	export type EqualOptions = t.EqualOptions;
+	/** Interval and range boundary inclusivity modes (`'[)' | '[]' | '()' | '(]'`) */
+	export type Bounds = t.Bounds;
+	/** Interval and range boundary inclusivity enum type */
+	export type BOUNDS = t.BOUNDS;
+	/** Options for `t.is.between()` controlling unit granularity, anchor frame, and boundary inclusivity */
+	export type BetweenOptions = t.BetweenOptions;
+	/** Range-like input accepted by `t.is.between(range, options?)` */
+	export type BetweenRange = t.BetweenRange;
+	/** Custom predicate function registered via `config.registry.predicates` */
+	export type PredicateFn<Args extends any[] = any[]> = t.PredicateFn<Args>;
+	/** Frozen predicate namespace exposed on `Tempo` instances via `t.is` */
+	export type Predicates = t.TempoPredicates;
 	/** Options for calculating duration until/since another date */
 	export type Until = t.Until;
 	/** Mutation operations for date/time modification */

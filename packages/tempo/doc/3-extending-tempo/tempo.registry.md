@@ -72,6 +72,7 @@ Tempo leverages several other internal data dictionaries to parse and format dat
 - **Layouts**: Composed string patterns mapped to Regex logic for parsing.
 - **Numbers**: Word-to-number dictionaries (e.g., `"one" -> 1`).
 - **Ordinals**: Word-to-ordinal offset dictionaries (e.g., `"first" -> 1`, `"last" -> -1`, `"current" -> 0`).
+- **Predicates**: Custom boolean predicate functions bound onto `t.is` (with sandbox isolation and `TempoPredicateRegistry` TypeScript augmentation). See [Comparisons & Predicates → Custom Predicates](../2-core-concepts/tempo.compare#custom-predicates).
 
 *(Note: All dictionaries are consolidated into the `registry` namespace to separate data from behavior.)*
 

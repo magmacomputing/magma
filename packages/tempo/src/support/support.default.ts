@@ -1,11 +1,16 @@
+import { asArray } from '#library/coercion.library.js';
 import { looseIndex } from '#library/object.library.js';
 import { secure, proxify } from '#library/proxy.library.js';
-import { getDateTimeFormat } from '#library/international.library.js';
+import { getDateTimeFormat, getLI } from '#library/international.library.js';
+import { instant, isDST } from '#library/temporal.library.js';
 import { LOG } from '#library/logger.class.js';
 
 import { NUMBER, ORDINAL, TIMEZONE, MODE, MONTH_DAY, FORMAT, LOCALE } from './support.enum.js';
 import { Token } from './support.symbol.js';
 import type { Options, AliasContext, IntlOptions } from '../tempo.type.js';
+
+/** default ISO weekend days (Saturday = 6, Sunday = 7) */
+const DEFAULT_WEEKEND: readonly number[] = [6, 7];
 
 /** characters allowed inside timezone/calendar brackets */
 const bracket_content = /[^\]]+/;
@@ -252,6 +257,15 @@ export const Default = secure({
 			'>=': [],
 		},
 		/** Ordinal mapping */ ordinals: ORDINAL,
+		/** Built-in pure calendar & state predicates bound onto `t.is` (overridable per sandbox) */ predicates: {
+			leapYear: (t) => t.toDateTime().inLeapYear,
+			weekend: (t) => (getLI(asArray<string>(t.config.locale)[0])?.weekend ?? DEFAULT_WEEKEND).includes(t.dow),
+			weekday: (t) => !t.is.weekend(),
+			today: (t) => t.equals('day'),
+			past: (t) => t.epoch.ns < instant().epochNanoseconds,
+			future: (t) => t.epoch.ns > instant().epochNanoseconds,
+			dst: (t) => isDST(t.toDateTime()),
+		},
 	},
 	/** parse planner configuration (layoutOrder, etc.) */		planner: {
 		layoutOrder: [
