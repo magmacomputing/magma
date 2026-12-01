@@ -53,6 +53,9 @@ jobs:
       - name: Build Plugins
         run: npm run build:plugins
 
+      - name: Resolve Latest Published Version
+        run: echo "TEMPO_PUBLISHED_VERSION=$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)" >> "$GITHUB_ENV"
+
       - name: Build Tempo Docs
         run: npm run docs:build --workspace=tempo-kit
 
