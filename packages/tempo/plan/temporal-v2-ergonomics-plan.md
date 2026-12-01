@@ -4,7 +4,7 @@
 > **Source Reference**: https://github.com/js-temporal/proposal-temporal-v2 ([README.md](https://github.com/js-temporal/proposal-temporal-v2/blob/main/README.md) · [Issues](https://github.com/js-temporal/proposal-temporal-v2/issues))
 > **Target Packages**: `tempo-kit` (`packages/tempo/`) & `@magmacomputing/library` (`packages/library/`)
 > **Estimated Effort**: **~8–12 hours (~1–1.5 engineering days)** total across two phases
-> - **Phase 1 (~4–6 hours)**: `Interval.each()` / `splitBy()` (`#4`) + `Tempo` comparison predicates (`#6`)
+> - **Phase 1 (~4–6 hours)**: `Interval.each()` / `splitBy()` (`#4` — **Completed**) + `Tempo` `t.is.*` comparison namespace & `Tempo.enums.BOUNDS` (`#6` — **Next**)
 > - **Phase 2 (~4–6 hours)**: `t.epoch.s` / `t.epoch.us` (`#40`, `#33`), `Duration` scaling (`#7`), month/year rounding (`#20`), and DST ambiguity/non-existence diagnostics (`#35`)
 > **SemVer Classification**: **Minor (`tempo-kit` `5.0.x → 5.1.0`, `@magmacomputing/library` Minor)** — Strictly additive public methods and getters with zero breaking changes to existing APIs.
 
@@ -60,27 +60,71 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
      - Require `isFunction((start as any).add)`; throw a descriptive `TypeError` for non-addable endpoints.
      - `splitBy(step)` yields `new Interval(chunkStart, chunkEnd)` with `chunkEnd` clamped to `this.end` when bounded.
 
-### Workstream B: Idiomatic Comparison Predicates on `Tempo` (`#6`)
+### Workstream B: `t.is.*` Comparison Namespace & `Tempo.enums.BOUNDS` (`#6`)
 
-- **Target File**: `packages/tempo/src/tempo.class.ts`
-- **Proposed Public API** (full `unit?: CompareUnit | CompareOptions` parity with `t.equals()`):
+- **Target Files**: `packages/tempo/src/tempo.class.ts`, `packages/tempo/src/support/support.enum.ts`, `packages/tempo/src/tempo.type.ts`
+- **Proposed Public API** (instance-only lazy-memoized namespace; `unit` defaults to `undefined` for exact nanosecond instant precision, matching `Tempo.compare()` and `t.equals()`):
   ```typescript
-  t.isBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-  t.isAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-  t.isSameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
-  t.isSameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  // Enum in Tempo.enums.BOUNDS (UPPER_CASE enum, camelCase member keys)
+  BOUNDS: {
+  	halfOpen: '[)',   // default: start <= t < end
+  	inclusive: '[]',  // start <= t <= end
+  	exclusive: '()',  // start < t < end
+  	leftOpen: '(]',   // start < t <= end
+  }
 
-  t.isBetween(
+  export type Bounds = ValueOf<typeof BOUNDS>; // '[)' | '[]' | '()' | '(]'
+  export interface BetweenOptions extends CompareOptions {
+  	bounds?: Bounds; // default: '[)' (Tempo.enums.BOUNDS.halfOpen)
+  }
+
+  // Lazy-memoized frozen namespace on Tempo instances (`#is ??= Object.freeze(...)`)
+  // 1. Relational comparisons (`other` compared strictly; omitting `other` compares against `now`)
+  t.is.before(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.is.after(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.is.same(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.is.sameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+  t.is.sameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+
+  // 2. Two-sided range check: accepts (start, end, unitOrOpts?) OR (intervalOrSpan, unitOrOpts?)
+  t.is.between(
   	start: DateTime | Options,
   	end: DateTime | Options,
-  	unit?: CompareUnit | CompareOptions,
-  	inclusivity?: '()' | '[)' | '(]' | '[]', // default: '[)'
+  	unitOrOptions?: CompareUnit | BetweenOptions,
   ): boolean;
+  t.is.between(
+  	range: Interval<any> | { start: DateTime | null; end: DateTime | null },
+  	unitOrOptions?: CompareUnit | BetweenOptions,
+  ): boolean;
+
+  // 3. Built-in calendar & state predicates (zero cost when `t.is` is unused)
+  t.is.leapYear(): boolean;   // calendar-aware (`zdt.inLeapYear`)
+  t.is.weekend(): boolean;    // locale-aware via `getLI()` `weekInfo.weekend` (defaults to [6, 7])
+  t.is.weekday(): boolean;    // `!t.is.weekend()`
+  t.is.today(): boolean;      // evaluated dynamically against `now` at `'day'` granularity
+  t.is.past(): boolean;       // evaluated dynamically against `now` (`epoch.ns < now.ns`)
+  t.is.future(): boolean;     // evaluated dynamically against `now` (`epoch.ns > now.ns`)
+  t.is.dst(): boolean;        // whether `t` is currently observing Daylight Saving Time in its zone
+
+  // 4. Extensible user & plugin predicates via `config.registry.predicates`
+  Tempo.init({
+  	registry: {
+  		predicates: {
+  			payday: (t: Tempo) => t.dd === 15 || t.dd === 30,
+  			withinDays: (t: Tempo, other: Tempo, maxDays: number) =>
+  				Math.abs(t.until(other).total('days')) <= maxDays,
+  		},
+  	},
+  });
+  // TypeScript augmentation (mirrors `TempoTermRegistry`):
+  export interface TempoPredicateRegistry {}
   ```
 - **Design & Edge-Case Rules**:
-  1. **Invalid Instances Return `false`**: Consistent with `t.equals()`, introduce internal `Tempo.#safeCompare(one, two, unit): -1 | 0 | 1 | null` so invalid `this`, `other`, `start`, `end`, or `anchor` return `false` without throwing.
-  2. **Zero-Allocation Hot Path**: When `unit` is omitted and both operands are valid `Tempo` instances, compare `epoch.ns` directly ($O(1)$).
-  3. **`isBetween` Semantics**: Defaults to `'[)'` (matching `Interval.contains()`). If `start > end`, returns `false` rather than silently swapping.
+  1. **No Static `Tempo.is.*`**: `Tempo.compare(a, b, unit?)` and `Tempo.equals(a, b, unit?)` already serve static comparisons and `Array.prototype.sort()`; keeping `is` instance-only eliminates parameter-order ambiguity and avoids crowding `Tempo`'s static surface.
+  2. **Invalid Instances Return `false`**: Consistent with `t.equals()`, internal `Tempo.#safeCompare(one, two, unit): -1 | 0 | 1 | null` returns `null` on invalid `this`, `other`, `start`, `end`, or `anchor`, so all `t.is.*` predicates (including built-in state checks and custom predicates) return `false` without throwing.
+  3. **Zero-Allocation Hot Path & Immutability**: `t.is` is lazily memoized per instance (`#is ??= Object.freeze(...)`) with zero cost when unused; when `unit` is omitted and both operands are valid `Tempo` instances, compare `epoch.ns` directly ($O(1)$).
+  4. **`between` Semantics**: Defaults to exact instant precision (`unit: undefined`) and `bounds: '[)'` (`Tempo.enums.BOUNDS.halfOpen`), matching `Interval.contains()`. Supports open-ended `Interval` / `OpenTermSpan` endpoints (`start: null` → unbounded lower bound, `end: null` → unbounded upper bound); for bounded `(start, end)` where `start > end`, returns `false`.
+  5. **Custom Predicate Safety & Sandbox Isolation**: `config.registry.predicates` entries are bound onto `t.is` at lazy construction time, coerced to `boolean` (`Boolean(fn(this, ...args))`), guarded with `isSafeKey(name)`, prevented from overwriting any built-in `t.is.*` method, and isolated per sandbox via `Tempo.extend({ registry: { predicates } })`.
 
 ---
 
@@ -118,16 +162,23 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
    - `splitBy({ weeks: 1 })` contiguous `abuts()` chunks and final-chunk clamping.
    - Open-ended `end: null` lazy iteration with early `break`; error guards for `start: null`, zero/negative steps, and non-addable endpoints.
 2. **`packages/tempo/test/compare.predicates.test.ts`** (Phase 1):
-   - Instant precision (`epoch.ns`), mixed time zones, unit granularity (`'day'`, `'month'`, `'year'`, `'time'`, `{ unit, timeZone }`).
-   - `isBetween` across `'()'`, `'[)'`, `'(]'`, `'[]'`, and `start > end` → `false`.
-   - Invalid operands returning `false` without throwing.
+   - Instant precision (`epoch.ns`), mixed time zones, unit granularity (`'day'`, `'month'`, `'year'`, `'time'`, `{ unit, timeZone }`) across `t.is.{before, after, same, sameOrBefore, sameOrAfter}`.
+   - `t.is.between`: all 4 `Tempo.enums.BOUNDS` modes (`halfOpen` `'[)'`, `inclusive` `'[]'`, `exclusive` `'()'`, `leftOpen` `'(]'`), `{ unit, bounds }` options bag, `Interval` & open-ended `{ start, end }` span overloads, and `start > end` → `false`.
+   - Built-in state checks: `leapYear()` (2024 vs 2026), `weekend()` / `weekday()` (including Fri–Sat locale like `ar-SA`), `today()`, `past()`, `future()`, and `dst()` (summer vs winter in `Australia/Sydney` / `America/New_York`, and `false` in `UTC`).
+   - Extensible `config.registry.predicates`: 0-arg & parameterized custom predicates, sandbox isolation via `Tempo.extend()`, built-in overwrite protection, and unsafe-key rejection.
+   - Invalid operands returning `false` without throwing, plus lazy memoization identity (`t.is === t.is`, `Object.isFrozen(t.is)`).
 3. **Phase 2 tests**:
    - `t.epoch.s`, `t.epoch.us`, and `Tempo.fromEpochSeconds()` (including negative pre-1970 timestamps).
    - Duration scaling (positive, negative, fractional clock units, divide-by-zero / `NaN` guards).
    - Month/year rounding midpoints (leap vs. common years, 28/30/31-day months) and DST `'unique' | 'ambiguous' | 'nonexistent'` diagnostics.
 
 ### Documentation & Build Validation
-- Update `packages/tempo/doc/` guides for `Interval` iteration, comparison predicates, epoch helpers, and duration scaling.
+- **New Core Concepts Guide (`packages/tempo/doc/2-core-concepts/tempo.compare.md`)**: Dedicated flagship page (*Comparisons & Predicates (`t.is`)*) wired into the VitePress sidebar alongside `Interval` and `Mutate`, structured cleanly around:
+  1. `Tempo.compare(a, b, unit?)` (sorting arrays via `[t1, t2, t3].sort(Tempo.compare)` and unit-granular ordering).
+  2. `Tempo.equals()` & `t.equals(other, unit?)` (instant & unit-granular value equality).
+  3. The `t.is.*` namespace: relational comparisons (`before`, `after`, `same`, `sameOrBefore`, `sameOrAfter`), `between()` with `Tempo.enums.BOUNDS` and `Interval` / `{ start, end }` overloads, the 7 built-in calendar/state checks (`leapYear`, `weekend`, `weekday`, `today`, `past`, `future`, `dst`), and extensible `config.registry.predicates` + `TempoPredicateRegistry`.
+- **Cross-link in `packages/tempo/doc/3-extending-tempo/tempo.registry.md`**: Document `registry.predicates` alongside `layouts`, `formats`, `tokens`, and `modifiers`, linking to `tempo.compare.md`.
+- Update `packages/tempo/doc/2-core-concepts/tempo.interval.md` *(completed for `each()` / `splitBy()`)* and `v5.x.md` / `CHANGELOG.md` with verified runnable snippets.
 - Run:
   - `npm run build --workspace=@magmacomputing/library`
   - `npm run build --workspace=tempo-kit`
