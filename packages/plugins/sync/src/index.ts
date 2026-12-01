@@ -1,8 +1,8 @@
-import { AtomicClock, ClockOptions } from './AtomicClock.js';
+import { AtomicClock, type ClockOptions } from './AtomicClock.js';
 import { AtomicReader } from './AtomicReader.js';
 import { definePlugin, type TempoPlugin } from 'tempo-kit/plugin/sdk';
 
-export { AtomicClock, AtomicReader, ClockOptions };
+export { AtomicClock, AtomicReader, type ClockOptions };
 
 declare module 'tempo-kit' {
 	namespace Tempo {

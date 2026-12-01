@@ -19,7 +19,7 @@ Ensure the plugin's `package.json` contains the correct community configuration:
   ]
   ```
   > [!NOTE]
-  > **Do not include `"src"` in `"files"`**. The build step (`tsup && tsc`) generates all production artifacts, source maps, and declaration types into `dist/`. Publishing `"src"` adds unnecessary weight to the npm package tarball without providing runtime or typing benefits.
+  > **Do not include `"src"` in `"files"`**. The build step (`tsdown -c ../tsdown.shared.ts && tsc`) generates all production artifacts, source maps, and declaration types into `dist/`. Publishing `"src"` adds unnecessary weight to the npm package tarball without providing runtime or typing benefits.
 - **Dependencies (`peerDependencies` vs `devDependencies`)**:
   - `peerDependencies`: Always declare `tempo-kit` as a peer dependency (e.g. `"^5.0.0"`). This informs package managers that the host application provides the core Tempo runtime, guaranteeing a single shared singleton instance across the application.
   - `devDependencies`: **Must** include `tempo-kit` under `devDependencies` (e.g. `"^5.0.0"` matching the peer dependency version). This ensures that local TypeScript compilation (`tsc`) and bundling resolve all Tempo core types and ambient declarations during monorepo builds. Do **not** declare or import `@magmacomputing/library` directly in either `src/` or `test/` modules; access shared library helpers and types via `tempo-kit/library` or `tempo-kit/plugin/sdk` (mixing `@magmacomputing/library` with `tempo-kit/library` causes `TS2717` declaration conflicts during `tsc --noEmit`).
@@ -59,7 +59,8 @@ Ensure the plugin's `package.json` contains the correct community configuration:
   ]
   ```
 - **Scripts**: 
-  - Standard build: `"build": "tsup && tsc"`.
+  - Standard 2-entry build (`src/index.ts` + `src/install.ts`): `"build": "tsdown -c ../tsdown.shared.ts && tsc"` (no local `tsdown.config.ts` needed).
+  - Custom multi-entry / option build: `"build": "tsdown && tsc"` with a local `tsdown.config.ts`.
   - Include the prepublish safeguard: `"prepublishOnly": "tempo-cli prepublish"`.
   - Include the correct test script: `"test": "vitest run -c ../vitest.shared.ts"`.
 - **Keywords**: Ensure relevant keywords are present (`tempo`, `tempo-plugin`, `magmacomputing`, `temporal`, `plugin`, etc.).
@@ -79,22 +80,25 @@ export * from './index.js';
 export { MyPlugin, default } from './index.js';
 ```
 
-## 3. Build Configuration (`tsup.config.ts` & `tsconfig.json`)
+## 3. Build Configuration (`tsdown.shared.ts` & `tsconfig.json`)
 
-To ensure standard monorepo builds, include a `tsup.config.ts` that extends the workspace's shared configuration and compiles both `src/index.ts` and `src/install.ts`:
+Standard plugins with only `src/index.ts` and `src/install.ts` require **no local `tsdown.config.ts`** — point directly to the shared workspace config via `"build": "tsdown -c ../tsdown.shared.ts && tsc"`.
+
+If your plugin exposes additional subpath entrypoints or custom build options (e.g., `formats: ['esm']` for Node-only plugins, or `alwaysBundle`), add a small `tsdown.config.ts` calling `createPluginConfig`:
 
 ```typescript
-import { defineConfig } from 'tsup';
-import { sharedConfig } from '../tsup.shared.js';
+import { defineConfig } from 'tsdown';
+import { createPluginConfig } from '../tsdown.shared.ts';
 
-export default defineConfig({
-	...sharedConfig,
-	entry: ['src/index.ts', 'src/install.ts'],
-});
+export default defineConfig(createPluginConfig([
+	'src/index.ts',
+	'src/install.ts',
+	'src/extra-subpath.ts',
+]));
 ```
 
 > [!CAUTION]
-> **Never manually override the `format` property** in your `tsup.config.ts` (e.g., `format: ['esm', 'cjs']`). The monorepo's `sharedConfig` is specifically tailored to generate strict ES Modules (`.js`) and Browser IIFE bundles (`.global.min.js`). Adding `'cjs'` will cause the build pipeline to silently overwrite your ESM bundle, breaking Node.js module resolution for users!
+> **Never emit CommonJS (`'cjs'`)** in your `tsdown.config.ts`. `createPluginConfig` is specifically tailored to generate strict ES Modules (`.js`) and Browser IIFE bundles (`.global.min.js`). Only pass `formats: ['esm']` for Node-only plugins that do not ship a browser IIFE bundle.
 
 And a root `tsconfig.json` that outputs type declarations:
 
@@ -118,13 +122,13 @@ And a root `tsconfig.json` that outputs type declarations:
 ### Type Declaration (`.d.ts`) Strategies
 
 1. **Standard Pattern (Recommended for Most Plugins)**:
-   - Keep `dts` omitted (or `false`) in `tsup.config.ts`.
-   - Set `"build": "tsup && tsc"`.
-   - `tsup` compiles and bundles the JavaScript artifacts (`ESM` + `IIFE`), and `tsc` emits declaration files directly into `dist/` based on `tsconfig.json`. This is fast, robust, and used across almost all Tempo community plugins.
+   - Keep `dts` omitted (or `false`).
+   - Set `"build": "tsdown -c ../tsdown.shared.ts && tsc"` (or `"tsdown && tsc"` with a local `tsdown.config.ts`).
+   - `tsdown` compiles and bundles the JavaScript artifacts (`ESM` + `IIFE`), and `tsc` emits declaration files directly into `dist/` based on `tsconfig.json`. This is fast, robust, and used across almost all Tempo community plugins.
 
 2. **Bundled DTS Pattern (`dts: true`)**:
-   - For complex, multi-directory plugins with extensive internal module structures (e.g., `@tempo-kit/plugin-ai` with `src/core/`, `src/functions/`, `src/types/`), you can specify `dts: true` in `tsup.config.ts` to bundle all types into a single rolled-up `dist/index.d.ts`.
-   - When using `dts: true`, set your build script to `"build": "tsup && tsc --noEmit --emitDeclarationOnly false"` so that `tsc` performs type validation without overwriting `tsup`'s bundled declaration output.
+   - Only needed when a plugin bundles private internal monorepo types (e.g., `@tempo-kit/plugin-geo`): set `dts: true` in `createPluginConfig({ ..., dts: true })`.
+   - When using `dts: true`, set your build script to `"build": "tsdown && tsc --noEmit"` so `tsc` performs type validation without overwriting `tsdown`'s bundled declaration output.
    - **Immutability / Proxy Typing Note**: When returning payloads wrapped with `secure()`, preserve `secure()`'s deep-readonly public result type rather than casting back to a mutable type. Model return structures with explicit `readonly` modifiers (e.g., `readonly events: readonly TempoExtractedEvent[]` where nested fields such as `TempoExtractedEvent.label` remain `readonly`) and model `Tempo` instances directly so nested fields remain deeply immutable and type-safe.
 
 ## 4. Test Configuration (`test/tsconfig.json`)

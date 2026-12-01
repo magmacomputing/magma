@@ -10,7 +10,7 @@
 		"./dist/install.js"
 	],
 	"scripts": {
-		"build": "tsup && tsc",
+		"build": "tsdown -c ../tsdown.shared.ts && tsc",
 		"prepublishOnly": "tempo-cli prepublish",
 		"test": "vitest run -c ../vitest.shared.ts"
 	},
