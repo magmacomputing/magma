@@ -6,7 +6,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.0.1] - 2026-11-30
+## [5.1.0] - Unreleased
+
+### Added
+- **Lazy Stepped Iteration on `Interval` (`each`, `splitBy`)**: Inspired by [js-temporal/proposal-temporal-v2#4](https://github.com/js-temporal/proposal-temporal-v2/issues/4), added lazy `*each(step)` and `*splitBy(step)` generators to `Interval` (exported alongside `IntervalStep` and `IntervalDurationLike`) with cumulative calendar-step scaling to prevent month-end drift (`Jan 31 → Feb 28 → Mar 31`), open-ended (`end: null`) lazy streaming, final-chunk clamping, and guards for unbounded starts or non-positive steps.
 
 ### Fixed & Changed
 - **Open-Ended Term Span Support (`engine.term.ts`, `term.util.ts`)**: Preserved `null` boundaries in `getTermRange`, added null-boundary guards across relative `add`/`subtract` and boundary mutations (`.start`/`.mid`/`.end`), and separated `.start`/`.mid`/`.end` shorthand suffixes from literal term keys so open-ended cultural/timeline spans (e.g. *Reiwa*, *Gen Beta*, *Pre-Greatest*) behave predictably without throwing `TypeError` or collapsing to `start - 1ns`.

@@ -118,3 +118,40 @@ const shift2 = new Tempo.Interval(new Tempo('13:00'), new Tempo('17:00'));
 const fullDay = shift1.union(shift2);
 // Interval: 09:00 to 17:00
 ```
+
+### `each(step)`
+Lazily yields points across the half-open `[start, end)` interval advancing by `step` (a positive duration object, `Temporal.Duration`, or millisecond count). Calendar steps scale cumulatively from `start` so month-end dates never drift (`Jan 31 → Feb 28 → Mar 31 → Apr 30`), and DST transitions preserve wall-clock time.
+
+```typescript
+const q1 = new Tempo.Interval(
+  new Tempo('2026-01-31T00:00:00Z'),
+  new Tempo('2026-05-01T00:00:00Z')
+);
+
+const monthEnds = [...q1.each({ months: 1 })].map(t => t.format('{yyyy}-{mm}-{dd}'));
+// ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']
+
+// Open-ended intervals (end: null) stream lazily until you break:
+const fromToday = new Tempo.Interval(new Tempo('2026-04-01T09:00:00Z'), null);
+for (const day of fromToday.each({ days: 1 })) {
+  console.log(day.format('{yyyy}-{mm}-{dd}'));
+  if (day.dd === 3) break; // stops after 2026-04-01, 2026-04-02, 2026-04-03
+}
+```
+
+> [!NOTE]
+> `each()` and `splitBy()` throw a `RangeError` if `start` is `null` (unbounded start) or if `step` is zero or negative, and a `TypeError` if the endpoint type does not implement `.add()`.
+
+### `splitBy(step)`
+Lazily splits the interval into contiguous, abutting half-open `Interval` chunks of size `step`. When `end` is bounded, the final chunk is clamped to `this.end`.
+
+```typescript
+const sprint = new Tempo.Interval(
+  new Tempo('2026-04-01T00:00:00Z'),
+  new Tempo('2026-04-18T00:00:00Z')
+);
+
+const weeks = [...sprint.splitBy({ weeks: 1 })];
+// [2026-04-01..2026-04-08, 2026-04-08..2026-04-15, 2026-04-15..2026-04-18]
+weeks[0].abuts(weeks[1]); // true
+```

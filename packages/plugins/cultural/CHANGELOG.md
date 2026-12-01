@@ -5,7 +5,7 @@ All notable changes to the `@tempo-kit/plugin-cultural` project will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2026-11-30
+## [1.1.0] - Unreleased
 
 ### Added
 - **`NengoTerm` (`@tempo-kit/plugin-cultural/nengo`)**: Japanese Imperial Era (Nengō / Wareki) term (`#nengo`, `#era`, `#wareki`) powered by `Temporal`'s `'japanese'` calendar with kanji, ASCII codes (`M`/`T`/`S`/`H`/`R`), `元年` year-1 formatting, engine-aligned Meiji start boundaries, closed historical spans, and open-ended `OpenTermSpan` (`end: null`) for *Reiwa* (and `start: null` for pre-Meiji dates).
@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bundle & Subpaths**: Registered the 9 core Terms in `CulturalPlugin` and `CulturalTerms`, plus granular tree-shakeable subpaths `./nengo`, `./hijri`, `./hebrew`, `./jieqi`, `./liturgical`, `./quarter-days`, `./generation`, `./calendar`, `./persian`, `./indian`, `./ethiopian`, `./coptic`, `./buddhist`, and `./chinese-lunar`.
 
 ### Changed
-- **Peer Dependency Floor**: Updated `peerDependencies.tempo-kit` to `^5.0.1` to guarantee core open-ended `OpenTermSpan` boundary and relative-mutation guards.
+- **Peer Dependency Floor**: Updated `peerDependencies.tempo-kit` to `^5.1.0` to guarantee core open-ended `OpenTermSpan` boundary and relative-mutation guards.
 
 ## [1.0.0] - 2026-11-28
 

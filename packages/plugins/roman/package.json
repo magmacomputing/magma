@@ -25,7 +25,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsup && tsc",
+    "build": "tsdown && tsc",
     "test": "vitest run -c ../vitest.shared.ts",
     "prepublishOnly": "tempo-cli prepublish"
   },
