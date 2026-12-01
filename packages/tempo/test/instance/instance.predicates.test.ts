@@ -132,7 +132,7 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 			expect(end.is.between({ start, end }, { bounds: '[]' })).toBe(true);
 		});
 
-		it('supports open-ended null boundaries', () => {
+		it('supports open-ended null boundaries and empty range objects', () => {
 			expect(beforeStart.is.between(null, end)).toBe(true);
 			expect(end.is.between(null, end)).toBe(false);
 			expect(end.is.between(null, end, { bounds: '[]' })).toBe(true);
@@ -143,6 +143,26 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 			expect(mid.is.between(null, null)).toBe(true);
 			expect(mid.is.between({ start: null, end })).toBe(true);
 			expect(mid.is.between({ start, end: null })).toBe(true);
+
+			// Single `{}` is an unbounded range equivalent to `{ start: undefined, end: undefined }`
+			expect(mid.is.between({})).toBe(true);
+			expect(mid.is.between({}, { bounds: '[]' })).toBe(true);
+
+			// Two-argument `between({}, end)` treats `{}` as an options start endpoint (`now`)
+			const farPast = new Tempo('2000-01-01T00:00:00Z');
+			const farFuture = new Tempo('2099-01-01T00:00:00Z');
+			const soon = new Tempo().add({ hours: 1 });
+			expect(farPast.is.between({}, farFuture)).toBe(false);
+			expect(soon.is.between({}, farFuture)).toBe(true);
+		});
+
+		it('evaluates mixed-timezone unit comparisons in a consistent frame', () => {
+			// Sydney is UTC+10 in June: 10:00+10:00 = 00:00Z, 22:00Z = 08:00 Sydney, 02:00Z = 12:00 Sydney
+			const sydney10am = new Tempo('2026-06-16T10:00:00+10:00[Australia/Sydney]');
+			const utc22 = new Tempo('2026-06-15T22:00:00Z');
+			const utc02 = new Tempo('2026-06-16T02:00:00Z');
+
+			expect(sydney10am.is.between(utc22, utc02, { unit: 'time' })).toBe(true);
 		});
 
 		it('handles inverted and zero-width ranges cleanly', () => {
@@ -253,6 +273,21 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 			expect(good.is.same(bad)).toBe(false);
 			expect(good.is.between(bad, '2026-12-31')).toBe(false);
 			expect(good.is.between('2026-01-01', bad)).toBe(false);
+		});
+
+		it('returns false without throwing on deferred malformed operands and invalid frame calendars', () => {
+			const deferredBad = new Tempo('2026-06-15T99:00:00+00:00[UTC]', { mode: Tempo.enums.MODE.Defer });
+			const good = new Tempo('2026-06-15T12:00:00Z');
+			const sameDay = new Tempo('2026-06-15T18:00:00Z');
+
+			expect(Tempo.equals(deferredBad, good)).toBe(false);
+			expect(Tempo.equals(good, deferredBad)).toBe(false);
+			expect(deferredBad.is.same(good)).toBe(false);
+			expect(good.is.same(deferredBad)).toBe(false);
+			expect(deferredBad.is.weekend()).toBe(false);
+
+			expect(good.is.same(sameDay, { unit: 'day', calendar: 'not-a-calendar' })).toBe(false);
+			expect(good.is.same(sameDay, { unit: 'day', calendar: 'iso8601' })).toBe(true);
 		});
 	});
 

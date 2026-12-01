@@ -959,29 +959,31 @@ export class Tempo {
 		return Tempo.#compareWithFrame(one, two, frame);
 	}
 
-	/** @internal Non-throwing comparison returning `-1 | 0 | 1`, or `null` if any operand/anchor is invalid. */
+	/** @internal Non-throwing comparison returning `-1 | 0 | 1`, or `null` if any operand/anchor/frame is invalid. */
 	static #safeCompare(host: typeof Tempo, tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): -1 | 0 | 1 | null {
 		if (isUndefined(unit) && host.isTempo(tempo1) && host.isTempo(tempo2)) {
-			if (!tempo1.isValid || !tempo2.isValid)
+			try {
+				if (!tempo1.isValid || !tempo2.isValid)
+					return null;
+				return compareValues(tempo1.epoch.ns, tempo2.epoch.ns);
+			} catch {
 				return null;
-			return compareValues(tempo1.epoch.ns, tempo2.epoch.ns);
+			}
 		}
 
 		const frame = Tempo.#resolveCompareFrame(host, unit, true);
 		if (frame.anchorInvalid)
 			return null;
 
-		let one: Tempo;
-		let two: Tempo;
 		try {
-			[one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
+			const [one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
 			if (!one.isValid || !two.isValid)
 				return null;
+
+			return Tempo.#compareWithFrame(one, two, frame);
 		} catch {
 			return null;
 		}
-
-		return Tempo.#compareWithFrame(one, two, frame);
 	}
 
 	/**

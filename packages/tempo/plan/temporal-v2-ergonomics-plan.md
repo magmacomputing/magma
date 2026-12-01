@@ -4,8 +4,8 @@
 > **Source Reference**: https://github.com/js-temporal/proposal-temporal-v2 ([README.md](https://github.com/js-temporal/proposal-temporal-v2/blob/main/README.md) · [Issues](https://github.com/js-temporal/proposal-temporal-v2/issues))
 > **Target Packages**: `tempo-kit` (`packages/tempo/`) & `@magmacomputing/library` (`packages/library/`)
 > **Estimated Effort**: **~8–12 hours (~1–1.5 engineering days)** total across two phases
-> - **Phase 1 (~4–6 hours)**: `Interval.each()` / `splitBy()` (`#4` — **Completed**) + `Tempo` `t.is.*` comparison namespace & `Tempo.enums.BOUNDS` (`#6` — **Next**)
-> - **Phase 2 (~4–6 hours)**: `t.epoch.s` / `t.epoch.us` (`#40`, `#33`), `Duration` scaling (`#7`), month/year rounding (`#20`), and DST ambiguity/non-existence diagnostics (`#35`)
+> - **Phase 1 (~4–6 hours)**: `Interval.each()` / `splitBy()` (`#4` — **Completed**) + `Tempo` `t.is.*` comparison namespace & `Tempo.enums.BOUNDS` (`#6` — **Completed**)
+> - **Phase 2 (~4–6 hours)**: `Duration` scaling (`#7`), month/year rounding (`#20`), DST ambiguity/non-existence diagnostics (`#35`), and opt-in `DstTerm` / `OffsetTerm` *(note: `#33` & `#40` already satisfied natively by `t.epoch.{ss,ms,us,ns}` & `{ timeStamp: 'ss' | 'us' }`)*
 > **SemVer Classification**: **Minor (`tempo-kit` `5.0.x → 5.1.0`, `@magmacomputing/library` Minor)** — Strictly additive public methods and getters with zero breaking changes to existing APIs.
 
 ---
@@ -18,6 +18,7 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
 | :--- | :--- | :--- |
 | **`#2`** | Parsing a string with a custom format | `ParseModule` (`{token}` masks, `Tempo.fromFormats()`, layout registries, `Intl`-driven zero-table locale month/weekday parsing) + `@tempo-kit/plugin-dialects` (Moment, LDML/Luxon, POSIX `strftime`, Oracle `TO_CHAR`). |
 | **`#3`** | Shorthand for current Unix epoch time in ms | `t.ts` / `t.epoch.ms` / `t.epoch.ns` (with `Tempo.now()`). |
+| **`#33` & `#40`** | Unix epoch seconds & microseconds (`epochSeconds`, `epochMicroseconds`) | Already natively supported in consistent two-letter Tempo style via `t.epoch.{ss,ms,us,ns}`, `Tempo.epoch.{ss,ms,us,ns}`, and `Tempo.from(val, { timeStamp: 'ss' \| 'us' })`. |
 | **`#5`** (31 comments) | Formatting a Temporal object into a user-supplied string format | `t.format('{mon} {dd}, {yyyy}')`, modifiers (`:ordinal`, `:roman`, `:compact`, `:zero`), pluggable Term tokens (`{#nengo.formatted}`, `{#hijri}`), and `@tempo-kit/plugin-dialects`. |
 | **`#9`** | `PlainYearMonth.atEndOfMonth` | `t.set({ month: 'end' })`. |
 | **`#11`** (5 comments) | First-class support for year-week-day dates | ISO `{yw}`, `{wy}`, `{dow}` tokens and `.wy` / `.dow` live getters. |
@@ -130,12 +131,8 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
 
 ## 3. Phase 2 (`v5.1.0` Follow-On Ergonomics)
 
-### Workstream C: Epoch Seconds & Microseconds (`#40`, `#33`)
-- **Target File**: `packages/tempo/src/tempo.class.ts`
-- **API**:
-  - Extend `t.epoch` with `.s` (`Math.trunc(t.epoch.ms / 1000)` — Unix epoch seconds for JWT/POSIX interop) and `.us` (`t.epoch.ns / 1000n` or `Math.trunc` — microseconds alongside existing `.ms` and `.ns`).
-  - Optional static `Tempo.fromEpochSeconds(seconds, options?)` convenience factory.
-- **Effort**: ~30–45 minutes.
+### ~~Workstream C: Epoch Seconds & Microseconds (`#40`, `#33`)~~ *(Already Satisfied)*
+- Already covered natively in Tempo's two-letter convention via `t.epoch.{ss,ms,us,ns}`, `Tempo.epoch.{ss,ms,us,ns}`, and `Tempo.from(seconds, { timeStamp: 'ss' })` / `{ timeStamp: 'us' }`. No additional work required.
 
 ### Workstream D: Duration Scaling (`#7`)
 - **Target File**: `packages/tempo/src/module/module.duration.ts` (and `#library` duration helpers)
@@ -171,7 +168,6 @@ Several high-interest items on the [`js-temporal/proposal-temporal-v2`](https://
    - Extensible `config.registry.predicates`: 0-arg & parameterized custom predicates, sandbox isolation via `Tempo.extend()`, built-in overwrite protection, and unsafe-key rejection.
    - Invalid operands returning `false` without throwing, plus lazy memoization identity (`t.is === t.is`, `Object.isFrozen(t.is)`).
 3. **Phase 2 tests**:
-   - `t.epoch.s`, `t.epoch.us`, and `Tempo.fromEpochSeconds()` (including negative pre-1970 timestamps).
    - Duration scaling (positive, negative, fractional clock units, divide-by-zero / `NaN` guards).
    - Month/year rounding midpoints (leap vs. common years, 28/30/31-day months) and DST `'unique' | 'ambiguous' | 'nonexistent'` diagnostics.
 

@@ -1,5 +1,5 @@
 import { isFunction, isNotNullish, isNull, isNullish, isPlainObject, isSafeKey, isUndefined } from '#library/assertion.library.js';
-import { ownEntries } from '#library/primitive.library.js';
+import { ownEntries, ownKeys } from '#library/primitive.library.js';
 import { Interval } from '#library/scheduling/interval.class.js';
 
 import { BOUNDS } from './support.enum.js';
@@ -45,11 +45,19 @@ export function createPredicates(
 	config: t.Internal.Config,
 	safeCompare: SafeCompareFn,
 ): t.TempoPredicates {
+	const isValid = (): boolean => {
+		try {
+			return Boolean(tempo.isValid);
+		} catch {
+			return false;
+		}
+	};
+
 	const cmp = (
 		otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions,
 		unit?: t.CompareUnit | t.CompareOptions,
 	): -1 | 0 | 1 | null => {
-		if (!tempo.isValid)
+		if (!isValid())
 			return null;
 		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit))))
 			return safeCompare(host, tempo, undefined, otherOrUnit as t.CompareUnit | t.CompareOptions);
@@ -79,11 +87,16 @@ export function createPredicates(
 			endOrOpts?: t.DateTime | t.Options | t.CompareUnit | t.BetweenOptions | null | undefined,
 			unitOrOpts?: t.CompareUnit | t.BetweenOptions,
 		): boolean {
-			if (!tempo.isValid)
+			if (!isValid())
 				return false;
 
+			const isSecondArgOpts = isUndefined(endOrOpts)
+				|| isCompareUnit(endOrOpts)
+				|| (isPlainObject(endOrOpts) && ('bounds' in endOrOpts || 'unit' in endOrOpts || 'timeZone' in endOrOpts || 'calendar' in endOrOpts || 'anchor' in endOrOpts) && !('value' in endOrOpts));
+
 			const isRange = startOrRange instanceof Interval
-				|| (isPlainObject(startOrRange) && ('start' in startOrRange || 'end' in startOrRange) && !('value' in startOrRange));
+				|| (isPlainObject(startOrRange) && ('start' in startOrRange || 'end' in startOrRange) && !('value' in startOrRange))
+				|| (isPlainObject(startOrRange) && ownKeys(startOrRange).length === 0 && isSecondArgOpts && isUndefined(unitOrOpts));
 
 			const start = isRange ? (startOrRange as t.BetweenRange).start : startOrRange;
 			const end = isRange ? (startOrRange as t.BetweenRange).end : endOrOpts;
@@ -104,16 +117,7 @@ export function createPredicates(
 				? undefined
 				: rawOpts;
 
-			const hasStart = !isNullish(start);
-			const hasEnd = !isNullish(end);
-
-			if (hasStart && hasEnd) {
-				const boundCmp = safeCompare(host, start as t.DateTime | t.Options, end as t.DateTime | t.Options, compareOpt);
-				if (isNull(boundCmp) || boundCmp > 0)
-					return false;
-			}
-
-			if (hasStart) {
+			if (!isNullish(start)) {
 				const cmpStart = safeCompare(host, tempo, start as t.DateTime | t.Options, compareOpt);
 				if (isNull(cmpStart))
 					return false;
@@ -121,7 +125,7 @@ export function createPredicates(
 					return false;
 			}
 
-			if (hasEnd) {
+			if (!isNullish(end)) {
 				const cmpEnd = safeCompare(host, tempo, end as t.DateTime | t.Options, compareOpt);
 				if (isNull(cmpEnd))
 					return false;
@@ -138,7 +142,7 @@ export function createPredicates(
 		for (const [name, fn] of ownEntries(registered)) {
 			if (!isSafeKey(name) || RELATIONAL_PREDICATES.has(name) || !isFunction(fn))
 				continue;
-			api[name] = (...args: any[]) => tempo.isValid && Boolean(fn(tempo, ...args));
+			api[name] = (...args: any[]) => isValid() && Boolean(fn(tempo, ...args));
 		}
 	}
 
