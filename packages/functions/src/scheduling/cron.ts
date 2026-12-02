@@ -125,7 +125,7 @@ function matchesDay(schedule: CronSchedule, current: Temporal.ZonedDateTime): bo
  * const next = nextCron(tempo, '0 9 * * 1'); // Next Monday at 9:00 AM
  * ```
  */
-export function nextCron<T extends TempoLike>(tempo: T, pattern: string): T {
+export function nextCron<TResult>(tempo: TempoLike<TResult>, pattern: string): TResult {
 	const schedule = parseCron(pattern);
 	// Start searching from the next minute, operating directly on Temporal.ZonedDateTime for performance
 	let current = tempo.toDateTime().add({ minutes: 1 }).with({ second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 });
@@ -153,7 +153,7 @@ export function nextCron<T extends TempoLike>(tempo: T, pattern: string): T {
 			continue;
 		}
 
-		return tempo.set(current) as T;
+		return tempo.set(current);
 	}
 }
 
@@ -170,7 +170,7 @@ export function nextCron<T extends TempoLike>(tempo: T, pattern: string): T {
  * const prev = prevCron(tempo, '0 9 * * 1'); // Previous Monday at 9:00 AM
  * ```
  */
-export function prevCron<T extends TempoLike>(tempo: T, pattern: string): T {
+export function prevCron<TResult>(tempo: TempoLike<TResult>, pattern: string): TResult {
 	const schedule = parseCron(pattern);
 	// Start searching from the previous minute
 	let current = tempo.toDateTime().subtract({ minutes: 1 }).with({ second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 });
@@ -199,6 +199,6 @@ export function prevCron<T extends TempoLike>(tempo: T, pattern: string): T {
 			continue;
 		}
 
-		return tempo.set(current) as T;
+		return tempo.set(current);
 	}
 }

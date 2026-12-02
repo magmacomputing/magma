@@ -11,13 +11,13 @@ export type ValueOf<T> = T extends readonly (infer U)[] ? U : T[keyof T];
  * allowing `tempo-fns` to compile independently of `tempo-kit`'s build artifacts while
  * remaining 100% assignable from any `Tempo` instance.
  */
-export interface TempoLike {
+export interface TempoLike<TResult = any> {
 	readonly [Symbol.toStringTag]?: 'Tempo' | 'TempoSandbox' | string;
 	toDateTime(): Temporal.ZonedDateTime;
 	toPlainDate(): Temporal.PlainDate;
-	set(value: any, options?: any): TempoLike;
-	add(value: any, options?: any): TempoLike;
-	subtract(value: any, options?: any): TempoLike;
+	set(value: Temporal.ZonedDateTime, options?: any): TResult;
+	add(value: any, options?: any): TResult;
+	subtract(value: any, options?: any): TResult;
 	readonly term?: any;
 	readonly config?: any;
 	readonly zdt?: Temporal.ZonedDateTime;
