@@ -184,7 +184,7 @@ export function evaluateDatePlan(
 								return null;
 							dur[field] = val;
 							hasField = true;
-							if ((CLOCK_ADD_FIELDS as readonly string[]).includes(field))
+							if (val !== 0 && (CLOCK_ADD_FIELDS as readonly string[]).includes(field))
 								hasClockAdd = true;
 						}
 					}

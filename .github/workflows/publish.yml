@@ -87,6 +87,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: write
 
 jobs:
   publish:
@@ -364,8 +365,17 @@ jobs:
 
             echo "📦 Publishing $pkg@$ver with provenance (--tag $tag)..."
             (cd "$(dirname "$pkg_json")" && npm publish --access public --provenance --tag "$tag")
+            if [ "$pkg" = "tempo-kit" ]; then
+              echo "PUBLISHED_TEMPO_KIT=true" >> "$GITHUB_ENV"
+            fi
           }
 
           for pkg in $TARGET_PKGS; do
             publish_pkg "$pkg"
           done
+
+      - name: Trigger Docs Redeploy for tempo-kit
+        if: env.PUBLISHED_TEMPO_KIT == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-docs.yml --ref main
