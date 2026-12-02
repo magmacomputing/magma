@@ -237,9 +237,31 @@ if (fs.existsSync(TERMS_SRC_DIR)) {
 	});
 }
 
-// 6. Copy matching .d.ts files only for tempo-fns chunks actually emitted into dist/fns/
+// 6. Copy matching .d.ts files (and their relative declaration closure) for tempo-fns chunks emitted into dist/fns/
 const FNS_SRC_DIR = path.resolve('../functions/dist');
 const FNS_DEST_DIR = path.resolve(DIST_DIR, 'fns');
+const RE_REL_DTS_IMPORT = /(?:from|import)\s+['"](\.[^'"]+)\.js['"]/g;
+const copiedFnsDts = new Set<string>();
+
+function copyFnsDtsWithClosure(relDts: string) {
+	const normalized = path.normalize(relDts);
+	if (copiedFnsDts.has(normalized)) return;
+	const srcDts = path.join(FNS_SRC_DIR, normalized);
+	if (!fs.existsSync(srcDts)) return;
+	copiedFnsDts.add(normalized);
+
+	const destDts = path.join(FNS_DEST_DIR, normalized);
+	fs.mkdirSync(path.dirname(destDts), { recursive: true });
+	fs.copyFileSync(srcDts, destDts);
+
+	const content = fs.readFileSync(srcDts, 'utf-8');
+	RE_REL_DTS_IMPORT.lastIndex = 0;
+	let match: RegExpExecArray | null;
+	while ((match = RE_REL_DTS_IMPORT.exec(content)) !== null) {
+		const depRel = path.join(path.dirname(normalized), `${match[1]}.d.ts`);
+		copyFnsDtsWithClosure(depRel);
+	}
+}
 
 function copyUsedFnsDts(dir: string) {
 	if (!fs.existsSync(dir)) return;
@@ -249,9 +271,7 @@ function copyUsedFnsDts(dir: string) {
 			copyUsedFnsDts(fullPath);
 		} else if (entry.isFile() && entry.name.endsWith('.js')) {
 			const relDts = path.relative(FNS_DEST_DIR, fullPath).replace(/\.js$/, '.d.ts');
-			const srcDts = path.join(FNS_SRC_DIR, relDts);
-			if (fs.existsSync(srcDts))
-				fs.copyFileSync(srcDts, path.join(FNS_DEST_DIR, relDts));
+			copyFnsDtsWithClosure(relDts);
 		}
 	}
 }

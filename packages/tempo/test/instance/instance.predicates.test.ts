@@ -21,8 +21,8 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 	});
 
 	describe('relational comparisons (before, after, same, sameOrBefore, sameOrAfter)', () => {
-		const t1 = new Tempo('2026-06-15T10:00:00Z');
-		const t2 = new Tempo('2026-06-15T14:30:00Z');
+		const t1 = new Tempo('2026-06-15T10:00:00Z', { timeZone: 'UTC' });
+		const t2 = new Tempo('2026-06-15T14:30:00Z', { timeZone: 'UTC' });
 		const t1SameInstant = new Tempo('2026-06-15T20:00:00+10:00[Australia/Sydney]');
 
 		it('compares exact instants by default', () => {

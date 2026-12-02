@@ -96,6 +96,25 @@ describe('tempo-fns: compare/predicates', () => {
 		it('throws RangeError on invalid bounds string', () => {
 			expect(() => isBetween(mid, start, end, { bounds: 'invalid' as any })).toThrow(RangeError);
 		});
+
+		it('does not treat Temporal.PlainDate as an empty range object and keeps exact/nanosecond comparisons consistent', () => {
+			const lower = Temporal.PlainDate.from('2026-06-15');
+			expect(isBetween('2026-06-01', lower, undefined)).toBe(false);
+			expect(isBetween('2026-06-20', lower, undefined)).toBe(true);
+
+			// 'nanosecond' compares exact instants (fall-back 01:30 -07:00 vs -08:00 are distinct instants)
+			const earlier = Temporal.ZonedDateTime.from('2020-11-01T01:30:00-07:00[America/Los_Angeles]');
+			const later = Temporal.ZonedDateTime.from('2020-11-01T01:30:00-08:00[America/Los_Angeles]');
+			expect(isSame(earlier, later)).toBe(false);
+			expect(isSame(earlier, later, 'nanosecond')).toBe(false);
+			expect(isBefore(earlier, later, 'nanosecond')).toBe(true);
+
+			// Exact equality is symmetric for mixed zoned + plain inputs
+			const la = '2026-06-15T00:00:00-07:00[America/Los_Angeles]';
+			const plain = Temporal.PlainDateTime.from('2026-06-15T00:00:00');
+			expect(isSame(la, plain)).toBe(isSame(plain, la));
+			expect(isSame(la, plain)).toBe(false);
+		});
 	});
 
 	describe('dynamic state checks (isToday, isPast, isFuture)', () => {

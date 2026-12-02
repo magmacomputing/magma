@@ -102,6 +102,9 @@ function compareZdtByUnit(
 	unit: NormalizedUnit,
 ): -1 | 0 | 1 {
 	const TemporalAPI = getTemporal();
+	if (unit === 'nanosecond')
+		return cmpBig(z1.epochNanoseconds, z2.epochNanoseconds);
+
 	const aligned2 = z2.withTimeZone(z1.timeZoneId).withCalendar(z1.calendarId);
 
 	if (unit === 'time')
@@ -119,18 +122,16 @@ function compareZdtByUnit(
 	];
 	if (unit !== 'year') fields.push([z1.month, aligned2.month]);
 	if (unit !== 'year' && unit !== 'month') fields.push([z1.day, aligned2.day]);
-	if (unit === 'hour' || unit === 'minute' || unit === 'second' || unit === 'millisecond' || unit === 'microsecond' || unit === 'nanosecond')
+	if (unit === 'hour' || unit === 'minute' || unit === 'second' || unit === 'millisecond' || unit === 'microsecond')
 		fields.push([z1.hour, aligned2.hour]);
-	if (unit === 'minute' || unit === 'second' || unit === 'millisecond' || unit === 'microsecond' || unit === 'nanosecond')
+	if (unit === 'minute' || unit === 'second' || unit === 'millisecond' || unit === 'microsecond')
 		fields.push([z1.minute, aligned2.minute]);
-	if (unit === 'second' || unit === 'millisecond' || unit === 'microsecond' || unit === 'nanosecond')
+	if (unit === 'second' || unit === 'millisecond' || unit === 'microsecond')
 		fields.push([z1.second, aligned2.second]);
-	if (unit === 'millisecond' || unit === 'microsecond' || unit === 'nanosecond')
+	if (unit === 'millisecond' || unit === 'microsecond')
 		fields.push([z1.millisecond, aligned2.millisecond]);
-	if (unit === 'microsecond' || unit === 'nanosecond')
+	if (unit === 'microsecond')
 		fields.push([z1.microsecond, aligned2.microsecond]);
-	if (unit === 'nanosecond')
-		fields.push([z1.nanosecond, aligned2.nanosecond]);
 
 	for (const [a, b] of fields) {
 		const d = cmpNum(a, b);
@@ -146,12 +147,13 @@ function safeCompare(
 	unitOrOpts?: CompareUnit | CompareOptions,
 ): -1 | 0 | 1 | null {
 	const frame = resolveFrame(unitOrOpts);
+	const fallbackTz = frame.timeZone ?? 'UTC';
 	try {
-		let z1 = coerceZonedDateTime(a, frame.timeZone ?? 'UTC');
+		let z1 = coerceZonedDateTime(a, fallbackTz);
 		if (frame.timeZone) z1 = z1.withTimeZone(frame.timeZone);
 		if (frame.calendar) z1 = z1.withCalendar(frame.calendar);
 
-		const z2 = coerceZonedDateTime(b, frame.timeZone ?? z1.timeZoneId);
+		const z2 = coerceZonedDateTime(b, fallbackTz);
 		if (!frame.unit)
 			return cmpBig(z1.epochNanoseconds, z2.epochNanoseconds);
 
@@ -200,12 +202,16 @@ export function isBetween(
 	endOrOpts?: DateInput | CompareUnit | BetweenOptions | null | undefined,
 	unitOrOpts?: CompareUnit | BetweenOptions,
 ): boolean {
+	const isPlainDict = (v: unknown): v is Record<string, unknown> => {
+		if (!isObject(v))
+			return false;
+		const proto = Object.getPrototypeOf(v);
+		return proto === Object.prototype || proto === null;
+	};
+
 	const isSecondArgOpts = isUndefined(endOrOpts)
 		|| (isString(endOrOpts) && endOrOpts.toLowerCase() in UNIT_MAP)
-		|| (isObject(endOrOpts)
-			&& !('epochNanoseconds' in endOrOpts)
-			&& !('zdt' in endOrOpts)
-			&& !(endOrOpts instanceof Date)
+		|| (isPlainDict(endOrOpts)
 			&& (Object.keys(endOrOpts).length === 0 || 'bounds' in endOrOpts || 'unit' in endOrOpts || 'timeZone' in endOrOpts || 'calendar' in endOrOpts));
 
 	const isRange = isObject(startOrRange)
@@ -214,7 +220,7 @@ export function isBetween(
 		&& !(startOrRange instanceof Date)
 		&& (
 			('start' in startOrRange || 'end' in startOrRange)
-			|| (Object.keys(startOrRange).length === 0 && isSecondArgOpts && isUndefined(unitOrOpts))
+			|| (isPlainDict(startOrRange) && Object.keys(startOrRange).length === 0 && isSecondArgOpts && isUndefined(unitOrOpts))
 		);
 
 	const start = isRange ? (startOrRange as BetweenRange).start : (startOrRange as DateInput | null | undefined);

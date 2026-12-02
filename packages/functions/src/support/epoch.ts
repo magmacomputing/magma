@@ -27,8 +27,8 @@ function extractEpochNanoseconds(input: DateInput): bigint {
 	if (typeof input === 'number') {
 		if (!Number.isFinite(input))
 			throw new RangeError(`[functions] Epoch milliseconds must be a finite number, received ${input}.`);
-		const whole = Math.trunc(input);
-		const fracNs = Math.round((input - whole) * 1_000_000);
+		const whole = Math.floor(input);
+		const fracNs = Math.floor((input - whole) * 1_000_000);
 		return BigInt(whole) * NS_PER_MILLISECOND + BigInt(fracNs);
 	}
 

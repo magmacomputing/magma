@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Lazy Stepped Interval Iteration (`tempo-fns/scheduling`)**:
-  - `eachInterval` & `splitInterval`: Zero-dependency lazy generators for stepped iteration and contiguous half-open `[start, end)` chunking over `Temporal` / `Tempo` / `Date` / ISO endpoints, with cumulative calendar scaling to prevent month-end drift (`Jan 31 → Feb 28 → Mar 31`), open-ended (`end: null`) streaming, and final-chunk clamping.
+  - `eachInterval` & `splitInterval`: Zero-dependency lazy generators for stepped iteration and contiguous half-open `[start, end)` chunking over addable `Temporal` / `Tempo` endpoints, with cumulative calendar scaling to prevent month-end drift (`Jan 31 → Feb 28 → Mar 31`), open-ended (`end: null`) streaming, and final-chunk clamping.
 - **Comparison Predicates & Range Bounds (`tempo-fns/compare`)**:
   - `BOUNDS` (`halfOpen: '[)'`, `inclusive: '[]'`, `exclusive: '()'`, `leftOpen: '(]'`), `isBefore`, `isAfter`, `isSame`, `isSameOrBefore`, `isSameOrAfter`, `isBetween`, `isToday`, `isPast`, and `isFuture` with optional unit granularity (`'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'time'`) and open-ended `null` boundary support.
 - **Duration Scaling (`tempo-fns/duration`)**:

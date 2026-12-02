@@ -110,7 +110,9 @@ summer.term.daylight.offset        // → '+11:00'
 summer.term.daylight.offsetSeconds // → 39600
 summer.term.daylight.abbreviation  // → 'AEDT'
 summer.term.daylight.keys          // → ['DST', 'Standard']
-summer.term.daylight.span.remaining.days // → days remaining until clocks fall back
+const { span } = summer.term.daylight;
+if ('remaining' in span)
+	span.remaining.days; // → days remaining until clocks fall back
 
 // Formatting & transition navigation
 summer.format('{dd} {mon} {#daylight.offset} ({#dst})'); // → '15 Jan +11:00 (DST)'

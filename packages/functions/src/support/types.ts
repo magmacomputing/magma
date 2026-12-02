@@ -12,7 +12,7 @@ export type ValueOf<T> = T extends readonly (infer U)[] ? U : T[keyof T];
  * remaining 100% assignable from any `Tempo` instance.
  */
 export interface TempoLike {
-	readonly [Symbol.toStringTag]: 'Tempo' | 'TempoSandbox';
+	readonly [Symbol.toStringTag]?: 'Tempo' | 'TempoSandbox' | string;
 	toDateTime(): Temporal.ZonedDateTime;
 	toPlainDate(): Temporal.PlainDate;
 	set(value: any, options?: any): this;

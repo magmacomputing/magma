@@ -335,19 +335,32 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 		return new Host(resZdt, hostOptions);
 	};
 
-	const hasSpans = list.some(r => r.span?.start);
+	const hasSpans = list.some(r => r.span && (r.span.start !== undefined || r.span.end !== undefined));
+	const getStartNs = (r: Range): bigint | null =>
+		r.span?.start === null ? null : ((r.span?.start ?? resolve(r, zdt)).epoch.ns as bigint);
 	const chronological = hasSpans
 		? [...list].sort((a, b) => {
-			const aNs = (a.span?.start ?? resolve(a, zdt)).epoch.ns as bigint;
-			const bNs = (b.span?.start ?? resolve(b, zdt)).epoch.ns as bigint;
+			const aNs = getStartNs(a);
+			const bNs = getStartNs(b);
+			if (aNs === null && bNs === null) return 0;
+			if (aNs === null) return -1;
+			if (bNs === null) return 1;
 			return compare(aNs, bNs);
 		})
 		: sortKey([...list], 'year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond');
 	if (chronological.length === 0) return undefined;
 
+	const anchorNs = zdt.epochNanoseconds as bigint;
 	const matchIndex = chronological.findLastIndex(range => {
+		if (range.span) {
+			const startOk = range.span.start === null
+				|| (range.span.start.toDateTime().epochNanoseconds as bigint) <= anchorNs;
+			const endOk = range.span.end === null
+				|| anchorNs < (range.span.end.toDateTime().epochNanoseconds as bigint);
+			return startOk && endOk;
+		}
 		const date = resolve(range, zdt);
-		return (date.toDateTime().epochNanoseconds as bigint) <= (zdt.epochNanoseconds as bigint);
+		return (date.toDateTime().epochNanoseconds as bigint) <= anchorNs;
 	});
 
 	const SCHEMA_KEYS = new Set([
@@ -503,6 +516,12 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 		}
 
 		return buildResolvedRange(match, start, end);
+	}
+
+	if (matchIndex === -1 && hasSpans) {
+		const firstStartNs = getStartNs(chronological[0]);
+		if (firstStartNs === null || anchorNs >= firstStartNs)
+			return undefined;
 	}
 
 	const match = chronological[matchIndex === -1 ? 0 : matchIndex];

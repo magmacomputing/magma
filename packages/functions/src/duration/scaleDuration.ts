@@ -50,7 +50,7 @@ function coerceDuration(input: DurationInput): Temporal.Duration {
 		const fields: Record<string, number> = {};
 		for (const f of DURATION_FIELDS) {
 			const val = (input as any)[f];
-			if (isNumber(val))
+			if (val !== undefined)
 				fields[f] = val;
 		}
 		return TemporalAPI.Duration.from(fields);
@@ -95,8 +95,12 @@ export function scaleDuration(
 	const raw: Record<string, number> = {};
 	for (const f of DURATION_FIELDS) {
 		const v = dur[f];
-		if (v !== 0)
-			raw[f] = snapInt(v * factor);
+		if (v !== 0) {
+			const scaled = snapInt(v * factor);
+			if (!isNumber(scaled))
+				throw new RangeError(`Duration field "${f}" overflowed when scaled by ${factor}.`);
+			raw[f] = scaled;
+		}
 	}
 
 	// Cascade fractional years -> months (12), weeks -> days (7), days -> hours (24)
@@ -133,8 +137,10 @@ export function scaleDuration(
 
 	// Normalize fractional clock units (hours -> minutes -> seconds -> ms -> us -> ns)
 	normaliseFractionalDurations(raw);
-	if (isNumber(raw.nanoseconds))
-		raw.nanoseconds = Math.round(raw.nanoseconds);
+	if (isNumber(raw.nanoseconds)) {
+		const ns = raw.nanoseconds;
+		raw.nanoseconds = ns < 0 ? -Math.round(-ns) : Math.round(ns);
+	}
 
 	// Balance clock units cleanly up to hours without touching calendar fields
 	const clockPayload: Record<string, number> = {};

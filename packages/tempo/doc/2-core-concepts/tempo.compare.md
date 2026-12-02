@@ -221,6 +221,8 @@ mondayMorning.is.olderThan(5);   // → false
 Augment `TempoPredicateRegistry` in your app or plugin's `.d.ts` file to get full IDE autocomplete and type checking for custom predicates:
 
 ```typescript
+import 'tempo-kit';
+
 declare module 'tempo-kit' {
   interface TempoPredicateRegistry {
     businessHour(): boolean;

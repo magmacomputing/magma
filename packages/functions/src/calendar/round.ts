@@ -34,14 +34,18 @@ function resolveRoundOptions(modeOrOpts?: CalendarRoundingMode | CalendarRoundOp
 function roundToBoundary(
 	zdt: Temporal.ZonedDateTime,
 	start: Temporal.ZonedDateTime,
-	next: Temporal.ZonedDateTime,
+	getNext: () => Temporal.ZonedDateTime,
 	mode: CalendarRoundingMode,
 ): Temporal.ZonedDateTime {
 	const elapsed = zdt.epochNanoseconds - start.epochNanoseconds;
 	if (mode === 'floor' || mode === 'trunc')
 		return start;
+	if (mode === 'ceil' && elapsed === 0n)
+		return start;
+
+	const next = getNext();
 	if (mode === 'ceil')
-		return elapsed === 0n ? start : next;
+		return next;
 
 	const total = next.epochNanoseconds - start.epochNanoseconds;
 	return (elapsed * 2n) >= total ? next : start;
@@ -63,8 +67,7 @@ export function roundToMonth(
 	const { mode, timeZone } = resolveRoundOptions(modeOrOpts);
 	const zdt = coerceZonedDateTime(date, timeZone);
 	const start = zdt.with({ day: 1 }).startOfDay();
-	const next = start.add({ months: 1 }).startOfDay();
-	return roundToBoundary(zdt, start, next, mode);
+	return roundToBoundary(zdt, start, () => start.add({ months: 1 }).startOfDay(), mode);
 }
 
 /**
@@ -83,6 +86,5 @@ export function roundToYear(
 	const { mode, timeZone } = resolveRoundOptions(modeOrOpts);
 	const zdt = coerceZonedDateTime(date, timeZone);
 	const start = zdt.with({ month: 1, day: 1 }).startOfDay();
-	const next = start.add({ years: 1 }).startOfDay();
-	return roundToBoundary(zdt, start, next, mode);
+	return roundToBoundary(zdt, start, () => start.add({ years: 1 }).startOfDay(), mode);
 }

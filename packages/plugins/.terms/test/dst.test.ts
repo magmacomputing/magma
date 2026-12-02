@@ -81,6 +81,13 @@ describe('DstTerm (opt-in tempo-kit/terms/daylight)', () => {
 		const moscowDec2014 = new DstTempo('2014-12-15T12:00:00', { timeZone: 'Europe/Moscow' });
 		expect((moscowDec2014.term as any).dst).toBe('Standard');
 		expect((moscowDec2014.term as any).daylight.isDst).toBe(false);
+
+		// Historical null-start transition: Asia/Dubai (pre-1920 LMT -> +04:00 permanent Standard Time)
+		const dubai = new DstTempo('2026-06-15T12:00:00', { timeZone: 'Asia/Dubai' });
+		expect((dubai.term as any).dst).toBe('Standard');
+		expect((dubai.term as any).daylight.offset).toBe('+04:00');
+		expect((dubai.term as any).daylight.isDst).toBe(false);
+		expect((dubai.term as any).daylight.span.end).toBeNull();
 	});
 
 	it('supports chained and multi-step backward/forward slick navigation across DST boundaries', () => {
