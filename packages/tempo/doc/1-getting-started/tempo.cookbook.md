@@ -198,22 +198,20 @@ const t = new Tempo('now', {
 ## Business Logic and Terms
 
 ### Is it the weekend?
-For simple ISO checks, Saturday is `6` and Sunday is `7`:
+Use the built-in `t.is.weekend()` and `t.is.weekday()` predicates — they are automatically locale-aware via `t.intl.info.weekend` (backed by `Intl.Locale.prototype.getWeekInfo()` and its fallback resolver), so they adapt to regional weekend days such as Friday & Saturday (`[5, 6]`) in `ar-SA`:
 ```typescript
-const t = new Tempo();
-const isWeekend = t.dow >= 6; // Saturday = 6, Sunday = 7
+// Standard weekend ([6, 7] for Saturday & Sunday in en-US)
+const us = new Tempo('2026-12-04', { locale: 'en-US' }); // Friday
+us.is.weekend(); // false
+us.is.weekday(); // true
+
+// Regional weekend ([5, 6] for Friday & Saturday in ar-SA)
+const sa = new Tempo('2026-12-04', { locale: 'ar-SA' }); // Friday
+sa.is.weekend(); // true
+sa.is.weekday(); // false
 ```
 
-For international applications, use the locale-aware `t.intl.info.weekend` array (backed by `Intl.Locale.prototype.getWeekInfo()` and its fallback resolver), which reflects regional weekend days (e.g. `[5, 6]` for Friday & Saturday in Middle Eastern locales like `ar-SA`):
-```typescript
-// Standard weekend ([6, 7] for Saturday and Sunday in en-US)
-const us = new Tempo({ locale: 'en-US' });
-const isUsWeekend = us.intl.info.weekend.includes(us.dow);
-
-// Regional weekend ([5, 6] for Friday and Saturday in ar-SA)
-const sa = new Tempo({ locale: 'ar-SA' });
-const isSaWeekend = sa.intl.info.weekend.includes(sa.dow);
-```
+If you need the raw ISO day-of-week numbers (`1` = Monday … `7` = Sunday), inspect `t.dow` or `t.intl.info.weekend` directly. See the [Comparisons & Predicates Guide](../2-core-concepts/tempo.compare.md) for all built-in `t.is.*` checks (`leapYear`, `today`, `past`, `future`, `dst`, `between`, and custom predicates).
 
 ### What Calendar Quarter are we in?
 Using the `qtr` Term plugin (`term.qtr` is a convenient alias for the full `term.quarter` property).

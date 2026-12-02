@@ -46,7 +46,7 @@ export function startOfMonth(input: Temporal.PlainYearMonth): Temporal.PlainDate
 export function startOfMonth(input: Temporal.PlainDate): Temporal.PlainDate;
 export function startOfMonth(input: Temporal.PlainDateTime): Temporal.PlainDateTime;
 export function startOfMonth(input: Temporal.ZonedDateTime): Temporal.ZonedDateTime;
-export function startOfMonth(input: DateInput, timeZone?: string): Temporal.ZonedDateTime | Temporal.PlainDate;
+export function startOfMonth(input: DateInput, timeZone?: string): Temporal.ZonedDateTime | Temporal.PlainDateTime | Temporal.PlainDate;
 export function startOfMonth(
 	input: DateInput | Temporal.PlainYearMonth,
 	timeZone = 'UTC',
@@ -85,7 +85,7 @@ export function endOfMonth(input: Temporal.PlainYearMonth): Temporal.PlainDate;
 export function endOfMonth(input: Temporal.PlainDate): Temporal.PlainDate;
 export function endOfMonth(input: Temporal.PlainDateTime): Temporal.PlainDateTime;
 export function endOfMonth(input: Temporal.ZonedDateTime): Temporal.ZonedDateTime;
-export function endOfMonth(input: DateInput, timeZone?: string): Temporal.ZonedDateTime | Temporal.PlainDate;
+export function endOfMonth(input: DateInput, timeZone?: string): Temporal.ZonedDateTime | Temporal.PlainDateTime | Temporal.PlainDate;
 export function endOfMonth(
 	input: DateInput | Temporal.PlainYearMonth,
 	timeZone = 'UTC',
