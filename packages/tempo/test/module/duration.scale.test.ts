@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo';
+			import { Tempo } from '#tempo';
 
 describe('Tempo.Duration scaling (.scale, .multiply, .divide)', () => {
 	it('scales, multiplies, and divides Tempo.duration() objects', () => {
@@ -27,6 +27,17 @@ describe('Tempo.Duration scaling (.scale, .multiply, .divide)', () => {
 		expect(scaled.months).toBe(1);
 		expect(scaled.days).toBe(15);
 		expect(scaled.hours).toBe(12);
+	});
+
+	it('normalizes Tempo anchors in scale() so subsequent balance() calls succeed', () => {
+		const anchor = new Tempo('2026-01-01T00:00:00Z');
+		const balanced = Tempo.duration({ months: 1 })
+			.scale(1.5, { relativeTo: anchor })
+			.balance({ largestUnit: 'month' });
+
+		expect(balanced.months).toBe(1);
+		expect(balanced.days).toBe(15);
+		expect(balanced.hours).toBe(12);
 	});
 
 	it('throws RangeError on non-finite factors, division by zero, or unanchored fractional months', () => {

@@ -6,6 +6,7 @@ describe('tempo-fns: duration/scaleDuration', () => {
 		expect(scaleDuration({ hours: 1 }, 1.5).toString()).toBe('PT1H30M');
 		expect(scaleDuration({ minutes: 45 }, 2).toString()).toBe('PT1H30M');
 		expect(scaleDuration('PT1H30M', 0.5).toString()).toBe('PT45M');
+		expect(scaleDuration({ hours: 1 }, 1e-10).nanoseconds).toBe(360);
 		expect(multiplyDuration(Temporal.Duration.from({ seconds: 30 }), 4).toString()).toBe('PT2M');
 	});
 

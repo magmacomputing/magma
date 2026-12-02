@@ -37,7 +37,7 @@ const FLOAT_EPSILON = 1e-9;
 
 const snapInt = (v: number): number => {
 	const rounded = Math.round(v);
-	return Math.abs(v - rounded) < FLOAT_EPSILON ? (rounded === 0 ? 0 : rounded) : v;
+	return (rounded !== 0 && Math.abs(v - rounded) < FLOAT_EPSILON) ? rounded : v;
 };
 
 function coerceDuration(input: DurationInput): Temporal.Duration {

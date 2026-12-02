@@ -28,6 +28,14 @@ describe('tempo-fns: calendar/round (roundToMonth & roundToYear)', () => {
 			expect(roundToMonth('2026-06-01T00:00:00Z', 'ceil').toPlainDate().toString()).toBe('2026-06-01');
 		});
 
+		it('normalizes next boundary to startOfDay when current month starts on a skipped midnight', () => {
+			// America/Asuncion skipped 2017-10-01T00:00 (started at 01:00); Nov 1 should still be 00:00
+			const next = roundToMonth('2017-10-15T12:00[America/Asuncion]', 'ceil');
+			expect(next.toPlainDate().toString()).toBe('2017-11-01');
+			expect(next.hour).toBe(0);
+			expect(next.minute).toBe(0);
+		});
+
 		it('throws RangeError on invalid rounding mode', () => {
 			expect(() => roundToMonth('2026-06-15T00:00:00Z', 'invalid' as any)).toThrow(RangeError);
 		});

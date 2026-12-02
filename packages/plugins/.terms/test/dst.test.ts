@@ -76,5 +76,10 @@ describe('DstTerm (opt-in tempo-kit/terms/dst)', () => {
 		const justBefore = atTransition.subtract({ nanoseconds: 1 });
 		expect((atTransition.term as any).dst).toBe('DST');
 		expect((justBefore.term as any).dst).toBe('Standard');
+
+		// Permanent offset change: Europe/Moscow switched permanently from +04:00 to +03:00 in Oct 2014
+		const moscowDec2014 = new DstTempo('2014-12-15T12:00:00', { timeZone: 'Europe/Moscow' });
+		expect((moscowDec2014.term as any).dst).toBe('Standard');
+		expect((moscowDec2014.term as any).daylight.isDst).toBe(false);
 	});
 });

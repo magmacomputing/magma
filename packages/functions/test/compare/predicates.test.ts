@@ -48,6 +48,11 @@ describe('tempo-fns: compare/predicates', () => {
 			const earlyUtc = Temporal.ZonedDateTime.from('2026-06-15T02:00:00Z[UTC]');
 			expect(isSame(lateUtc, earlyUtc, { unit: 'day', timeZone: 'UTC' })).toBe(true);
 			expect(isAfter(lateUtc, earlyUtc, { unit: 'day', timeZone: 'Australia/Sydney' })).toBe(true);
+
+			// Non-ISO calendars without native weekOfYear (e.g. Hebrew) fall back to ISO week rather than week 0
+			const hebM1 = Temporal.PlainDate.from({ year: 5787, month: 1, day: 1, calendar: 'hebrew' });
+			const hebM2 = Temporal.PlainDate.from({ year: 5787, month: 2, day: 1, calendar: 'hebrew' });
+			expect(isSame(hebM1, hebM2, 'week')).toBe(false);
 		});
 
 		it('returns false on invalid operands or invalid frame calendars, and throws TypeError on invalid units', () => {
@@ -76,6 +81,7 @@ describe('tempo-fns: compare/predicates', () => {
 			expect(isBetween(mid, { start, end })).toBe(true);
 			expect(isBetween(end, { start, end }, { bounds: '[]' })).toBe(true);
 			expect(isBetween(mid, {})).toBe(true);
+			expect(isBetween('2026-06-15', {}, {})).toBe(true);
 			expect(isBetween(mid, null, end)).toBe(true);
 			expect(isBetween(mid, start, null)).toBe(true);
 			expect(isBetween(mid, end, start)).toBe(false);
@@ -93,20 +99,27 @@ describe('tempo-fns: compare/predicates', () => {
 	});
 
 	describe('dynamic state checks (isToday, isPast, isFuture)', () => {
-		it('evaluates against current system time', () => {
-			const now = Temporal.Now.zonedDateTimeISO();
-			const yesterday = now.subtract({ days: 1 });
-			const tomorrow = now.add({ days: 1 });
+		it('evaluates against a fixed clock without midnight race flakiness', () => {
+			const fixed = Temporal.ZonedDateTime.from('2026-06-15T12:00:00Z[UTC]');
+			const zdtSpy = vi.spyOn(Temporal.Now, 'zonedDateTimeISO').mockReturnValue(fixed);
+			const instSpy = vi.spyOn(Temporal.Now, 'instant').mockReturnValue(fixed.toInstant());
+			try {
+				const yesterday = fixed.subtract({ days: 1 });
+				const tomorrow = fixed.add({ days: 1 });
 
-			expect(isToday(now)).toBe(true);
-			expect(isToday(yesterday)).toBe(false);
-			expect(isToday(tomorrow)).toBe(false);
+				expect(isToday(fixed, 'UTC')).toBe(true);
+				expect(isToday(yesterday, 'UTC')).toBe(false);
+				expect(isToday(tomorrow, 'UTC')).toBe(false);
 
-			expect(isPast(yesterday)).toBe(true);
-			expect(isPast(tomorrow)).toBe(false);
+				expect(isPast(yesterday)).toBe(true);
+				expect(isPast(tomorrow)).toBe(false);
 
-			expect(isFuture(tomorrow)).toBe(true);
-			expect(isFuture(yesterday)).toBe(false);
+				expect(isFuture(tomorrow)).toBe(true);
+				expect(isFuture(yesterday)).toBe(false);
+			} finally {
+				zdtSpy.mockRestore();
+				instSpy.mockRestore();
+			}
 		});
 	});
 });

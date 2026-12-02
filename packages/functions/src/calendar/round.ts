@@ -63,7 +63,7 @@ export function roundToMonth(
 	const { mode, timeZone } = resolveRoundOptions(modeOrOpts);
 	const zdt = coerceZonedDateTime(date, timeZone);
 	const start = zdt.with({ day: 1 }).startOfDay();
-	const next = start.add({ months: 1 });
+	const next = start.add({ months: 1 }).startOfDay();
 	return roundToBoundary(zdt, start, next, mode);
 }
 
@@ -83,6 +83,6 @@ export function roundToYear(
 	const { mode, timeZone } = resolveRoundOptions(modeOrOpts);
 	const zdt = coerceZonedDateTime(date, timeZone);
 	const start = zdt.with({ month: 1, day: 1 }).startOfDay();
-	const next = start.add({ years: 1 });
+	const next = start.add({ years: 1 }).startOfDay();
 	return roundToBoundary(zdt, start, next, mode);
 }

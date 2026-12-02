@@ -195,7 +195,7 @@ sprint.scale(0).iso;      // → 'PT0S'
 - **Clock units (`hours`..`nanoseconds`)** scale exactly and balance upward to `hours` (e.g. `45m × 2 → 1h 30m`).
 - **Integer calendar scaling** preserves exact units (`{ months: 1 } × 3 → P3M`, `{ months: 3 } ÷ 3 → P1M`).
 - **Fractional cascades**: Fractional `years` cascade to `months` (`× 12`), fractional `weeks` to `days` (`× 7`), and fractional `days` to `hours` (`× 24`).
-- **Fractional `months`**: Because months vary between 28–31 days, scaling `months` to a fractional value requires a `relativeTo` anchor (automatically inherited when the duration came from `t1.until(t2)` or `t1.since(t2)`), or throws a `RangeError`:
+- **Fractional `months`**: Because months vary between 28–31 days, scaling `months` to a fractional value requires a `relativeTo` anchor (automatically inherited when the duration came from `t1.until(t2)`), or throws a `RangeError`:
 
 ```typescript
 const t1 = new Tempo('2026-01-01T00:00:00Z');

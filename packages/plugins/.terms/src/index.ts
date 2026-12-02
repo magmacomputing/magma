@@ -41,4 +41,5 @@ export const CivicTerms = [
 export const StandardTerms = [
 	...CivicTerms,
 	FiscalTerm,
+	DstTerm,
 ];

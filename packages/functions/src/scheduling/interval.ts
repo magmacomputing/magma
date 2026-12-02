@@ -100,10 +100,30 @@ function resolveArgs<T>(
 	if (isNullish(start))
 		throw new RangeError('Cannot iterate an interval with an unbounded start.');
 
+	if ((start as any)[Symbol.toStringTag] === 'Temporal.PlainTime')
+		throw new TypeError('Cannot iterate cyclic Temporal.PlainTime endpoints without a date component.');
+
 	if (!isFunction((start as any).add))
 		throw new TypeError('Interval start endpoint must support .add(duration) (e.g. Temporal.ZonedDateTime, Temporal.PlainDate, or Tempo).');
 
 	return { start, end: isNullish(end) ? null : end, step };
+}
+
+function advanceNext<T>(start: T, prev: T, step: IntervalStep, index: number): { next: T; index: number } | null {
+	let nextIndex = index + 1;
+	let candidate: T = (start as any).add(scaleStep(step, nextIndex));
+	let cmp = compareEndpoints(candidate, prev);
+
+	// Skip duplicate points caused by skipped calendar dates (e.g. Pacific/Apia 2011-12-30)
+	let guard = 0;
+	while (cmp === 0 && guard < 16) {
+		nextIndex += 1;
+		candidate = (start as any).add(scaleStep(step, nextIndex));
+		cmp = compareEndpoints(candidate, prev);
+		guard += 1;
+	}
+
+	return cmp > 0 ? { next: candidate, index: nextIndex } : null;
 }
 
 /**
@@ -136,8 +156,11 @@ export function* eachInterval<T>(
 
 	while (isNullish(end) || compareEndpoints(current, end) < 0) {
 		yield current;
-		index += 1;
-		current = (start as any).add(scaleStep(step, index));
+		const advanced = advanceNext(start, current, step, index);
+		if (!advanced)
+			return;
+		current = advanced.next;
+		index = advanced.index;
 	}
 }
 
@@ -171,8 +194,11 @@ export function* splitInterval<T>(
 		yield { start: chunkStart, end: chunkEnd };
 		if (isNotNullish(end) && compareEndpoints(chunkEnd, end) >= 0)
 			return;
+		const advanced = advanceNext(start, next, step, index);
+		if (!advanced)
+			return;
 		chunkStart = next;
-		index += 1;
-		next = (start as any).add(scaleStep(step, index));
+		next = advanced.next;
+		index = advanced.index;
 	}
 }

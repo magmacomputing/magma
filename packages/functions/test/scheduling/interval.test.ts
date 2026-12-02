@@ -59,7 +59,15 @@ describe('tempo-fns: scheduling/interval (eachInterval & splitInterval)', () => 
 			expect(() => [...eachInterval(d1, d2, -1000)]).toThrow(RangeError);
 			expect(() => [...eachInterval(d1, d2, { days: 0 })]).toThrow(RangeError);
 			expect(() => [...eachInterval(d1, d2, { days: -1 })]).toThrow(RangeError);
+			expect(() => [...eachInterval({ start: Temporal.PlainTime.from('00:00'), end: Temporal.PlainTime.from('23:00') }, { hours: 2 })]).toThrow(TypeError);
 			expect(() => [...eachInterval('2026-06-01' as any, d2 as any, { days: 1 })]).toThrow(TypeError);
+		});
+
+		it('deduplicates repeated boundaries across skipped calendar dates (Pacific/Apia 2011-12-30)', () => {
+			const start = Temporal.ZonedDateTime.from('2011-12-29T12:00:00-10:00[Pacific/Apia]');
+			const end = Temporal.ZonedDateTime.from('2012-01-02T12:00:00+14:00[Pacific/Apia]');
+			const dates = [...eachInterval(start, end, { days: 1 })].map((z) => z.toPlainDate().toString());
+			expect(dates).toEqual(['2011-12-29', '2011-12-31', '2012-01-01']);
 		});
 	});
 

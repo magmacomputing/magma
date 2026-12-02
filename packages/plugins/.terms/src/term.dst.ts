@@ -9,6 +9,14 @@ export const DST_KEYS = Object.freeze(['DST', 'Standard'] as const);
 export type DstKey = (typeof DST_KEYS)[number];
 
 /**
+ * Open-ended span returned for non-DST / fixed-offset zones where one or both transitions are unbounded.
+ */
+export interface OpenDstSpan {
+	start: Tempo | null;
+	end: Tempo | null;
+}
+
+/**
  * Resolved Daylight Saving Time regime scope exposed via `t.term.daylight`.
  */
 export interface DstScope {
@@ -26,8 +34,8 @@ export interface DstScope {
 	timeZone: string;
 	/** Standard immutable range-key discovery array */
 	keys: readonly DstKey[];
-	/** Bounded `TermSpan` for DST-observing zones or open-ended span (`null` endpoints) when unbounded */
-	span: TermSpan;
+	/** Bounded `TermSpan` for DST-observing zones or `OpenDstSpan` (`null` endpoints) when unbounded */
+	span: TermSpan | OpenDstSpan;
 }
 
 function getZoneAbbreviation(zdt: Temporal.ZonedDateTime, locale?: string): string {
@@ -45,6 +53,29 @@ function getZoneAbbreviation(zdt: Temporal.ZonedDateTime, locale?: string): stri
 	return zdt.offset;
 }
 
+function isSeasonalDst(
+	sampleZdt: Temporal.ZonedDateTime,
+	start: Temporal.ZonedDateTime | null,
+	end: Temporal.ZonedDateTime | null,
+): boolean {
+	// Permanent offset regimes with no upcoming transition are Standard time (e.g. Europe/Moscow post-Oct 2014)
+	if (!end)
+		return false;
+
+	// If bounded on both sides, DST has a strictly larger UTC offset than the adjacent regime(s)
+	const cur = sampleZdt.offsetNanoseconds;
+	const nextOff = end.offsetNanoseconds;
+	if (start) {
+		const prevOff = start.subtract({ nanoseconds: 1 }).offsetNanoseconds;
+		if (cur > prevOff && cur > nextOff)
+			return true;
+		if (cur <= prevOff && cur <= nextOff)
+			return false;
+	}
+
+	return isDST(sampleZdt) && cur > nextOff;
+}
+
 function buildRegime(
 	Host: any,
 	sampleZdt: Temporal.ZonedDateTime,
@@ -52,7 +83,7 @@ function buildRegime(
 	end: Temporal.ZonedDateTime | null,
 	locale?: string,
 ) {
-	const activeDst = isDST(sampleZdt);
+	const activeDst = isSeasonalDst(sampleZdt, start, end);
 	const key: DstKey = activeDst ? 'DST' : 'Standard';
 	const offsetSeconds = Math.trunc(sampleZdt.offsetNanoseconds / 1_000_000_000);
 	const hostOpts = locale ? { locale } : undefined;

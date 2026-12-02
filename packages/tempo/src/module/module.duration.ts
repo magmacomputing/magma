@@ -88,12 +88,12 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 			}
 
 			// Strict Temporal balancing
-			const anchor = customAnchor || ctx.relativeTo;
-			if (!anchor)
+			const rawAnchor = customAnchor || ctx.relativeTo;
+			if (!rawAnchor)
 				throw new TempoError("A relativeTo anchor is required for strict balancing. Pass an anchor or use { nominal: true } for mathematical balancing.");
 
+			const anchor = isTempo(rawAnchor) ? rawAnchor.toDateTime() : rawAnchor;
 			const temporalUnit = resolveElementUnit(largestUnit as string) ?? largestUnit;
-
 			const balanced = dur.round({ largestUnit: temporalUnit, relativeTo: anchor });
 
 			return toDuration(balanced, { ...ctx, relativeTo: anchor });
@@ -135,7 +135,8 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 		}, 'sealed');
 
 	defineProp(edo, 'scale', function (factor: number, opts: { relativeTo?: any } = {}) {
-		const anchor = opts.relativeTo ?? ctx.relativeTo;
+		const rawAnchor = opts.relativeTo ?? ctx.relativeTo;
+		const anchor = isTempo(rawAnchor) ? rawAnchor.toDateTime() : rawAnchor;
 		const scaled = scaleDuration(dur as any, factor, isDefined(anchor) ? { relativeTo: anchor } : undefined);
 		return toDuration(scaled as unknown as Temporal.Duration, { ...ctx, relativeTo: anchor });
 	}, 'sealed');
@@ -145,7 +146,8 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 	}, 'sealed');
 
 	defineProp(edo, 'divide', function (divisor: number, opts: { relativeTo?: any } = {}) {
-		const anchor = opts.relativeTo ?? ctx.relativeTo;
+		const rawAnchor = opts.relativeTo ?? ctx.relativeTo;
+		const anchor = isTempo(rawAnchor) ? rawAnchor.toDateTime() : rawAnchor;
 		const divided = divideDuration(dur as any, divisor, isDefined(anchor) ? { relativeTo: anchor } : undefined);
 		return toDuration(divided as unknown as Temporal.Duration, { ...ctx, relativeTo: anchor });
 	}, 'sealed');

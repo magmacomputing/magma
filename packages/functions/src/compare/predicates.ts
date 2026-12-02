@@ -108,10 +108,10 @@ function compareZdtByUnit(
 		return TemporalAPI.PlainTime.compare(z1.toPlainTime(), aligned2.toPlainTime()) as -1 | 0 | 1;
 
 	if (unit === 'week') {
-		const y1 = z1.yearOfWeek ?? z1.year;
-		const y2 = aligned2.yearOfWeek ?? aligned2.year;
-		const wy = cmpNum(y1, y2);
-		return wy !== 0 ? wy : cmpNum(z1.weekOfYear ?? 0, aligned2.weekOfYear ?? 0);
+		const w1 = isUndefined(z1.weekOfYear) ? z1.withCalendar('iso8601') : z1;
+		const w2 = isUndefined(aligned2.weekOfYear) ? aligned2.withCalendar('iso8601') : aligned2;
+		const wy = cmpNum(w1.yearOfWeek ?? w1.year, w2.yearOfWeek ?? w2.year);
+		return wy !== 0 ? wy : cmpNum(w1.weekOfYear!, w2.weekOfYear!);
 	}
 
 	const fields: Array<[number, number]> = [
@@ -202,7 +202,11 @@ export function isBetween(
 ): boolean {
 	const isSecondArgOpts = isUndefined(endOrOpts)
 		|| (isString(endOrOpts) && endOrOpts.toLowerCase() in UNIT_MAP)
-		|| (isObject(endOrOpts) && ('bounds' in endOrOpts || 'unit' in endOrOpts || 'timeZone' in endOrOpts || 'calendar' in endOrOpts));
+		|| (isObject(endOrOpts)
+			&& !('epochNanoseconds' in endOrOpts)
+			&& !('zdt' in endOrOpts)
+			&& !(endOrOpts instanceof Date)
+			&& (Object.keys(endOrOpts).length === 0 || 'bounds' in endOrOpts || 'unit' in endOrOpts || 'timeZone' in endOrOpts || 'calendar' in endOrOpts));
 
 	const isRange = isObject(startOrRange)
 		&& !('epochNanoseconds' in startOrRange)

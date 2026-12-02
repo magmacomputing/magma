@@ -9,7 +9,7 @@ describe('tempo-fns: timezone/inspectWallTime', () => {
 			expect(res.zdt.timeZoneId).toBe('Australia/Sydney');
 		}
 
-		const utc = inspectWallTime(Temporal.PlainDateTime.from('2026-10-04T02:30:00'), 'UTC');
+		const utc = inspectWallTime('2026-10-04T02:30:00', 'UTC');
 		expect(utc.state).toBe('unique');
 	});
 
@@ -25,7 +25,7 @@ describe('tempo-fns: timezone/inspectWallTime', () => {
 		}
 	});
 
-	it('diagnoses nonexistent spring-forward gap with shifted instants and gapMinutes', () => {
+	it('diagnoses nonexistent spring-forward gap with shifted instants and exact gapMinutes', () => {
 		// Australia/Sydney springs forward on 2026-10-04 (02:00 AEST +10:00 -> 03:00 AEDT +11:00)
 		const sydney = inspectWallTime('2026-10-04T02:30:00', 'Australia/Sydney');
 		expect(sydney.state).toBe('nonexistent');
@@ -40,6 +40,13 @@ describe('tempo-fns: timezone/inspectWallTime', () => {
 		expect(lordHowe.state).toBe('nonexistent');
 		if (lordHowe.state === 'nonexistent') {
 			expect(lordHowe.gapMinutes).toBe(30);
+		}
+
+		// Africa/Monrovia shifted +44m30s on 1972-01-07
+		const monrovia = inspectWallTime('1972-01-07T00:15:00', 'Africa/Monrovia');
+		expect(monrovia.state).toBe('nonexistent');
+		if (monrovia.state === 'nonexistent') {
+			expect(monrovia.gapMinutes).toBe(44.5);
 		}
 	});
 

@@ -83,7 +83,7 @@ export function inspectWallTime(
 		});
 	}
 
-	const gapMinutes = Math.round(Math.abs(later.offsetNanoseconds - earlier.offsetNanoseconds) / 60_000_000_000);
+	const gapMinutes = Math.abs(later.offsetNanoseconds - earlier.offsetNanoseconds) / 60_000_000_000;
 	return Object.freeze({
 		state: 'nonexistent',
 		before: earlier,

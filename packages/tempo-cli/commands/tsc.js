@@ -27,5 +27,5 @@ export async function tsc(args = []) {
 		process.exit(1);
 	}
 
-	process.exit(result.status ?? 0);
+	process.exit(result.status ?? 1);
 }
