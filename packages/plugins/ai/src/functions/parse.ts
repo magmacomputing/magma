@@ -17,6 +17,7 @@ import {
 } from '../core/support.js';
 import { logDebug } from '../core/logger.js';
 import { RE_ISO_DATE_PREFIX, RE_ISO_Z_SUFFIX } from '../core/patterns.js';
+import { evaluateDatePlan } from '../core/plan.js';
 import type { AiParseOptions } from '../types/index.js';
 
 /**
@@ -122,22 +123,27 @@ async function parseSingleInput(str: string, options?: AiParseOptions): Promise<
 		async (provider, signal) => {
 			const { rawContent, providerId, rateLimits } = await fetchFromProvider(provider, str, contextString, { ...options, signal });
 			const parsedData = parseJsonPayload(rawContent, providerId);
-			const confidence = asNumber(parsedData?.confidence, parsedData?.iso === 'INVALID' ? 0.0 : 1.0);
+			const granularityHint = asText(parsedData?.granularity, 'unknown');
+			const plannedIso = parsedData?.iso === 'INVALID'
+				? null
+				: evaluateDatePlan(parsedData?.plan, anchorTempo, granularityHint);
+			const effectiveIso = plannedIso ?? asText(parsedData?.iso, 'INVALID');
+			const confidence = asNumber(parsedData?.confidence, effectiveIso === 'INVALID' ? 0.0 : 1.0);
 
 			return {
-				data: parsedData,
+				data: { ...parsedData, _resolvedIso: effectiveIso },
 				providerId,
 				rateLimits,
 				confidence,
-				consensusKey: parsedData?.iso,
-				ambiguous: Boolean(parsedData?.ambiguous || parsedData?.iso === 'INVALID'),
+				consensusKey: effectiveIso,
+				ambiguous: Boolean(parsedData?.ambiguous || effectiveIso === 'INVALID'),
 			};
 		},
 		executeOptions,
 	);
 
 	const { data: parsedData, providerId, rateLimits, ambiguous: modeAmbiguous } = winningCandidate;
-	const rawIso = asText(parsedData?.iso, 'INVALID');
+	const rawIso = asText(parsedData?._resolvedIso ?? parsedData?.iso, 'INVALID');
 	const confidence = asNumber(winningCandidate.confidence, rawIso === 'INVALID' ? 0.0 : 1.0);
 	const ambiguous = Boolean(modeAmbiguous || parsedData?.ambiguous || rawIso === 'INVALID');
 	const granularity = asText(parsedData?.granularity, 'unknown');

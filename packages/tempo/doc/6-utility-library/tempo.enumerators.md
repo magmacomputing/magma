@@ -195,7 +195,7 @@ console.log(Enum.isEnum(ALL_TAGS));  // true (frozen Proxy-wrapped Enum)
 | Feature | `Enum.merge(...sources)` | `Enum.extend(base, entries, frozen?)` |
 | --- | --- | --- |
 | **Structure** | Single flat `Enum` (all own properties) | Prototype-chained `Enum` (`child → parent`) |
-| **Lookup Speed** | Direct `O(1)` own-property lookup | Walks prototype chain for inherited keys |
+| **Lookup Speed** | Direct $O(1)$ own-property lookup | Walks prototype chain for inherited keys |
 | **`Enum.hasOwn()`** | `true` for all merged keys | `true` only for keys added in that layer |
 | **Precedence** | Last-source-wins by exact key; string keys preserve insertion order, while integer-like keys enumerate in ascending numeric order | Exact-key shadows resolve child → parent; `Enum.entries()` enumerates ancestor keys first (prototype-walking lookups such as `registry.numbers` inspect child → parent directly) |
 | **Memory on Chain** | Copies entries into a new flat object | Allocates only the delta properties |

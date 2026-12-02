@@ -20,6 +20,7 @@ import {
 	assertMinConfidenceThreshold,
 } from '../core/support.js';
 import { logDebug, warnDebug, attachCustomInspect, maskPii, sanitizeInspectAiMeta } from '../core/logger.js';
+import { evaluateDatePlan } from '../core/plan.js';
 import type {
 	AiExtractOptions,
 	TempoAiExtractResult,
@@ -166,6 +167,12 @@ Return ONLY a valid JSON object matching this exact schema:
   "events": [
     {
       "label": "Brief descriptive title of the event or task",
+      "startPlan": {
+        "base": { "anchor": "now" } | { "year": 2027, "month": 11, "day": 1 } | { "year": 2027, "month": 11, "weekday": 2, "nth": 1 } | { "year": 2027, "holiday": "easter" },
+        "steps": [{ "op": "weekday", "weekday": 5, "direction": "<" }],
+        "time": { "hour": 10, "minute": 0, "second": 0 }
+      },
+      "endPlan": null,
       "start": "ISO 8601 string without offset or Z (e.g. 2026-08-14T10:00:00)",
       "end": "ISO 8601 string without offset or Z or null if point in time",
       "type": "point | interval | deadline | recurrence | tentative",
@@ -179,11 +186,12 @@ Return ONLY a valid JSON object matching this exact schema:
 
 Rules:
 1. "events": Array of extracted event objects. If no temporal entities are mentioned, return an empty array [].
-2. "start": Local ISO 8601 representation (YYYY-MM-DDThh:mm:ss) anchored to the reference date and timezone.
-3. "end": Local ISO 8601 string for interval end / duration, or null.
-4. "type": Must be one of 'point', 'interval', 'deadline', 'recurrence', 'tentative'.
-5. "confidence": Float score between 0.0 and 1.0 representing extraction certainty.
-${categories.length > 0 ? `6. Only extract events matching one of these categories: ${categories.join(', ')}.` : ''}`;
+2. "startPlan" / "endPlan" (strongly preferred for relative dates, nth weekdays, holidays, or weekday shifts): Structured plan executed deterministically by Tempo (ISO weekdays 1=Mon..7=Sun, nth 1..5 or -1..-5, steps: weekday '<'|'<='|'>'|'>='|'this', add years..seconds, monthBoundary/yearBoundary 'start'|'end', optional time { hour, minute, second }). Never rely on mental weekday subtraction when a plan applies.
+3. "start": Local ISO 8601 representation (YYYY-MM-DDThh:mm:ss) anchored to the reference date and timezone.
+4. "end": Local ISO 8601 string for interval end / duration, or null.
+5. "type": Must be one of 'point', 'interval', 'deadline', 'recurrence', 'tentative'.
+6. "confidence": Float score between 0.0 and 1.0 representing extraction certainty.
+${categories.length > 0 ? `7. Only extract events matching one of these categories: ${categories.join(', ')}.` : ''}`;
 
 	const contextString = `Grounding Context:
 - Reference Anchor Date-Time: ${anchorIso} (${tz})
@@ -222,12 +230,16 @@ ${region ? `- Region Context: ${region}\n` : ''}${categories.length > 0 ? `- Fil
 			for (const item of parsedData.events) {
 				if (!isObject(item)) continue;
 				try {
-					const start = new Tempo(item.start, { timeZone: tz, locale: loc, calendar: cal });
+					const plannedStart = evaluateDatePlan(item.startPlan, anchorTempo);
+					const startInput = plannedStart ?? item.start;
+					const start = new Tempo(startInput, { timeZone: tz, locale: loc, calendar: cal });
 					if (!start.isValid) continue;
 
 					let end: Tempo | undefined;
-					if (isString(item.end)) {
-						const parsedEnd = new Tempo(item.end, { timeZone: tz, locale: loc, calendar: cal });
+					const plannedEnd = evaluateDatePlan(item.endPlan, anchorTempo);
+					const endInput = plannedEnd ?? (isString(item.end) ? item.end : undefined);
+					if (isString(endInput)) {
+						const parsedEnd = new Tempo(endInput, { timeZone: tz, locale: loc, calendar: cal });
 						if (parsedEnd.isValid) end = parsedEnd;
 					}
 

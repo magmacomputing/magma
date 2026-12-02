@@ -1,0 +1,44 @@
+# Test Script Rules (`*.test.ts`)
+
+When creating, updating, or reviewing Vitest test files (`*.test.ts`, `*.spec.ts`) anywhere in the monorepo, follow these conventions:
+
+---
+
+## 1. Do NOT Import Vitest Globals
+- **Omit `import { describe, it, test, expect, vi, ... } from 'vitest'`**: Vitest is configured with `globals: true` in `vitest.config.mts` and `"vitest/globals"` in TypeScript configuration.
+- Use `describe`, `it`, `test`, `expect`, `beforeEach`, `afterEach`, `beforeAll`, `afterAll`, and `vi` directly as globals without importing them from `'vitest'`.
+
+```ts
+// Preferred
+describe('Interval', () => {
+	it('iterates lazily', () => {
+		expect(true).toBe(true);
+	});
+});
+
+// Avoid redundant vitest imports
+import { describe, it, expect } from 'vitest';
+```
+
+---
+
+## 2. Prefer `#`-Prefixed Subpath Imports (`src/` & `dist/` Parity)
+- **Use `#`-prefixed aliases** (such as `#tempo`, `#tempo/core`, `#tempo/terms`, `#library`, `#functions`, `#library/assertion.library.js`, etc.) rather than relative `../src/...` paths whenever an alias exists in `vitest.config.mts`.
+- **Rationale**: `vitest.config.mts` dynamically resolves `#`-prefixed imports to `src/` during standard runs and to `dist/` when `TEST_DIST=true`, allowing the exact same test suite to validate both source TypeScript and compiled distribution artifacts without modification.
+
+```ts
+// Preferred (works seamlessly against both src/ and TEST_DIST=true dist/)
+import { Tempo } from '#tempo';
+import { Tempo as CoreTempo } from '#tempo/core';
+import { DstTerm } from '#tempo/terms/dst';
+import { Interval } from '#library/scheduling/interval.class.js';
+
+// Avoid hardcoded relative paths to src/ when a # alias exists
+import { Tempo } from '../../src/tempo.index.js';
+```
+
+---
+
+## 3. Use `*.core.test.ts` for Lightweight Core (`tempo-kit/core`) Tests
+- **Suffix tests targeting the minimal/lite core with `.core.test.ts`** (e.g. `constructor.core.test.ts`, `duration.core.test.ts`, `term-dispatch.core.test.ts`), and import from `#tempo/core`.
+- **Rationale**: `vitest.config.mts` explicitly excludes `**/*.core.test.ts` (and `**/*.lazy.test.ts`) from the standard **`Tempo`** project and runs them in a separate, isolated **`Tempo: Core`** project so core-only tests never leak or inherit pre-loaded standard modules or built-in terms.
