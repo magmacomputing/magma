@@ -95,7 +95,7 @@ tUK.term.fiscal.key      // → 'FQ4' (April 1 start)
 Models contiguous seasonal Daylight Saving Time (`DST`) and `Standard` offset regimes using native `Temporal.ZonedDateTime.prototype.getTimeZoneTransition()`.
 
 - **Bounded spans** for DST-observing zones (`Australia/Sydney`, `America/New_York`, `Europe/London`) expose lazy `.span.remaining`, `.span.elapsed`, and `.span.progress` metrics (*"days until the clocks change"*).
-- **Open-ended spans** (`start: null, end: null`) are returned cleanly for fixed-offset or non-DST zones (`UTC`, `Asia/Tokyo`), and permanent offset shifts (such as `Europe/Moscow` post-October 2014) classify accurately as `Standard`.
+- **Open-ended spans** (`start: null` and/or `end: null`) are returned cleanly for fixed-offset or non-DST zones (e.g. `UTC` has both `start: null` and `end: null`, while `Asia/Tokyo` has a finite historical `start` and `end: null`), and permanent offset shifts (such as `Europe/Moscow` post-October 2014) classify accurately as `Standard`.
 
 ```ts
 import { Tempo } from 'tempo-kit';
@@ -115,7 +115,7 @@ if ('remaining' in span)
 	span.remaining.days; // → days remaining until clocks fall back
 
 // Formatting & transition navigation
-summer.format('{dd} {mon} {#daylight.offset} ({#dst})'); // → '15 Jan +11:00 (DST)'
+summer.format('{dd} {mmm} {#daylight.offset} ({#dst})'); // → '15 Jan +11:00 (DST)'
 summer.set('#dst.>');                                    // → jumps to next transition (2026-04-05 Standard Time)
 
 // Non-DST zones return an open-ended span with null endpoints

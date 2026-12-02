@@ -55,6 +55,14 @@ describe('epoch seconds & microseconds helpers', () => {
 		expect(fromEpochMicroseconds(-1_000_000n).toString()).toBe('1969-12-31T23:59:59Z');
 	});
 
+	it('preserves exact fractional millisecond precision and negative values close to zero', () => {
+		expect(toEpochMicroseconds(2.3)).toBe(2300n);
+		expect(toEpochSeconds(999.9999999)).toBe(0);
+		expect(toEpochMicroseconds(0.0009999)).toBe(0n);
+		expect(toEpochSeconds(-1e-17)).toBe(-1);
+		expect(toEpochMicroseconds(-1e-17)).toBe(-1n);
+	});
+
 	it('rejects non-finite numbers and invalid Dates with RangeError', () => {
 		expect(() => fromEpochSeconds(Number.NaN)).toThrow(RangeError);
 		expect(() => fromEpochSeconds(Number.POSITIVE_INFINITY)).toThrow(RangeError);

@@ -198,7 +198,7 @@ const t = new Tempo('now', {
 ## Business Logic and Terms
 
 ### Is it the weekend?
-Use the built-in `t.is.weekend()` and `t.is.weekday()` predicates — they are automatically locale-aware via `t.intl.info.weekend` (backed by `Intl.Locale.prototype.getWeekInfo()` and its fallback resolver), so they adapt to regional weekend days such as Friday & Saturday (`[5, 6]`) in `ar-SA`:
+Use the built-in `t.is.weekend()` and `t.is.weekday()` predicates — they are automatically locale-aware (backed by `Intl.Locale.prototype.getWeekInfo()` and Tempo's regional fallback resolver, the same data exposed by `t.intl.info.weekend`), so they adapt to regional weekend days such as Friday & Saturday (`[5, 6]`) in `ar-SA`:
 ```typescript
 // Standard weekend ([6, 7] for Saturday & Sunday in en-US)
 const us = new Tempo('2026-12-04', { locale: 'en-US' }); // Friday

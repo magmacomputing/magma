@@ -15,7 +15,9 @@ export interface TempoLike {
 	readonly [Symbol.toStringTag]?: 'Tempo' | 'TempoSandbox' | string;
 	toDateTime(): Temporal.ZonedDateTime;
 	toPlainDate(): Temporal.PlainDate;
-	set(value: any, options?: any): this;
+	set(value: any, options?: any): TempoLike;
+	add(value: any, options?: any): TempoLike;
+	subtract(value: any, options?: any): TempoLike;
 	readonly term?: any;
 	readonly config?: any;
 	readonly zdt?: Temporal.ZonedDateTime;

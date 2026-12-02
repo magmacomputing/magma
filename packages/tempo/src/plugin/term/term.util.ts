@@ -699,7 +699,7 @@ export function resolveTermShift(tempo: Tempo, source: readonly any[], offset: s
 	if (!target) return undefined;
 
 	// resolve target range
-	const res = (getTermRange(tempo, [target], false) as any);
+	const res = (getTermRange(tempo, [target], false, target.span?.start) as any);
 	if (!res) return undefined;
 	return res.span.start;
 }

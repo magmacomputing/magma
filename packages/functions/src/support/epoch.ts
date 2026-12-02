@@ -4,6 +4,46 @@ import { coerceZonedDateTime, getTemporal, unwrapTemporal, type DateInput, type 
 const NS_PER_MICROSECOND = 1_000n;
 const NS_PER_MILLISECOND = 1_000_000n;
 const NS_PER_SECOND = 1_000_000_000n;
+const RE_DECIMAL_EXP = /^([+-]?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/;
+const RE_NON_ZERO_DIGIT = /[1-9]/;
+
+function msNumberToFloorNs(input: number): bigint {
+	if (input === 0)
+		return 0n;
+	if (Number.isInteger(input) && Number.isSafeInteger(input))
+		return BigInt(input) * NS_PER_MILLISECOND;
+
+	const match = RE_DECIMAL_EXP.exec(input.toString());
+	if (!match)
+		throw new RangeError(`[functions] Epoch milliseconds must be a finite number, received ${input}.`);
+
+	const neg = match[1] === '-';
+	const digits = match[2] + (match[3] ?? '');
+	const fracLen = match[3]?.length ?? 0;
+	const exp = match[4] ? Number.parseInt(match[4], 10) : 0;
+	const shift = exp - fracLen + 6; // 1 ms = 10^6 ns
+
+	let intPart: bigint;
+	let hasRemainder = false;
+
+	if (shift >= 0) {
+		intPart = BigInt(digits + '0'.repeat(shift));
+	} else {
+		const split = digits.length + shift;
+		if (split <= 0) {
+			intPart = 0n;
+			hasRemainder = RE_NON_ZERO_DIGIT.test(digits);
+		} else {
+			intPart = BigInt(digits.slice(0, split));
+			hasRemainder = RE_NON_ZERO_DIGIT.test(digits.slice(split));
+		}
+	}
+
+	if (!neg)
+		return intPart;
+
+	return hasRemainder ? -(intPart + 1n) : -intPart;
+}
 
 function floorDivBigInt(a: bigint, b: bigint): bigint {
 	const q = a / b;
@@ -27,9 +67,7 @@ function extractEpochNanoseconds(input: DateInput): bigint {
 	if (typeof input === 'number') {
 		if (!Number.isFinite(input))
 			throw new RangeError(`[functions] Epoch milliseconds must be a finite number, received ${input}.`);
-		const whole = Math.floor(input);
-		const fracNs = Math.floor((input - whole) * 1_000_000);
-		return BigInt(whole) * NS_PER_MILLISECOND + BigInt(fracNs);
+		return msNumberToFloorNs(input);
 	}
 
 	if (isString(input)) {

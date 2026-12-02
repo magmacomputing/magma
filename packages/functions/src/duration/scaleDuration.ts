@@ -1,6 +1,13 @@
 import { isNotNullish, isNumber, isObject, isString, isTempo } from '../support/assert.js';
 import { getTemporal, type Temporal } from '../support/temporal.js';
-import { normaliseFractionalDurations } from './normaliseFractionalDurations.js';
+
+const CLOCK_CASCADE: ReadonlyArray<readonly [string, string, number]> = [
+	['hours', 'minutes', 60],
+	['minutes', 'seconds', 60],
+	['seconds', 'milliseconds', 1000],
+	['milliseconds', 'microseconds', 1000],
+	['microseconds', 'nanoseconds', 1000],
+];
 
 /** Accepted duration input for `scaleDuration()`, `multiplyDuration()`, and `divideDuration()`. */
 export type DurationInput = Temporal.Duration | Temporal.DurationLike | string;
@@ -135,8 +142,16 @@ export function scaleDuration(
 		raw.hours = snapInt((raw.hours ?? 0) + frac * 24);
 	}
 
-	// Normalize fractional clock units (hours -> minutes -> seconds -> ms -> us -> ns)
-	normaliseFractionalDurations(raw);
+	// Cascade fractional clock units (hours -> minutes -> seconds -> ms -> us -> ns) without premature rounding
+	for (const [field, nextField, mult] of CLOCK_CASCADE) {
+		const val = raw[field];
+		if (isNumber(val) && val !== Math.trunc(val)) {
+			const whole = Math.trunc(val);
+			const frac = val - whole;
+			if (whole !== 0) raw[field] = whole; else delete raw[field];
+			raw[nextField] = (raw[nextField] ?? 0) + frac * mult;
+		}
+	}
 	if (isNumber(raw.nanoseconds)) {
 		const ns = raw.nanoseconds;
 		raw.nanoseconds = ns < 0 ? -Math.round(-ns) : Math.round(ns);

@@ -85,11 +85,11 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 	});
 
 	describe('between()', () => {
-		const start = new Tempo('2026-06-01T00:00:00Z');
-		const mid = new Tempo('2026-06-15T12:00:00Z');
-		const end = new Tempo('2026-07-01T00:00:00Z');
-		const beforeStart = new Tempo('2026-05-31T23:59:59Z');
-		const afterEnd = new Tempo('2026-07-01T00:00:01Z');
+		const start = new Tempo('2026-06-01T00:00:00Z', { timeZone: 'UTC' });
+		const mid = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC' });
+		const end = new Tempo('2026-07-01T00:00:00Z', { timeZone: 'UTC' });
+		const beforeStart = new Tempo('2026-05-31T23:59:59Z', { timeZone: 'UTC' });
+		const afterEnd = new Tempo('2026-07-01T00:00:01Z', { timeZone: 'UTC' });
 
 		it('defaults to half-open [) bounds', () => {
 			expect(mid.is.between(start, end)).toBe(true);
@@ -117,7 +117,7 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 		});
 
 		it('supports unit granularity combined with bounds', () => {
-			const endEvening = new Tempo('2026-07-01T20:00:00Z');
+			const endEvening = new Tempo('2026-07-01T20:00:00Z', { timeZone: 'UTC' });
 			expect(endEvening.is.between(start, end, 'day')).toBe(false);
 			expect(endEvening.is.between(start, end, { unit: 'day', bounds: Tempo.enums.BOUNDS.inclusive })).toBe(true);
 		});

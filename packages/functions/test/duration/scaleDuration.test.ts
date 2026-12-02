@@ -36,12 +36,20 @@ describe('tempo-fns: duration/scaleDuration', () => {
 		expect(scaled.hours).toBe(12);
 	});
 
-	it('guards NaN, Infinity, and division by zero', () => {
+	it('guards NaN, Infinity, overflow, and division by zero', () => {
 		expect(() => scaleDuration({ hours: 1 }, NaN)).toThrow(RangeError);
 		expect(() => scaleDuration({ hours: 1 }, Infinity)).toThrow(RangeError);
 		expect(() => scaleDuration({ hours: 1 }, -Infinity)).toThrow(RangeError);
+		expect(() => scaleDuration({ hours: 2 }, Number.MAX_VALUE)).toThrow(RangeError);
+		expect(() => scaleDuration({ hours: 1, minutes: NaN }, 1)).toThrow(RangeError);
 		expect(() => divideDuration({ hours: 1 }, 0)).toThrow(RangeError);
 		expect(() => divideDuration({ hours: 1 }, NaN)).toThrow(RangeError);
 		expect(() => divideDuration({ hours: 1 }, Infinity)).toThrow(RangeError);
+	});
+
+	it('scales equivalent sub-second durations symmetrically across positive and negative factors', () => {
+		expect(scaleDuration({ microseconds: 1 }, 0.0005).nanoseconds).toBe(1);
+		expect(scaleDuration({ microseconds: 1 }, -0.0005).nanoseconds).toBe(-1);
+		expect(scaleDuration({ nanoseconds: 1000 }, -0.0005).nanoseconds).toBe(-1);
 	});
 });

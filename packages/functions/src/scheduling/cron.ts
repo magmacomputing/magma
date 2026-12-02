@@ -153,7 +153,7 @@ export function nextCron<T extends TempoLike>(tempo: T, pattern: string): T {
 			continue;
 		}
 
-		return tempo.set(current);
+		return tempo.set(current) as T;
 	}
 }
 
@@ -199,6 +199,6 @@ export function prevCron<T extends TempoLike>(tempo: T, pattern: string): T {
 			continue;
 		}
 
-		return tempo.set(current);
+		return tempo.set(current) as T;
 	}
 }
