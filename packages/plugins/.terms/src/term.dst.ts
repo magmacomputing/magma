@@ -156,7 +156,7 @@ function resolve(t: Tempo, anchor?: any): any[] {
 
 /**
  * ## DstTerm
- * Opt-in Daylight Saving Time & UTC offset regime term (`tempo-kit/terms` / `tempo-kit/terms/dst`).
+ * Opt-in Daylight Saving Time & UTC offset regime term (`tempo-kit/terms` / `tempo-kit/terms/daylight`).
  *
  * Models contiguous DST / Standard Time windows via native `zdt.getTimeZoneTransition()`,
  * exposing `key` (`'DST'` | `'Standard'`), `isDst`, `offset`, `offsetSeconds`, `abbreviation`,

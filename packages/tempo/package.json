@@ -178,7 +178,7 @@
       "import": "./dist/term/term.fiscal.js",
       "default": "./dist/term/term.fiscal.js"
     },
-    "./terms/dst": {
+    "./terms/daylight": {
       "types": "./dist/term/term.dst.d.ts",
       "import": "./dist/term/term.dst.js",
       "default": "./dist/term/term.dst.js"
@@ -213,7 +213,7 @@
       "import": "./dist/term/term.fiscal.js",
       "default": "./dist/term/term.fiscal.js"
     },
-    "./term/dst": {
+    "./term/daylight": {
       "types": "./dist/term/term.dst.d.ts",
       "import": "./dist/term/term.dst.js",
       "default": "./dist/term/term.dst.js"

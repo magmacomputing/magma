@@ -5,7 +5,7 @@ All notable changes to the `@tempo-kit/plugin-cultural` project will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - Unreleased
+## [1.1.0] - 2026-12-02
 
 ### Added
 - **`NengoTerm` (`@tempo-kit/plugin-cultural/nengo`)**: Japanese Imperial Era (Nengō / Wareki) term (`#nengo`, `#era`, `#wareki`) powered by `Temporal`'s `'japanese'` calendar with kanji, ASCII codes (`M`/`T`/`S`/`H`/`R`), `元年` year-1 formatting, engine-aligned Meiji start boundaries, closed historical spans, and open-ended `OpenTermSpan` (`end: null`) for *Reiwa* (and `start: null` for pre-Meiji dates).

@@ -34,11 +34,23 @@ The `<key>` and `<scope>` names are defined by the plugin author, where `<key>` 
 
 ## Provided Plugins
 
+All five built-in Terms ship inside `tempo-kit` with **no separate plugin download required**. In the standard `tempo-kit` entry point, the three universal `CivicTerms` are pre-loaded automatically, while `FiscalTerm` and `DstTerm` are opt-in (in `tempo-kit/core`, all Terms are opt-in). You can also activate all five at once via `Tempo.use(StandardTerms)`.
+
+| Term | Key / Scope | `tempo-kit` | `tempo-kit/core` | Subpath Import |
+| :--- | :--- | :---: | :---: | :--- |
+| `QuarterTerm` | `qtr` / `quarter` | **Pre-loaded** (`CivicTerms`) | Opt-in | `tempo-kit/terms/quarter` |
+| `SeasonTerm` | `szn` / `season` | **Pre-loaded** (`CivicTerms`) | Opt-in | `tempo-kit/terms/season` |
+| `TimelineTerm` | `tod` / `timeOfDay` | **Pre-loaded** (`CivicTerms`) | Opt-in | `tempo-kit/terms/timeline` |
+| `FiscalTerm` | `fqtr` / `fiscal` | **Opt-in** | Opt-in | `tempo-kit/terms/fiscal` |
+| `DstTerm` | `dst` / `daylight` | **Opt-in** | Opt-in | `tempo-kit/terms/daylight` |
+
 ::: info
 Meteorological Seasons require an explicit sphere configuration (`sphere: 'north'`, `'south'`, or `'equator'`). Calendar Quarters are strictly decoupled from hemisphere.
 :::
 
 ### `qtr` / `quarter` — Calendar Quarters (ISO 8601-2)
+
+> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/core` (`tempo-kit/terms/quarter`)
 
 Divides the Gregorian calendar year into four standard quarters aligned with ISO 8601-2 and ISO 17369: `Q1` (Jan 1), `Q2` (Apr 1), `Q3` (Jul 1), and `Q4` (Oct 1). It is strictly calendar-based and completely independent of geographic hemisphere.
 
@@ -54,6 +66,8 @@ t.term.quarter.span.progress // → 0.5055 (normalized 0.0 .. 1.0)
 ```
 
 ### `fqtr` / `fiscal` — Fiscal Quarters
+
+> **Availability:** Opt-in (`import { FiscalTerm } from 'tempo-kit/terms'` or `'tempo-kit/terms/fiscal'`)
 
 Divides corporate or governmental financial cycles into four fiscal quarters (`FQ1`–`FQ4`) with a numeric `year` for direct financial arithmetic. Configure your default jurisdiction or custom cycle once at activation time via `Tempo.use(FiscalTerm({ ... }))` (e.g. `country: 'AU'` for July 1, `'GB'`/`'IN'` for April 1, `'US_FED'` for October 1, or custom `startMonth` / `startDay` such as `{ startMonth: 4, startDay: 6 }` for the UK personal tax year):
 
@@ -74,28 +88,67 @@ const tUK = new Tempo('15-Feb-2026', { pluginOptions: { fiscal: { country: 'GB' 
 tUK.term.fiscal.key      // → 'FQ4' (April 1 start)
 ```
 
+### `dst` / `daylight` — Daylight Saving Time Regimes {#dst-daylight}
+
+> **Availability:** Opt-in (`import { DstTerm } from 'tempo-kit/terms'` or `'tempo-kit/terms/daylight'`)
+
+Models contiguous seasonal Daylight Saving Time (`DST`) and `Standard` offset regimes using native `Temporal.ZonedDateTime.prototype.getTimeZoneTransition()`.
+
+- **Bounded spans** for DST-observing zones (`Australia/Sydney`, `America/New_York`, `Europe/London`) expose lazy `.span.remaining`, `.span.elapsed`, and `.span.progress` metrics (*"days until the clocks change"*).
+- **Open-ended spans** (`start: null, end: null`) are returned cleanly for fixed-offset or non-DST zones (`UTC`, `Asia/Tokyo`), and permanent offset shifts (such as `Europe/Moscow` post-October 2014) classify accurately as `Standard`.
+
+```ts
+import { Tempo } from 'tempo-kit';
+import { DstTerm } from 'tempo-kit/terms'; // or 'tempo-kit/terms/daylight'
+
+Tempo.use(DstTerm);
+
+const summer = new Tempo('2026-01-15T12:00:00', { timeZone: 'Australia/Sydney', locale: 'en-AU' });
+summer.term.dst                    // → 'DST'
+summer.term.daylight.isDst         // → true
+summer.term.daylight.offset        // → '+11:00'
+summer.term.daylight.offsetSeconds // → 39600
+summer.term.daylight.abbreviation  // → 'AEDT'
+summer.term.daylight.keys          // → ['DST', 'Standard']
+summer.term.daylight.span.remaining.days // → days remaining until clocks fall back
+
+// Formatting & transition navigation
+summer.format('{dd} {mon} {#daylight.offset} ({#dst})'); // → '15 Jan +11:00 (DST)'
+summer.set('#dst.>');                                    // → jumps to next transition (2026-04-05 Standard Time)
+
+// Non-DST zones return an open-ended span with null endpoints
+const utc = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC' });
+utc.term.daylight.key        // → 'Standard'
+utc.term.daylight.span.start // → null
+utc.term.daylight.span.end   // → null
+```
+
 ### `szn` / `season` — Meteorological Seasons
+
+> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/core` (`tempo-kit/terms/season`)
 
 Maps the current date to the appropriate meteorological season. Supports Northern Hemisphere (`'north'`), Southern Hemisphere (`'south'`), and equatorial tropical cycles (`'equator'`: `Wet` and `Dry` seasons).
 
 ```ts
 const t = new Tempo('01-Jul-2025', { sphere: 'north' });
 
-t.term.szn               // → 'Summer'  (Northern Hemisphere)
-t.term.season.keys       // → ['Spring', 'Summer', 'Autumn', 'Winter', 'Dry', 'Wet']
-t.term.season.span.start // → Tempo('2025-06-01T00:00:00')
+t.term.szn                 // → 'Summer'  (Northern Hemisphere)
+t.term.season.keys         // → ['Spring', 'Summer', 'Autumn', 'Winter', 'Dry', 'Wet']
+t.term.season.span.start   // → Tempo('2025-06-01T00:00:00')
 ```
 
 ```ts
 const tSouth = new Tempo('01-Jul-2025', { sphere: 'south' });
-tSouth.term.szn     // → 'Winter'  (southern hemisphere)
+tSouth.term.szn            // → 'Winter'  (southern hemisphere)
 
 const tTropics = new Tempo('15-Apr-2025', { sphere: 'equator' });
-tTropics.term.szn   // → 'Wet'     (equatorial bimodal cycle)
+tTropics.term.szn          // → 'Wet'     (equatorial bimodal cycle)
 tTropics.term.season.label // → 'Long Wet' ('Long Wet', 'Long Dry', 'Short Wet', 'Short Dry')
 ```
 
 ### `tod` / `timeOfDay` — Daily Time Periods
+
+> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/core` (`tempo-kit/terms/timeline`)
 
 Classifies the time of day into a named period based on a pre-defined range.
 

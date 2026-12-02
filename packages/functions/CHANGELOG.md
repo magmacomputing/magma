@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-02
+
+### Added
+- **Lazy Stepped Interval Iteration (`tempo-fns/scheduling`)**:
+  - `eachInterval` & `splitInterval`: Zero-dependency lazy generators for stepped iteration and contiguous half-open `[start, end)` chunking over `Temporal` / `Tempo` / `Date` / ISO endpoints, with cumulative calendar scaling to prevent month-end drift (`Jan 31 → Feb 28 → Mar 31`), open-ended (`end: null`) streaming, and final-chunk clamping.
+- **Comparison Predicates & Range Bounds (`tempo-fns/compare`)**:
+  - `BOUNDS` (`halfOpen: '[)'`, `inclusive: '[]'`, `exclusive: '()'`, `leftOpen: '(]'`), `isBefore`, `isAfter`, `isSame`, `isSameOrBefore`, `isSameOrAfter`, `isBetween`, `isToday`, `isPast`, and `isFuture` with optional unit granularity (`'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'time'`) and open-ended `null` boundary support.
+- **Duration Scaling (`tempo-fns/duration`)**:
+  - `scaleDuration`, `multiplyDuration`, and `divideDuration`: Scales non-zero duration fields with exact sub-day clock balancing, fractional calendar cascades, optional `relativeTo` anchor support for fractional months, and `NaN` / `Infinity` / divide-by-zero `RangeError` guards.
+- **Month/Year Rounding & Month Boundaries (`tempo-fns/calendar`)**:
+  - `roundToMonth` & `roundToYear`: Exact nanosecond-midpoint rounding to calendar month or year boundaries across leap years, 28/29/30/31-day months, and DST transitions (`'halfExpand' | 'floor' | 'ceil' | 'trunc'`).
+  - `startOfMonth` & `endOfMonth`: Calendar-aware month boundary helpers preserving `PlainYearMonth → PlainDate`, `PlainDate → PlainDate`, `PlainDateTime → PlainDateTime`, `'YYYY-MM' → PlainDate`, and DST-safe `ZonedDateTime`.
+- **DST Wall-Time Diagnostics (`tempo-fns/timezone`)**:
+  - `inspectWallTime`: Classifies any local wall-clock time in an IANA timezone as `'unique'`, `'ambiguous'` (fall-back with earlier/later candidate instants and offsets), or `'nonexistent'` (spring-forward gap with shift magnitude and resolved instant).
+- **Epoch Seconds & Microseconds (`tempo-fns/support`)**:
+  - `toEpochSeconds`, `fromEpochSeconds`, `toEpochMicroseconds` (`bigint` for full `Temporal.Instant` range without IEEE-754 safe-integer overflow), and `fromEpochMicroseconds`, with floor division toward $-\infty$ for pre-1970 sub-unit timestamps.
+
+### Changed
+- **Calendar-Aware `isLeapYear` (`tempo-fns/calendar`)**: Honors native `inLeapYear` on `Temporal` and `Tempo` instances for non-Gregorian calendars (e.g. Hebrew, Hijri) while preserving fast Gregorian checks for raw years, `Date`s, and ISO strings.
+- **Zero-Dependency `TempoLike` Structural Interface (`tempo-fns/support`)**: Replaced build-time `tempo-kit` type coupling with a standalone `TempoLike` interface so `tempo-fns` builds cleanly on cold starts without `tempo-kit/dist`.
+
 ## [1.2.0] - 2026-10-01
 
 ### Added

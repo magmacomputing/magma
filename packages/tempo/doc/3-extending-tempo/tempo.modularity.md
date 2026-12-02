@@ -64,12 +64,12 @@ Tempo.use(CivicTerms);
 > Calling `Tempo.init()` clears and re-initializes the term registry. If your application calls `Tempo.init()`, either pass `CivicTerms` in `Tempo.init({ plugins: [CivicTerms] })` or call `Tempo.use(CivicTerms)` after `Tempo.init()`.
 
 #### 2. Opt-In Term Bundles (`tempo-kit/terms` & `@tempo-kit/plugin-cultural`)
-Import only the specific built-in or plugin term bundles you need:
+Import only the specific built-in opt-in terms you need (`FiscalTerm`, `DstTerm`), or `StandardTerms` for the complete built-in set (`CivicTerms` + `FiscalTerm` + `DstTerm`):
 ```typescript
 import { Tempo } from 'tempo-kit/core';
-import { FiscalTerm } from 'tempo-kit/terms';
+import { FiscalTerm, DstTerm } from 'tempo-kit/terms';
 
-Tempo.use(FiscalTerm);
+Tempo.use([FiscalTerm, DstTerm]);
 ```
 
 #### 3. The Surgical Strike (Data-Only)

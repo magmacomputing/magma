@@ -26,6 +26,21 @@ describe('Tempo Shorthand Suite (Comprehensive)', () => {
 			const prev = t.set('#qtr.<');
 			expect(prev.format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2024-10-01 (Q4)');
 		});
+
+		test('chained and multi-step backward shifts from exact boundaries (#qtr.<1, #qtr.<2, #qtr.-2)', () => {
+			const q2Start = new Tempo('2026-04-01T00:00:00'); // Exact Q2 start
+			expect(q2Start.set('#qtr.<1').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2026-01-01 (Q1)');
+			expect(q2Start.set('#qtr.<1').set('#qtr.<1').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2025-10-01 (Q4)');
+			expect(q2Start.set('#qtr.<2').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2025-10-01 (Q4)');
+			expect(q2Start.set('#qtr.-2').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2025-10-01 (Q4)');
+		});
+
+		test('chained and multi-step forward + shifts from exact boundaries (#qtr.+1, #qtr.+2)', () => {
+			const q2Start = new Tempo('2026-04-01T00:00:00'); // Exact Q2 start
+			expect(q2Start.set('#qtr.+1').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2026-07-01 (Q3)');
+			expect(q2Start.set('#qtr.+1').set('#qtr.+1').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2026-10-01 (Q4)');
+			expect(q2Start.set('#qtr.+2').format('{yyyy}-{mm}-{dd} ({#qtr})')).toBe('2026-10-01 (Q4)');
+		});
 	});
 
 	describe('Season Shorthand (#season)', () => {

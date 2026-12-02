@@ -1,7 +1,7 @@
 import { Tempo } from 'tempo-kit';
 import { DstTerm, DST_KEYS } from '../src/term.dst.js';
 
-describe('DstTerm (opt-in tempo-kit/terms/dst)', () => {
+describe('DstTerm (opt-in tempo-kit/terms/daylight)', () => {
 	const DstTempo = Tempo.extend();
 	DstTempo.use(DstTerm);
 
@@ -81,5 +81,28 @@ describe('DstTerm (opt-in tempo-kit/terms/dst)', () => {
 		const moscowDec2014 = new DstTempo('2014-12-15T12:00:00', { timeZone: 'Europe/Moscow' });
 		expect((moscowDec2014.term as any).dst).toBe('Standard');
 		expect((moscowDec2014.term as any).daylight.isDst).toBe(false);
+	});
+
+	it('supports chained and multi-step backward/forward slick navigation across DST boundaries', () => {
+		const dec2026 = new DstTempo('2026-12-02T15:00:00', { timeZone: 'Australia/Sydney', locale: 'en-AU' });
+
+		// Chained #dst.<1 must visit every regime in order (Standard -> DST -> Standard)
+		const b1 = dec2026.set('#dst.<1');
+		const b2 = b1.set('#dst.<1');
+		const b3 = b2.set('#dst.<1');
+		expect(b1.format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2026-04-05 Standard');
+		expect(b2.format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2025-10-05 DST');
+		expect(b3.format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2025-04-06 Standard');
+
+		// Multi-step #dst.<2 and #dst.-2 match 2 chained steps
+		expect(dec2026.set('#dst.<2').format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2025-10-05 DST');
+		expect(dec2026.set('#dst.-2').format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2025-10-05 DST');
+
+		// Chained #dst.+1 and multi-step #dst.+2 advance cleanly past exact boundaries
+		const f1 = dec2026.set('#dst.+1');
+		const f2 = f1.set('#dst.+1');
+		expect(f1.format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2027-04-04 Standard');
+		expect(f2.format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2027-10-03 DST');
+		expect(dec2026.set('#dst.+2').format('{yyyy}-{mm}-{dd} {#dst}')).toBe('2027-10-03 DST');
 	});
 });

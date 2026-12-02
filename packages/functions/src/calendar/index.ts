@@ -17,3 +17,4 @@ export {
 	type CalendarRoundingMode,
 	type CalendarRoundOptions,
 } from './round.js';
+export { startOfMonth, endOfMonth } from './monthBounds.js';
