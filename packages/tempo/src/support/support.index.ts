@@ -13,6 +13,7 @@ export {
 	DISCOVERY,
 	MODE,
 	CACHE,
+	BOUNDS,
 	COMPASS,
 	WEEKDAY,
 	WEEKDAYS,
@@ -48,3 +49,4 @@ export { setPatterns } from '../engine/engine.pattern.js';
 export { init, extendState } from './support.init.js';
 export { TempoError } from './support.error.js';
 export { createCacheFacade } from './support.cache.js';
+export { createPredicates } from './support.predicate.js';

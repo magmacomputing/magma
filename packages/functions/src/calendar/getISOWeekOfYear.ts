@@ -1,5 +1,4 @@
-import type { Tempo } from 'tempo-kit';
-import type { Temporal } from '../support/index.js';
+import type { Temporal, TempoLike } from '../support/index.js';
 import { isTempo, isTemporal } from '../support/index.js';
 
 /**
@@ -15,7 +14,7 @@ import { isTempo, isTemporal } from '../support/index.js';
  * // { weekOfYear: 1, yearOfWeek: 2024 }
  * ```
  */
-export function getISOWeekOfYear(zdt: Tempo | Temporal.ZonedDateTime | Temporal.PlainDateTime | Temporal.PlainDate) {
+export function getISOWeekOfYear(zdt: TempoLike | Temporal.ZonedDateTime | Temporal.PlainDateTime | Temporal.PlainDate) {
 	if (!isTempo(zdt) && !isTemporal(zdt))
 		throw new TypeError("getISOWeekOfYear requires a Tempo or Temporal object.");
 

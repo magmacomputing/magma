@@ -20,6 +20,12 @@ export {
 	isWeekend,
 	isWeekday,
 	getPublicHolidays,
+	roundToMonth,
+	roundToYear,
+	startOfMonth,
+	endOfMonth,
+	type CalendarRoundingMode,
+	type CalendarRoundOptions,
 	type WeekendOptions,
 	type PublicHoliday,
 	type DateInput,
@@ -27,7 +33,36 @@ export {
 } from './calendar/index.js';
 
 // --- Scheduling ---
-export { parseCron, nextCron, prevCron } from './scheduling/cron.js';
+export {
+	parseCron,
+	nextCron,
+	prevCron,
+	eachInterval,
+	splitInterval,
+	type IntervalDurationLike,
+	type IntervalStep,
+	type IntervalRange,
+	type IntervalChunk,
+} from './scheduling/index.js';
+
+// --- Compare & Predicates ---
+export {
+	BOUNDS,
+	isBefore,
+	isAfter,
+	isSame,
+	isSameOrBefore,
+	isSameOrAfter,
+	isBetween,
+	isToday,
+	isPast,
+	isFuture,
+	type Bounds,
+	type CompareUnit,
+	type CompareOptions,
+	type BetweenOptions,
+	type BetweenRange,
+} from './compare/index.js';
 
 // --- Timezone & Location ---
 export {
@@ -37,12 +72,25 @@ export {
 	getHemisphere,
 	isValidTimeZone,
 	getDSTTransitions,
+	inspectWallTime,
 	type Hemisphere,
 	type DSTTransitionsResult,
+	type WallTimeInput,
+	type UniqueWallTime,
+	type AmbiguousWallTime,
+	type NonexistentWallTime,
+	type WallTimeInspection,
 } from './timezone/index.js';
 
 // --- Duration ---
-export { normaliseFractionalDurations } from './duration/normaliseFractionalDurations.js';
+export {
+	normaliseFractionalDurations,
+	scaleDuration,
+	multiplyDuration,
+	divideDuration,
+	type DurationInput,
+	type ScaleDurationOptions,
+} from './duration/index.js';
 
 // --- Celestial & Astro ---
 export {
@@ -146,6 +194,10 @@ export {
 	coerceZonedDateTime,
 	extractEpochMs,
 	toEpochMs,
+	toEpochSeconds,
+	fromEpochSeconds,
+	toEpochMicroseconds,
+	fromEpochMicroseconds,
 	isLeapYearNumber,
 	ISO_CALENDAR_DATE_REGEX,
 	getLocale,

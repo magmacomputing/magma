@@ -397,6 +397,8 @@ export function extendState(state: t.Internal.State, options: t.Options): boolea
 					}
 					if (arg.value.tokens)
 						setProperty(state.config.registry, 'tokens', Enum.merge(state.config.registry.tokens ?? {}, arg.value.tokens));
+					if (arg.value.predicates)
+						setProperty(state.config.registry, 'predicates', { ...(state.config.registry.predicates ?? {}), ...arg.value.predicates });
 					if (arg.value.dialects)
 						setProperty(state.config.registry, 'dialects', Enum.merge(state.config.registry.dialects ?? {}, arg.value.dialects));
 					if (arg.value.numbers) {

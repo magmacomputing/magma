@@ -3,6 +3,7 @@
   "compilerOptions": {
     "rootDir": "./src",
     "outDir": "./dist",
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
     "composite": true,
     "noEmit": false,
     "declarationMap": true,
@@ -25,9 +26,6 @@
   "references": [
     {
       "path": "../library"
-    },
-    {
-      "path": "../tempo/src"
     }
   ]
 }

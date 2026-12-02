@@ -5,7 +5,7 @@ All notable changes to `@tempo-kit/plugin-dialects` will be documented in this f
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.1] - Unreleased
+## [2.0.1] - 2026-12-02
 
 ### Fixed
 - **Silent Candidate Probing in `fromFormats`**: Silenced speculative candidate parsing in `Tempo.fromFormats()` and `Tempo.dialects.fromFormats()` so rejected earlier masks no longer log spurious `[Tempo] ParseModule error` stack traces to the console when a subsequent candidate succeeds, while preserving the caller's `silent` option on the returned `Tempo` instance and on total parse failures.

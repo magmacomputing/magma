@@ -1,4 +1,4 @@
-import type { Tempo } from 'tempo-kit';
+import type { TempoLike } from './types.js';
 import type { Temporal } from './temporal.js';
 
 /**
@@ -98,7 +98,7 @@ const isTagged = (arg: any): arg is Record<string | symbol, any> =>
 /**
  * Checks if the given argument is a Tempo instance.
  */
-export function isTempo(arg: any): arg is Tempo {
+export function isTempo(arg: any): arg is TempoLike {
 	return isTagged(arg) && (arg[Symbol.toStringTag] === 'Tempo' || arg[Symbol.toStringTag] === 'TempoSandbox');
 }
 

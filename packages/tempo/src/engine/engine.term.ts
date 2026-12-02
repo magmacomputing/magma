@@ -383,6 +383,10 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 
 		// 1. Core resolving loop: handle shifters and absolute searching with repeat counts
 		const direction = isBackwardShift(mod) ? -1 : 1;
+		// Track the exact nanosecond boundary separately from `jump`: backward probes step 1ns
+		// before `start` so `getRange` resolves the preceding range, while half-open comparisons
+		// (`end <= boundNs`) must still compare against the exact boundary.
+		let boundNs = zdt.epochNanoseconds as bigint;
 		// Simple active-range boundary mutation (e.g. .set('#gen.end') or .set({ end: '#gen' })) resolves directly against jump
 		let remaining = (BOUNDARY_MUTATIONS.has(mutate as BoundaryMutation) && !mod && !rKey && nbr === 1) ? 0 : nbr;
 		let iterations = 0;
@@ -510,28 +514,28 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 				const start = startZdt.epochNanoseconds as bigint;
 				const end = endZdt.epochNanoseconds as bigint;
 				const cursor = (isShifter && iterations > 1)
-					? (jump.epochNanoseconds as bigint)
+					? boundNs
 					: (zdt.epochNanoseconds as bigint);
 
 				let match = false;
-				if (mod === '>' || mod === 'next') match = (iterations > 1) ? (start >= cursor) : (start > cursor);
-				else if (mod === '<' || mod === 'prev' || mod === 'last') match = (iterations > 1) ? (end <= cursor) : (end < cursor);
-				else if (mod === '>=') match = (iterations > 1) ? (start >= cursor) : (end > cursor);
-				else if (mod === '<=') match = (iterations > 1) ? (end <= cursor) : (start <= cursor);
-				else if (mod === '+' || mod === '-') {
-					const res = parseModifier({
-						mod: mod as any, adjust: 1, offset: Number(cursor / 1000000n),
-						period: Number((mod === '-') ? end / 1000000n : start / 1000000n)
-					}, state.config);
-					match = res !== 0;
-				} else {																						// Absolute Search or Inclusive mod
+				if (FUTURE_MODIFIERS.has(mod as FutureModifier))
+					match = (iterations > 1) ? (start >= cursor) : (start > cursor);
+				else if (PAST_MODIFIERS.has(mod as PastModifier))
+					match = end <= cursor;
+				else if (mod === '>=')
+					match = (iterations > 1) ? (start >= cursor) : (end > cursor);
+				else if (mod === '<=')
+					match = (iterations > 1) ? (end <= cursor) : (start <= cursor);
+				else {																						// Absolute Search or Inclusive mod
 					const offset = Number(cursor / 1000000n);
 					if (mod === void 0) {
 						match = true;
 					} else {
 						const res = parseModifier({
-							mod: mod as any, adjust: 1, offset,
-							period: Number(start / 1000000n)
+							mod: mod as any,
+							adjust: 1,
+							offset,
+							period: Number(start / 1000000n),
 						}, state.config);
 						match = res === 0;
 					}
@@ -547,19 +551,12 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 					const startB = toZdt(b.start).epochNanoseconds;
 					const cursor = jump.epochNanoseconds;
 
-					if (isShifter) return direction > 0 ? (startA < startB ? -1 : 1) : (startA > startB ? -1 : 1);
+					if (isShifter)
+						return direction > 0 ? (startA < startB ? -1 : 1) : (startA > startB ? -1 : 1);
 
 					const diffA = startA > cursor ? startA - cursor : cursor - startA;
 					const diffB = startB > cursor ? startB - cursor : cursor - startB;
 					return diffA < diffB ? -1 : (diffA > diffB ? 1 : 0);
-				}).filter(m => {
-					if (!isShifter) return true;
-					const start = toZdt(m.start).epochNanoseconds;
-					const end = toZdt(m.end).epochNanoseconds;
-					const cursor = jump.epochNanoseconds;
-					if (mod === '>=' || mod === '<=') return true;
-					if (direction > 0) return start >= cursor;
-					return end <= cursor;
 				});
 
 			if (matches.length > 0) {
@@ -577,15 +574,33 @@ export function resolveTermMutation(Tempo: TempoTermType, instance: Tempo, mutat
 					Tempo?.[TermError]?.(instance.config, unit);
 					return null;
 				}
-				jump = (direction > 0) ? toZdt(target.end) : toZdt(target.start).subtract({ nanoseconds: 1 });
+				if (direction > 0) {
+					jump = toZdt(target.end);
+					boundNs = jump.epochNanoseconds as bigint;
+				} else {
+					const targetStart = toZdt(target.start);
+					boundNs = targetStart.epochNanoseconds as bigint;
+					jump = targetStart.subtract({ nanoseconds: 1 });
+				}
 			} else {
 				const currentRes = (getTermRange(instance, rawList, false, jump) as any);
-				if (!currentRes?.span) { jump = (direction > 0) ? jump.add({ days: 30 }) : jump.subtract({ days: 30 }); continue; }
+				if (!currentRes?.span) {
+					jump = (direction > 0) ? jump.add({ days: 30 }) : jump.subtract({ days: 30 });
+					boundNs = jump.epochNanoseconds as bigint;
+					continue;
+				}
 				if ((direction > 0 && !currentRes.span.end) || (direction < 0 && !currentRes.span.start)) {
 					Tempo?.[TermError]?.(instance.config, unit);
 					return null;
 				}
-				jump = (direction > 0) ? toZdt(currentRes.span.end) : toZdt(currentRes.span.start).subtract({ nanoseconds: 1 });
+				if (direction > 0) {
+					jump = toZdt(currentRes.span.end);
+					boundNs = jump.epochNanoseconds as bigint;
+				} else {
+					const curStart = toZdt(currentRes.span.start);
+					boundNs = curStart.epochNanoseconds as bigint;
+					jump = curStart.subtract({ nanoseconds: 1 });
+				}
 			}
 		}
 

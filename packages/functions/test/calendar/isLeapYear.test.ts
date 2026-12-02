@@ -44,6 +44,17 @@ describe('isLeapYear', () => {
 		expect(isLeapYear({ year: 2023 })).toBe(false);
 	});
 
+	it('should honor calendar-aware inLeapYear on non-Gregorian Temporal and Tempo instances', () => {
+		// Hebrew year 5787 (begins Sep 2026, spans into 2027) is a 13-month Hebrew leap year,
+		// even though Gregorian 2027 is not a leap year.
+		const hebrewLeap = Temporal.PlainDate.from({ year: 5787, month: 1, day: 1, calendar: 'hebrew' });
+		const hebrewCommon = Temporal.PlainDate.from({ year: 5786, month: 1, day: 1, calendar: 'hebrew' });
+
+		expect(isLeapYear(hebrewLeap)).toBe(true);
+		expect(isLeapYear(hebrewCommon)).toBe(false);
+		expect(isLeapYear(new Tempo('2027-01-15', { calendar: 'hebrew' }))).toBe(true);
+	});
+
 	it('should throw TypeError for invalid or unrecognizable inputs', () => {
 		expect(() => isLeapYear('invalid-year' as any)).toThrow();
 		expect(() => isLeapYear(null as any)).toThrow();

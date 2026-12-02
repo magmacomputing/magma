@@ -63,6 +63,8 @@ if (fs.existsSync(termsDir)) {
 }
 
 const internalAliases = [
+	{ find: /^#functions\/(.*)\.js$/, replacement: path.resolve(__dirname, '../functions/dist/$1.js') },
+	{ find: /^#functions$/, replacement: path.resolve(__dirname, '../functions/dist/index.js') },
 	{ find: /^#tempo\/terms\/(.*)$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.$1.js') },
 	{ find: '#tempo/terms', replacement: path.resolve(__dirname, '../plugins/.terms/dist/index.js') },
 	{ find: '#tempo/std', replacement: path.resolve(__dirname, '../plugins/.terms/dist/index.js') },
@@ -221,6 +223,13 @@ export default [
 					const modulePath = match ? path.dirname(match[1]) : '.';
 					const dir = modulePath === '.' ? '' : modulePath + '/';
 					return `term/${dir}${name}.js`;
+				}
+
+				if (id.includes('magma/packages/functions') || rel.startsWith('../functions')) {
+					const match = normalizedRel.match(/functions\/(?:src|dist)\/(.*)$/);
+					const modulePath = match ? path.dirname(match[1]) : '.';
+					const dir = modulePath === '.' ? '' : modulePath + '/';
+					return `fns/${dir}${name}.js`;
 				}
 
 				if (rel.startsWith('..') || rel.includes('node_modules')) {

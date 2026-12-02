@@ -2,6 +2,7 @@ import { QuarterTerm, QUARTER_KEYS, type QuarterKey } from './term.quarter.js';
 import { FiscalTerm, FISCAL_KEYS, type FiscalKey, type FiscalTermOptions, FISCAL_COUNTRY_DEFAULTS } from './term.fiscal.js';
 import { SeasonTerm, SEASON_KEYS, type SeasonKey } from './term.season.js';
 import { TimelineTerm, TimeOfDayTerm, TIMEOFDAY_KEYS, type TimeOfDayKey } from './term.timeline.js';
+import { DstTerm, DST_KEYS, type DstKey, type DstScope } from './term.dst.js';
 
 export {
 	QuarterTerm,
@@ -19,6 +20,10 @@ export {
 	TimeOfDayTerm,
 	TIMEOFDAY_KEYS,
 	type TimeOfDayKey,
+	DstTerm,
+	DST_KEYS,
+	type DstKey,
+	type DstScope,
 };
 
 /**
@@ -36,4 +41,5 @@ export const CivicTerms = [
 export const StandardTerms = [
 	...CivicTerms,
 	FiscalTerm,
+	DstTerm,
 ];

@@ -1,6 +1,6 @@
 {
   "name": "tempo-fns",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Tree-shakeable functional utilities for the Temporal API",
   "author": "Magma Computing Solutions",
   "license": "MIT",
@@ -40,6 +40,46 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./business": {
+      "types": "./dist/business/index.d.ts",
+      "import": "./dist/business/index.js"
+    },
+    "./calendar": {
+      "types": "./dist/calendar/index.d.ts",
+      "import": "./dist/calendar/index.js"
+    },
+    "./celestial": {
+      "types": "./dist/celestial/index.d.ts",
+      "import": "./dist/celestial/index.js"
+    },
+    "./compare": {
+      "types": "./dist/compare/index.d.ts",
+      "import": "./dist/compare/index.js"
+    },
+    "./duration": {
+      "types": "./dist/duration/index.d.ts",
+      "import": "./dist/duration/index.js"
+    },
+    "./scheduling": {
+      "types": "./dist/scheduling/index.d.ts",
+      "import": "./dist/scheduling/index.js"
+    },
+    "./spatial": {
+      "types": "./dist/spatial/index.d.ts",
+      "import": "./dist/spatial/index.js"
+    },
+    "./support": {
+      "types": "./dist/support/index.d.ts",
+      "import": "./dist/support/index.js"
+    },
+    "./timezone": {
+      "types": "./dist/timezone/index.d.ts",
+      "import": "./dist/timezone/index.js"
+    },
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    },
     "./*": {
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
@@ -48,7 +88,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "npm run clean && npm run build:esm && npm run build:global",
-    "build:esm": "node ../../node_modules/typescript-7/bin/tsc -b --force",
+    "build:esm": "tempo-cli tsc -b",
     "build:global": "rollup -c",
     "clean": "tempo-cli rm dist",
     "prepublishOnly": "tempo-cli prepublish",

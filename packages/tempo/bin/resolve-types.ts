@@ -192,6 +192,14 @@ function rewrite(filePath: string) {
 	const content = fs.readFileSync(filePath, 'utf8');
 
 	const updatedContent = content
+		.replace(/#functions\/([^"')]+\.js)/g, (_, fnsPath) => {
+			const targetDistPath = path.join('fns', fnsPath);
+			return resolveRelativeImport(filePath, targetDistPath);
+		})
+		.replace(/(['"])#functions\1/g, (_, quote) => {
+			const rel = resolveRelativeImport(filePath, 'fns/index.js');
+			return `${quote}${rel}${quote}`;
+		})
 		.replace(/#library\/([^"')]+\.js)/g, (_, libPath) => {
 			const actualSubPath = findInLibSrc(libPath);
 			const targetDistPath = path.join('lib', actualSubPath);
@@ -228,6 +236,46 @@ if (fs.existsSync(TERMS_SRC_DIR)) {
 		fs.copyFileSync(path.join(TERMS_SRC_DIR, f), path.join(TERMS_DEST_DIR, f));
 	});
 }
+
+// 6. Copy matching .d.ts files (and their relative declaration closure) for tempo-fns chunks emitted into dist/fns/
+const FNS_SRC_DIR = path.resolve('../functions/dist');
+const FNS_DEST_DIR = path.resolve(DIST_DIR, 'fns');
+const RE_REL_DTS_IMPORT = /(?:from|import)\s+['"](\.[^'"]+)\.js['"]/g;
+const copiedFnsDts = new Set<string>();
+
+function copyFnsDtsWithClosure(relDts: string) {
+	const normalized = path.normalize(relDts);
+	if (copiedFnsDts.has(normalized)) return;
+	const srcDts = path.join(FNS_SRC_DIR, normalized);
+	if (!fs.existsSync(srcDts)) return;
+	copiedFnsDts.add(normalized);
+
+	const destDts = path.join(FNS_DEST_DIR, normalized);
+	fs.mkdirSync(path.dirname(destDts), { recursive: true });
+	fs.copyFileSync(srcDts, destDts);
+
+	const content = fs.readFileSync(srcDts, 'utf-8');
+	RE_REL_DTS_IMPORT.lastIndex = 0;
+	let match: RegExpExecArray | null;
+	while ((match = RE_REL_DTS_IMPORT.exec(content)) !== null) {
+		const depRel = path.join(path.dirname(normalized), `${match[1]}.d.ts`);
+		copyFnsDtsWithClosure(depRel);
+	}
+}
+
+function copyUsedFnsDts(dir: string) {
+	if (!fs.existsSync(dir)) return;
+	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+		const fullPath = path.join(dir, entry.name);
+		if (entry.isDirectory()) {
+			copyUsedFnsDts(fullPath);
+		} else if (entry.isFile() && entry.name.endsWith('.js')) {
+			const relDts = path.relative(FNS_DEST_DIR, fullPath).replace(/\.js$/, '.d.ts');
+			copyFnsDtsWithClosure(relDts);
+		}
+	}
+}
+copyUsedFnsDts(FNS_DEST_DIR);
 
 walk(DIST_DIR);
 console.log('Type resolution complete.');

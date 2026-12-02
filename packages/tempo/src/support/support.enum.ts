@@ -296,6 +296,15 @@ export const CACHE = Enum.from({
 }, false);
 export type CACHE = ValueOf<typeof CACHE>
 
+/** interval and range boundary inclusivity modes */
+export const BOUNDS = Enum.from({
+	/** start <= t < end (default half-open) */ halfOpen: '[)',
+	/** start <= t <= end (closed / inclusive) */ inclusive: '[]',
+	/** start < t < end (open / exclusive) */ exclusive: '()',
+	/** start < t <= end (left-open / right-closed) */ leftOpen: '(]',
+}, false);
+export type BOUNDS = ValueOf<typeof BOUNDS>
+
 /** allowed keys for internal parse state */
 const parseKeys = ['monthDay', 'planner', 'layoutOrder', 'preFilter', 'mode', 'pivot', 'snippet', 'layout', 'event', 'period', 'anchor'] as const;
 export const PARSE = Enum.from(parseKeys, false);
@@ -332,6 +341,7 @@ export const enums = {
 	CONFIG,
 	MODE,
 	CACHE,
+	BOUNDS,
 	PARSE,
 	MONTH_DAY,
 	LOCALE,

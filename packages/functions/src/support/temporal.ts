@@ -23,6 +23,7 @@ export interface TemporalLikeDate {
 	month?: number | undefined;
 	year?: number | undefined;
 	dayOfWeek?: number | undefined;
+	readonly epochNanoseconds?: bigint | undefined;
 	readonly zdt?: any;
 }
 

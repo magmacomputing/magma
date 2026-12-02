@@ -284,7 +284,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "build": "npm run clean && tsc -b --force",
+    "build": "npm run clean && tempo-cli tsc -b",
     "clean": "node bin/clean.mjs",
     "prepublishOnly": "tempo-cli prepublish"
   },

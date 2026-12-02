@@ -1,51 +1,66 @@
 #!/usr/bin/env node
-import { rm } from './commands/rm.js';
-import { buildPlugins } from './commands/build-plugins.js';
-import { versionBump } from './commands/version-bump.js';
-import { versionSync } from './commands/version-sync.js';
-import { catalogSync } from './commands/catalog-sync.js';
-import { syncProviders } from './commands/sync-providers.js';
-import { prepublish } from './commands/prepublish.js';
-import { reviewPr } from './commands/review-pr.js';
-import { reviewLocal } from './commands/review-local.js';
-import { reviewLimit } from './commands/review-limit.js';
 
 const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
-	case 'rm':
+	case 'rm': {
+		const { rm } = await import('./commands/rm.js');
 		await rm(args);
 		break;
-	case 'build-plugins':
+	}
+	case 'tsc': {
+		const { tsc } = await import('./commands/tsc.js');
+		await tsc(args);
+		break;
+	}
+	case 'build-plugins': {
+		const { buildPlugins } = await import('./commands/build-plugins.js');
 		await buildPlugins(args);
 		break;
-	case 'version-bump':
+	}
+	case 'version-bump': {
+		const { versionBump } = await import('./commands/version-bump.js');
 		await versionBump(args);
 		break;
-	case 'version-sync':
+	}
+	case 'version-sync': {
+		const { versionSync } = await import('./commands/version-sync.js');
 		await versionSync(args);
 		break;
-	case 'catalog-sync':
+	}
+	case 'catalog-sync': {
+		const { catalogSync } = await import('./commands/catalog-sync.js');
 		await catalogSync(args);
 		break;
-	case 'sync-providers':
+	}
+	case 'sync-providers': {
+		const { syncProviders } = await import('./commands/sync-providers.js');
 		await syncProviders(args);
 		break;
-	case 'prepublish':
+	}
+	case 'prepublish': {
+		const { prepublish } = await import('./commands/prepublish.js');
 		await prepublish(args);
 		break;
+	}
 	case 'review-pr':
-	case 'review:pr':
+	case 'review:pr': {
+		const { reviewPr } = await import('./commands/review-pr.js');
 		await reviewPr(args);
 		break;
+	}
 	case 'review-local':
-	case 'review:local':
+	case 'review:local': {
+		const { reviewLocal } = await import('./commands/review-local.js');
 		await reviewLocal(args);
 		break;
+	}
 	case 'review-limit':
-	case 'review:limit':
+	case 'review:limit': {
+		const { reviewLimit } = await import('./commands/review-limit.js');
 		await reviewLimit(args);
 		break;
+	}
 	case '-h':
 	case '--help':
 	case 'help':
@@ -57,6 +72,7 @@ Usage:
 
 Available Commands:
   rm <paths...>      Cross-platform file/directory removal (fs.rmSync)
+  tsc [args...]      Run the monorepo TypeScript 7 compiler from any workspace
   build-plugins      Build all plugin workspace packages
   version-bump       Bump monorepo version (patch|minor|major)
   version-sync       Sync root package version to workspace packages

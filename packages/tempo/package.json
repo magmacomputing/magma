@@ -53,6 +53,8 @@
   "unpkg": "dist/tempo.bundle.js",
   "jsdelivr": "dist/tempo.bundle.js",
   "imports": {
+    "#functions": "tempo-fns",
+    "#functions/*.js": "tempo-fns/*.js",
     "#library": "tempo-lib",
     "#library/*.js": "tempo-lib/*.js",
     "#tempo": {
@@ -176,6 +178,11 @@
       "import": "./dist/term/term.fiscal.js",
       "default": "./dist/term/term.fiscal.js"
     },
+    "./terms/daylight": {
+      "types": "./dist/term/term.dst.d.ts",
+      "import": "./dist/term/term.dst.js",
+      "default": "./dist/term/term.dst.js"
+    },
     "./term/*": {
       "types": "./dist/plugin/term/term.*.d.ts",
       "import": "./dist/plugin/term/term.*.js",
@@ -205,6 +212,11 @@
       "types": "./dist/term/term.fiscal.d.ts",
       "import": "./dist/term/term.fiscal.js",
       "default": "./dist/term/term.fiscal.js"
+    },
+    "./term/daylight": {
+      "types": "./dist/term/term.dst.d.ts",
+      "import": "./dist/term/term.dst.js",
+      "default": "./dist/term/term.dst.js"
     },
     "./plugin": {
       "types": "./dist/plugin/plugin.index.d.ts",
@@ -284,7 +296,7 @@
     "repl:lite": "tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal",
     "repl:core": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/core.ts",
     "repl:parse": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/parse.ts",
-    "build": "npm run clean && node ../../node_modules/typescript-7/bin/tsc -b src --force && npm run build:bundle && npm run build:resolve",
+    "build": "npm run clean && tempo-cli tsc -b src && npm run build:bundle && npm run build:resolve",
     "build:bundle": "rollup -c",
     "build:resolve": "tsx bin/resolve-types.ts",
     "build:version": "node bin/update-version.mjs",
@@ -317,6 +329,7 @@
     "magic-string": "^1.4.5",
     "markdown-it-mathjax3": "^4.3.2",
     "mermaid": "^12.3.0",
+    "tempo-fns": "*",
     "tempo-lib": "*",
     "typedoc": "^0.28.20",
     "vitepress": "^1.6.4",
