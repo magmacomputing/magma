@@ -20,7 +20,7 @@ import {
 	assertMinConfidenceThreshold,
 } from '../core/support.js';
 import { logDebug, warnDebug, attachCustomInspect, maskPii, sanitizeInspectAiMeta } from '../core/logger.js';
-import { evaluateDatePlan } from '../core/plan.js';
+import { evaluateDatePlan, toTempoFromIso } from '../core/plan.js';
 import type {
 	AiExtractOptions,
 	TempoAiExtractResult,
@@ -230,16 +230,18 @@ ${region ? `- Region Context: ${region}\n` : ''}${categories.length > 0 ? `- Fil
 			for (const item of parsedData.events) {
 				if (!isObject(item)) continue;
 				try {
-					const plannedStart = evaluateDatePlan(item.startPlan, anchorTempo);
-					const startInput = plannedStart ?? item.start;
-					const start = new Tempo(startInput, { timeZone: tz, locale: loc, calendar: cal });
+					const plannedStart = evaluateDatePlan(item.startPlan, anchorTempo, 'day');
+					const startInput = plannedStart ? `${plannedStart}[${tz}]` : item.start;
+					const start = isString(startInput)
+						? toTempoFromIso(startInput, { timeZone: tz, locale: loc, calendar: cal })
+						: new Tempo(startInput, { timeZone: tz, locale: loc, calendar: cal });
 					if (!start.isValid) continue;
 
 					let end: Tempo | undefined;
-					const plannedEnd = evaluateDatePlan(item.endPlan, anchorTempo);
-					const endInput = plannedEnd ?? (isString(item.end) ? item.end : undefined);
+					const plannedEnd = evaluateDatePlan(item.endPlan, anchorTempo, 'day');
+					const endInput = plannedEnd ? `${plannedEnd}[${tz}]` : (isString(item.end) ? item.end : undefined);
 					if (isString(endInput)) {
-						const parsedEnd = new Tempo(endInput, { timeZone: tz, locale: loc, calendar: cal });
+						const parsedEnd = toTempoFromIso(endInput, { timeZone: tz, locale: loc, calendar: cal });
 						if (parsedEnd.isValid) end = parsedEnd;
 					}
 

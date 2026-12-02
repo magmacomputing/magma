@@ -26,7 +26,7 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"ai": {
 		name: "@tempo-kit/plugin-ai",
-		version: "3.0.0",
+		version: "3.0.1",
 		loader: () => import("@tempo-kit/plugin-ai").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ai" + "@3.0.1"))
 	},
 	"ticker": {

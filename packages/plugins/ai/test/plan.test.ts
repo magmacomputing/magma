@@ -1,5 +1,5 @@
 import { Tempo } from 'tempo-kit';
-import { evaluateDatePlan } from '../src/core/plan.js';
+import { evaluateDatePlan, toTempoFromIso } from '../src/core/plan.js';
 import { initAI, parseAI, extractAI } from '../src/index.js';
 
 describe('Neuro-Symbolic Date Plan Evaluator (evaluateDatePlan & parseAI)', () => {
@@ -11,7 +11,7 @@ describe('Neuro-Symbolic Date Plan Evaluator (evaluateDatePlan & parseAI)', () =
 			steps: [{ op: 'weekday', weekday: 5, direction: '<' }],
 		}, anchor, 'day');
 
-		expect(iso).toBe('2027-10-29T00:00:00');
+		expect(iso).toBe('2027-10-29T00:00:00+11:00');
 		const resolved = new Tempo(iso!, { timeZone: 'Australia/Sydney' });
 		expect(resolved.dow).toBe(5); // Friday
 	});
@@ -21,32 +21,49 @@ describe('Neuro-Symbolic Date Plan Evaluator (evaluateDatePlan & parseAI)', () =
 		expect(evaluateDatePlan({
 			base: { year: 2027, month: 11, weekday: 4, nth: 4 },
 			steps: [{ op: 'weekday', weekday: 5, direction: '>' }],
-		}, anchor, 'day')).toBe('2027-11-26T00:00:00');
+		}, anchor, 'day')).toBe('2027-11-26T00:00:00+11:00');
 
 		// Memorial Day 2027 (last Monday of May = May 31)
 		expect(evaluateDatePlan({
 			base: { year: 2027, month: 5, weekday: 1, nth: -1 },
-		}, anchor, 'day')).toBe('2027-05-31T00:00:00');
+		}, anchor, 'day')).toBe('2027-05-31T00:00:00+10:00');
 
 		// Good Friday 2027 (Easter Sunday 2027 = Mar 28 -> Good Friday = Mar 26)
 		expect(evaluateDatePlan({
 			base: { year: 2027, holiday: 'easter' },
 			steps: [{ op: 'add', days: -2 }],
-		}, anchor, 'day')).toBe('2027-03-26T00:00:00');
+		}, anchor, 'day')).toBe('2027-03-26T00:00:00+11:00');
 
 		// End of February in leap year 2028
 		expect(evaluateDatePlan({
 			base: { year: 2028, month: 2, day: 1 },
 			steps: [{ op: 'monthBoundary', edge: 'end' }],
 			time: { hour: 17, minute: 30, second: 0 },
-		}, anchor, 'minute')).toBe('2028-02-29T17:30:00');
+		}, anchor, 'minute')).toBe('2028-02-29T17:30:00+11:00');
 	});
 
-	it('preserves anchor clock time when adding clock units from anchor "now"', () => {
+	it('preserves anchor clock time when adding clock units from anchor "now" and handles DST fall-back & non-Gregorian calendars', () => {
 		expect(evaluateDatePlan({
 			base: { anchor: 'now' },
 			steps: [{ op: 'add', hours: 3, minutes: 15 }],
-		}, anchor, 'minute')).toBe('2026-12-03T13:15:00');
+		}, anchor, 'minute')).toBe('2026-12-03T13:15:00+11:00');
+
+		// Repeated DST fall-back hour in America/New_York: 01:30 EDT (-04:00) + 1h -> 01:30 EST (-05:00)
+		const nyFirst = new Tempo('2026-11-01T01:30:00-04:00[America/New_York]');
+		const nyNextIso = evaluateDatePlan({
+			base: { anchor: 'now' },
+			steps: [{ op: 'add', hours: 1 }],
+		}, nyFirst, 'minute');
+		expect(nyNextIso).toBe('2026-11-01T01:30:00-05:00');
+		const reconstructed = toTempoFromIso(`${nyNextIso}[America/New_York]`, { timeZone: 'America/New_York' });
+		expect(reconstructed.epoch.ms - nyFirst.epoch.ms).toBe(3_600_000);
+
+		// Buddhist calendar anchor serializes ISO calendar year (2026, not 2569)
+		const buddhistAnchor = new Tempo('2026-12-03T10:00:00', { timeZone: 'Asia/Bangkok', calendar: 'buddhist' });
+		expect(evaluateDatePlan({
+			base: { anchor: 'now' },
+			steps: [{ op: 'add', days: 1 }],
+		}, buddhistAnchor, 'day')).toBe('2026-12-04T00:00:00+07:00');
 	});
 
 	it('returns null safely for invalid or malformed plans', () => {

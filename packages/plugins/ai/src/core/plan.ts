@@ -1,7 +1,8 @@
-import type { Tempo } from 'tempo-kit';
+import { Tempo } from 'tempo-kit';
 import { isNumber, isPlainObject, isString } from 'tempo-kit/library';
 
 const MAX_PLAN_STEPS = 16;
+const RE_OFFSET_ZDT = /[+-]\d{2}:\d{2}(?::\d{2})?\[[^\]]+\]$/;
 const VALID_DIRECTIONS = new Set(['<', '<=', '>', '>=', 'this'] as const);
 const CLOCK_ADD_FIELDS = ['hours', 'minutes', 'seconds'] as const;
 const ALL_ADD_FIELDS = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds'] as const;
@@ -200,7 +201,7 @@ export function evaluateDatePlan(
 					else return null;
 				} else if (step.op === 'yearBoundary') {
 					if (step.edge === 'start') zdt = zdt.with({ month: 1, day: 1 });
-					else if (step.edge === 'end') zdt = zdt.with({ month: 12, day: 31 });
+					else if (step.edge === 'end') zdt = zdt.with({ month: 1, day: 1 }).add({ years: 1 }).subtract({ days: 1 });
 					else return null;
 				} else {
 					return null;
@@ -221,8 +222,28 @@ export function evaluateDatePlan(
 			zdt = zdt.with({ hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 });
 		}
 
-		return `${padYear(zdt.year)}-${pad2(zdt.month)}-${pad2(zdt.day)}T${pad2(zdt.hour)}:${pad2(zdt.minute)}:${pad2(zdt.second)}`;
+		const isoZdt = zdt.withCalendar('iso8601');
+		return `${padYear(isoZdt.year)}-${pad2(isoZdt.month)}-${pad2(isoZdt.day)}T${pad2(isoZdt.hour)}:${pad2(isoZdt.minute)}:${pad2(isoZdt.second)}${isoZdt.offset}`;
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Instantiates a `Tempo` from an ISO/RFC-9557 string while preserving explicit UTC offsets
+ * across repeated DST fall-back hours via `Temporal.ZonedDateTime.from()`.
+ *
+ * @internal
+ */
+export function toTempoFromIso(iso: string, tempoConfig: any): Tempo {
+	const TemporalAPI = (globalThis as any).Temporal;
+	if (TemporalAPI && RE_OFFSET_ZDT.test(iso)) {
+		try {
+			const zdt = TemporalAPI.ZonedDateTime.from(iso);
+			return new Tempo(tempoConfig?.calendar ? zdt.withCalendar(tempoConfig.calendar) : zdt, tempoConfig);
+		} catch {
+			// Fall back to standard Tempo string parsing
+		}
+	}
+	return new Tempo(iso, tempoConfig);
 }

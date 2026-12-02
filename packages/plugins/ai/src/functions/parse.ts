@@ -17,7 +17,7 @@ import {
 } from '../core/support.js';
 import { logDebug } from '../core/logger.js';
 import { RE_ISO_DATE_PREFIX, RE_ISO_Z_SUFFIX } from '../core/patterns.js';
-import { evaluateDatePlan } from '../core/plan.js';
+import { evaluateDatePlan, toTempoFromIso } from '../core/plan.js';
 import type { AiParseOptions } from '../types/index.js';
 
 /**
@@ -76,7 +76,7 @@ async function parseSingleInput(str: string, options?: AiParseOptions): Promise<
 
 	if (cachedIso) {
 		logDebug('tempo-plugin-ai:parse', `Cache hit: "${str}" -> ${cachedIso}`, undefined, { debug: isDebug });
-		const cachedInstance = new Tempo(cachedIso, tempoConfig);
+		const cachedInstance = toTempoFromIso(cachedIso, tempoConfig);
 		return attachAiMeta(cachedInstance, {
 			provider: 'cache',
 			cached: true,
@@ -178,7 +178,7 @@ async function parseSingleInput(str: string, options?: AiParseOptions): Promise<
 		tag: 'tempo-plugin-ai:parse',
 	});
 
-	const finalInstance = new Tempo(parsedIso, tempoConfig);
+	const finalInstance = toTempoFromIso(parsedIso, tempoConfig);
 
 	return attachAiMeta(finalInstance, {
 		provider: providerId,
