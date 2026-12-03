@@ -54,6 +54,12 @@ describe('Neuro-Symbolic Date Plan Evaluator (evaluateDatePlan & parseAI)', () =
 			steps: [{ op: 'add', days: 1, hours: 0 }],
 		}, anchor, 'day')).toBe('2026-12-04T00:00:00+11:00');
 
+		// Expanded ISO year formatting (> 9999 -> +YYYYYY)
+		expect(evaluateDatePlan({
+			base: { year: 9999, month: 12, day: 31 },
+			steps: [{ op: 'add', days: 1 }],
+		}, new Tempo('2026-01-01T00:00:00Z', { timeZone: 'UTC' }), 'day')).toBe('+010000-01-01T00:00:00+00:00');
+
 		// Repeated DST fall-back hour in America/New_York: 01:30 EDT (-04:00) + 1h -> 01:30 EST (-05:00)
 		const nyFirst = new Tempo('2026-11-01T01:30:00-04:00[America/New_York]');
 		const nyNextIso = evaluateDatePlan({

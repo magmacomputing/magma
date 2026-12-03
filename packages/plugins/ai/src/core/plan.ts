@@ -40,9 +40,9 @@ function pad2(n: number): string {
 }
 
 function padYear(y: number): string {
-	return y < 0
-		? `-${String(Math.abs(y)).padStart(4, '0')}`
-		: String(y).padStart(4, '0');
+	if (y < 0) return `-${String(Math.abs(y)).padStart(6, '0')}`;
+	if (y > 9999) return `+${String(y).padStart(6, '0')}`;
+	return String(y).padStart(4, '0');
 }
 
 function resolveBaseZdt(base: Record<string, unknown>, anchorZdt: any): { zdt: any; fromNow: boolean } | null {
