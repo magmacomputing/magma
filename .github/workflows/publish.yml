@@ -296,6 +296,9 @@ jobs:
 
             if [ "$remote_ver" = "$ver" ]; then
               echo "ℹ️  $pkg@$ver is already published on npm registry. Skipping."
+              if [ "$pkg" = "tempo-kit" ]; then
+                echo "PUBLISHED_TEMPO_KIT=true" >> "$GITHUB_ENV"
+              fi
               return 0
             fi
 
