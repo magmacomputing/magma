@@ -5,6 +5,11 @@ All notable changes to the `@tempo-kit/plugin-ai` project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-03
+
+### Fixed & Improved
+- **Neuro-Symbolic Date Plan Resolution (`parseAI`, `extractAI`)**: Added deterministic Temporal evaluation (`evaluateDatePlan`) for structured LLM `"plan"` / `"startPlan"` / `"endPlan"` recipes covering `anchor: "now"`, fixed calendar dates, Nth weekdays of a month (positive and negative `nth`), Gregorian Easter Computus (`holiday: "easter"`), weekday shifts (`<`, `<=`, `>`, `>=`, `this`), duration additions, and month/year boundaries. Eliminates LLM mental-calendar hallucinations (such as wrong weekday-of-date or off-by-one subtraction on queries like *"Friday before Melbourne Cup next year"*) while remaining 100% backwards-compatible with providers returning only `iso`.
+
 ## [3.0.0] - 2026-11-27
 
 ### Breaking Changes

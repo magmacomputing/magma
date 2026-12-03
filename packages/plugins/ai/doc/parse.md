@@ -8,6 +8,9 @@
 
 `parseAI()` is the primary entry point for converting complex, unstructured natural language date/time expressions into deterministic `Tempo` instances.
 
+> [!TIP]
+> **Neuro-Symbolic Resolution**: When a provider returns a usable `plan`, `parseAI()` pairs LLM semantic understanding with Tempo's deterministic `Temporal` calendar engine—so queries like *"Friday before Melbourne Cup next year"* are resolved by rule rather than mental LLM arithmetic (if no usable plan is returned, it falls back to the model's `iso`). See [Grounding & Neuro-Symbolic Architecture](./grounding.md#neuro-symbolic-architecture) for details and fallback behavior.
+
 ## Basic Usage
 
 ```typescript

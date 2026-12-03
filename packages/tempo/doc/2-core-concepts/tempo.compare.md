@@ -1,4 +1,4 @@
-# Comparisons & Predicates (`t.is`)
+# Comparisons & Predicates
 
 Comparing dates, sorting timelines, checking whether an event falls inside a billing window, or testing calendar states like weekends and Daylight Saving Time are among the most common operations in any date-time application.
 
@@ -77,7 +77,7 @@ new Tempo().equals('day'); // → true
 
 ## Relational Predicates (`t.is.*`) {#relational-predicates}
 
-Every `Tempo` instance exposes a lazy-memoized, `Object.freeze()`-protected **`t.is`** namespace. Accessing `t.is` allocates once per instance (`t.is === t.is`) and incurs `$O(0)$` overhead on instances that never read it.
+Every `Tempo` instance exposes a lazy-memoized, `Object.freeze()`-protected **`t.is`** namespace. Accessing `t.is` allocates once per instance (`t.is === t.is`) and incurs $O(0)$ overhead on instances that never read it.
 
 | Method | Meaning | Default (`other` omitted) |
 | :--- | :--- | :--- |

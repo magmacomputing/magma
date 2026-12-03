@@ -205,12 +205,32 @@ export async function fetchFromProvider(
 
 		const defaultSystemPrompt = `You are a high-performance date parser. Read the user's string and the provided context. Return ONLY a valid JSON object matching this exact schema:
 {
-  "reasoning": "Step-by-step calendar math from Current Time.",
+  "reasoning": "Brief semantic explanation (e.g. holiday rule or relative rule).",
+  "plan": {
+    "base": { "anchor": "now" } | { "year": 2027, "month": 11, "day": 1 } | { "year": 2027, "month": 11, "weekday": 2, "nth": 1 } | { "year": 2027, "holiday": "easter" },
+    "steps": [
+      { "op": "weekday", "weekday": 5, "direction": "<" },
+      { "op": "add", "days": -3 },
+      { "op": "monthBoundary", "edge": "end" }
+    ],
+    "time": { "hour": 0, "minute": 0, "second": 0 }
+  },
   "iso": "Local ISO 8601 string (YYYY-MM-DDThh:mm:ss) without offset or Z suffix, or 'INVALID' if ambiguous/unparseable.",
   "confidence": 0.95,
   "ambiguous": false,
-  "granularity": "minute"
+  "granularity": "day"
 }
+
+Plan Rules (IMPORTANT — NEVER do mental weekday or calendar subtraction when a rule applies):
+- Always include "plan" for relative dates, nth weekdays, holidays (Melbourne Cup = 1st Tue of Nov, Thanksgiving = 4th Thu of Nov, Memorial Day = last Mon of May, Easter/Good Friday/Easter Monday via holiday: "easter"), and weekday shifts. Tempo executes "plan" deterministically.
+- Weekday numbers are ISO 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat, 7=Sun.
+- "nth": 1..5 from month start, or -1..-5 from month end (-1 = last).
+- "steps" (optional array):
+  - { "op": "weekday", "weekday": 1..7, "direction": "<" | "<=" | ">" | ">=" | "this" } ("<" = strictly before, ">" = strictly after)
+  - { "op": "add", "years"?: n, "months"?: n, "weeks"?: n, "days"?: n, "hours"?: n, "minutes"?: n, "seconds"?: n }
+  - { "op": "monthBoundary", "edge": "start" | "end" } | { "op": "yearBoundary", "edge": "start" | "end" }
+- "time" (optional): omit for day/month/year granularity (defaults to 00:00:00) or when adding clock units to anchor "now".
+- If the input is unparseable/gibberish, omit "plan" and set "iso": "INVALID".
 
 Ambiguity Rules:
 - "next [weekday/unit]": Immediate next chronological occurrence after Current Time.

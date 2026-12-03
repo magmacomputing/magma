@@ -42,7 +42,7 @@
     "packageName": "@tempo-kit/plugin-ai",
     "plan": "community",
     "status": "active",
-    "version": "3.0.0"
+    "version": "3.0.1"
   },
   {
     "id": "ticker",

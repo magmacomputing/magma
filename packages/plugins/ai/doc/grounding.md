@@ -38,14 +38,23 @@ const tokyoDt = await parseAI("The second Sunday of May", {
 ### Why Cultural & Regional Grounding is Critical
 Passing the `Locale` and `TimeZone` is critical for the LLM to know whether `"11/12"` represents November 12th (US format) or 11th of December (UK/EU format). The plugin grounds these ambiguous tokens transparently based on your standard Tempo configuration!
 
-> [!WARNING]
-> **Calendar Math Hallucinations**: LLMs are language predictors, not calculators. While they excel at parsing conversational times (like `"tomorrow at 5pm"`), smaller models are notoriously prone to hallucinations on complex, cross-year calendar math. For example, asking a lightweight model for `"Thanksgiving in 2026"` may result in a hallucinated day of the week because the model doesn't natively compute "the fourth Thursday of November 2026." If your application relies on heavy holiday logic or complex multi-year math, you *must* use a capable frontier model or rely on deterministic plugins instead of AI.
+## Symbiotic Neuro-Symbolic Architecture (LLM Semantics + Tempo Math) {#neuro-symbolic-architecture}
+
+LLMs are language predictors, not calculators. While they excel at cultural knowledge and linguistic intent (knowing that *"Melbourne Cup"* is the first Tuesday of November, or *"US Thanksgiving"* is the fourth Thursday of November), even strong models are notoriously prone to mental-calendar hallucinations when subtracting weekdays across month boundaries or guessing what day of the week a future date falls on.
+
+To solve this without sacrificing natural-language flexibility, `parseAI()` and `extractAI()` split the problem in two:
+
+1. **The LLM handles semantics**: Translating unstructured prose, idioms, and holiday knowledge into a structured JSON **`plan`** (or `startPlan` / `endPlan` in `extractAI`), such as *"1st Tuesday of November 2027, then step backward to Friday"*.
+2. **Tempo handles the math**: Executing that plan deterministically via `Temporal` arithmetic (`evaluateDatePlan`), preserving exact DST wall-clock offsets, leap years, and active calendar boundaries—overriding any hallucinated `iso` the model may have emitted alongside it (note that if the model explicitly returns `iso: 'INVALID'`, plan evaluation is skipped so unparseable/gibberish rejections are respected).
+
+> [!NOTE]
+> **Fallback & Limitations**: If a provider omits `plan` (or the expression relies on lunar/non-Gregorian holiday tables such as Eid, Diwali, or Chinese New Year outside the plan grammar), the plugin falls back gracefully to the model's `iso` string. Remember that Tempo guarantees the calendar math *given* the rule—if a model misstates a cultural rule itself, pairing with `@tempo-kit/plugin-holidays` or `@tempo-kit/plugin-cultural` remains the authoritative source.
 
 ## The Decoupled Output Bridge
 
 To ensure deterministic, type-safe behavior, the plugin enforces a strict decoupled bridge between AI text generation and JavaScript object hydration:
 
-* **For Point-in-Time Parsing (`parseAI`)**: The LLM is instructed to return a strict local ISO 8601 string without a timezone offset or 'Z' suffix (e.g. `"2026-11-26T00:00:00"`). The plugin immediately constructs a native `new Tempo()` instance with caller-defined timezone and calendar context.
+* **For Point-in-Time Parsing (`parseAI`)**: The LLM emits a structured `plan` (preferred) alongside a fallback local ISO 8601 string. Tempo evaluates `plan` deterministically (preserving offsets across DST fall-back hours) or constructs a `new Tempo()` instance from `iso` with caller-defined timezone and calendar context.
 * **For Structured Functions (`formatAI`, `extractAI`, `diffAI`, `contextAI`)**: The LLM completes rigid JSON schemas validated against strict boundary rules, instantiating typed result objects (`TempoAiFormatResult`, `TempoAiExtractResult`, `TempoAiDiffResult`, `TempoContext`).
 * **For Intervals & Generators (`scheduleAI`, `recurrenceAI`)**: The plugin hydrates interval boundaries into a proxied `Interval<Tempo>` or exposes an iterable generator yielding sequential `Tempo` instances.
 
