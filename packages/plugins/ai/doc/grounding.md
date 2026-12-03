@@ -45,7 +45,7 @@ LLMs are language predictors, not calculators. While they excel at cultural know
 To solve this without sacrificing natural-language flexibility, `parseAI()` and `extractAI()` split the problem in two:
 
 1. **The LLM handles semantics**: Translating unstructured prose, idioms, and holiday knowledge into a structured JSON **`plan`** (or `startPlan` / `endPlan` in `extractAI`), such as *"1st Tuesday of November 2027, then step backward to Friday"*.
-2. **Tempo handles the math**: Executing that plan deterministically via `Temporal` arithmetic (`evaluateDatePlan`), preserving exact DST wall-clock offsets, leap years, and active calendar boundaries—overriding any hallucinated raw `iso` the model may have emitted alongside it.
+2. **Tempo handles the math**: Executing that plan deterministically via `Temporal` arithmetic (`evaluateDatePlan`), preserving exact DST wall-clock offsets, leap years, and active calendar boundaries—overriding any hallucinated `iso` the model may have emitted alongside it (note that if the model explicitly returns `iso: 'INVALID'`, plan evaluation is skipped so unparseable/gibberish rejections are respected).
 
 > [!NOTE]
 > **Fallback & Limitations**: If a provider omits `plan` (or the expression relies on lunar/non-Gregorian holiday tables such as Eid, Diwali, or Chinese New Year outside the plan grammar), the plugin falls back gracefully to the model's `iso` string. Remember that Tempo guarantees the calendar math *given* the rule—if a model misstates a cultural rule itself, pairing with `@tempo-kit/plugin-holidays` or `@tempo-kit/plugin-cultural` remains the authoritative source.
