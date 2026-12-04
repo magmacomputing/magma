@@ -161,7 +161,7 @@ nyc.equals(tokyo, 'day');                // true (same calendar day in New York)
 nyc.equals('2026-05-10T23:00:00', { unit: 'day' }); // true (raw string inherits nyc's timezone)
 nyc.equals('week');                      // Is `nyc` in the current ISO week? (compares against now)
 ```
-👉 **Learn More:** See [Comparing & Checking Equality](../2-core-concepts/tempo.getters.md#comparing--checking-equality) for supported units, `{ unit }` options, and timezone projection rules.
+👉 **Learn More:** See [Comparisons & Predicates](../2-core-concepts/tempo.compare.md) for supported units, `{ unit }` options, `t.is.*` predicates, and timezone projection rules.
 
 ---
 

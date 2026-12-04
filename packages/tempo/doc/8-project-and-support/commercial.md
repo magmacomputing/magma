@@ -34,5 +34,5 @@ Ready to discuss your project? Get in touch with our engineering team:
 ---
 
 ::: info
-Tempo Core is 100% open source under the MIT license. Our professional services are designed to complement the open-source library with deep domain expertise, custom plugin engineering, and enterprise SLA support.
+`tempo-kit` is 100% open source under the MIT license. Our professional services are designed to complement the open-source library with deep domain expertise, custom plugin engineering, and enterprise SLA support.
 :::

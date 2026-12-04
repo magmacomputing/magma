@@ -54,7 +54,7 @@ An instant scratchpad for testing custom algorithms, experimental plugin imports
 ## Key Capabilities
 
 ### 1. Preloaded Official Plugins
-Both environments pre-register the core Tempo instance along with default official plugins:
+Both environments pre-register the standard `Tempo` class along with default official plugins:
 - `@tempo-kit/plugin-geo`
 - `@tempo-kit/plugin-celestial`
 

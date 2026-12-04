@@ -8,7 +8,7 @@ Timings were captured over **1,000 iterations** to measure micro-overhead and co
 
 | Method | Total Time | µs / op | Notes |
 | :--- | :--- | :--- | :--- |
-| **Default (Lazy Proxy)** | 523.14ms | **523.14µs** | Current $O(1)$ constructor. |
+| **Default (Lazy Proxy)** | 523.14ms | **523.14µs** | $O(1)$ constructor. |
 | **Eager Simulation** | 1394.51ms | **1394.51µs** | **~2.7x slower** (simulating pre-refactor impact). |
 | **Fast-Fail @sync** | 359.04ms | **359.04µs** | Rejected instantly by the Master Guard. |
 | **Object.create Baseline** | 0.22ms | 0.22µs | Raw JS overhead for comparison. |

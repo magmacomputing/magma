@@ -22,8 +22,8 @@ The **`.zdt`** getter provides direct, zero-overhead access to the underlying na
 | **`.mm`**<br>`zdt.month` | `number` | Month number (1 = Jan, 12 = Dec) | `10` |
 | **`.dd`**<br>`zdt.day` | `number` | Day of the month (1–31) | `24` |
 | **`.dim`**<br>`zdt.daysInMonth` | `number` | Total days in the month (28–31) | `31` |
-| **`.era`**<br>`getTemporalEra(zdt)` | `string` | Canonical calendar era identifier (falls back to `'ce'` / `'bce'` on calendars without Temporal eras, such as `iso8601`, `chinese` and `dangi`; use `t.zdt.era` for raw Temporal) | `'ce'`, `'bce'`, `'reiwa'` |
-| **`.eon`**<br>`getTemporalEra(zdt).eraYear` | `number` | Positive integer year within current `.era` <sup>[[1]](#fn-eon)</sup> (use `t.zdt.eraYear` for raw Temporal) | `2026`, `4` |
+| **`.era`**<br>`zdt.era` | `string` | Canonical calendar era identifier (falls back to `'ce'` / `'bce'` on calendars where `zdt.era` is `undefined`, such as `iso8601`, `chinese`, and `dangi`) | `'ce'`, `'bce'`, `'reiwa'` |
+| **`.eon`**<br>`zdt.eraYear` | `number` | Positive integer year within current `.era` <sup>[[1]](#fn-eon)</sup> (derived from `.yy` when `zdt.eraYear` is `undefined`) | `2026`, `4` |
 | **`.jj`** | `number` | Integer Julian Day number for the local ISO date (ignoring time of day) <sup>[[2]](#fn-jj)</sup> | `2461331` |
 
 <small>
@@ -50,7 +50,7 @@ The **`.zdt`** getter provides direct, zero-overhead access to the underlying na
 | Getter / Temporal | Type | Description | Example |
 | :--- | :--- | :--- | :--- |
 | **`.yow`**<br>`zdt.yearOfWeek` | `number` | 4-digit ISO week-numbering year | `2026` |
-| **`.woy`**<br>`zdt.weekOfYear` | `number` | ISO week number of the year (1–53; canonical, supersedes legacy `.ww`) | `43` |
+| **`.woy`**<br>`zdt.weekOfYear` | `number` | ISO week number of the year (1–53) | `43` |
 | **`.dow`**<br>`zdt.dayOfWeek` | `number` | ISO weekday number (1 = Mon, 7 = Sun) | `6` |
 | **`.doy`**<br>`zdt.dayOfYear` | `number` | Day of the year (1–366) | `297` |
 
@@ -84,50 +84,7 @@ The **`.zdt`** getter provides direct, zero-overhead access to the underlying na
 
 ## ⚖️ Comparing & Checking Equality {#comparing--checking-equality}
 
-Tempo provides unified static and instance methods for ordering and equality checks without manual timestamp math:
-
-| Method | Signature | Returns | Purpose |
-| :--- | :--- | :--- | :--- |
-| **`Tempo.compare()`** | `(tempo1?, tempo2?, unitOrOptions?)` | `-1 \| 0 \| 1` | Compares two dates chronologically (`tempo2` defaults to now when omitted; usable directly in `Array.prototype.sort(Tempo.compare)`). |
-| **`Tempo.equals()`** | `(tempo1?, tempo2?, unitOrOptions?)` | `boolean` | Returns `true` when both values are valid and match at exact instant or at the requested unit boundary. |
-| **`t.equals()`** | `(other?, unitOrOptions?)` / `(unitOrOptions)` | `boolean` | Instance shorthand delegating to `Tempo.equals(t, other, unitOrOptions)`, or comparing `t` against now when passed a single unit / `{ unit }` options argument. |
-
-### Exact Instant vs. Unit Granularity
-
-When the third argument (`unitOrOptions`) is omitted, Tempo compares exact nanosecond instants (`epoch.ns`). Unlike native `Temporal.ZonedDateTime.prototype.equals()`—which returns `false` if timezones or calendars differ—`Tempo.equals(a, b)` treats matching instants across different timezones as equal.
-
-Passing a `CompareUnit` string or `CompareOptions` object (`{ unit }`) evaluates both operands at that boundary instead:
-
-```typescript
-const morning = new Tempo('2026-05-10T08:00:00');
-const evening = new Tempo('2026-05-10T20:15:00');
-
-Tempo.compare(morning, evening);               // -1 (earlier instant)
-Tempo.compare(morning, evening, 'day');        // 0  (same calendar day)
-Tempo.compare(morning, evening, { unit: 'hour' }); // -1
-
-Tempo.equals(morning, evening);                // false
-Tempo.equals(morning, evening, 'day');         // true
-morning.equals(evening, { unit: 'month' });    // true
-morning.equals('week');                        // compares `morning` against now at ISO week granularity
-morning.equals(new Tempo('2026-05-11T08:00:00'), 'time'); // true (08:00:00 wall-clock time)
-```
-
-### Supported Units (`CompareUnit`)
-
-Both unit strings and `{ unit }` objects accept singular or plural unit names as well as shorthand tokens:
-
-- **Calendar boundaries**: `'year'` (`'years'`, `'yy'`), `'month'` (`'months'`, `'mm'`), `'week'` (`'weeks'`, `'ww'`, ISO week-year & week), `'day'` / `'date'` (`'days'`, `'dates'`, `'dd'`)
-- **Time boundaries**: `'hour'` (`'hours'`, `'hh'`), `'minute'` (`'minutes'`, `'mi'`), `'second'` (`'seconds'`, `'ss'`), `'millisecond'` (`'milliseconds'`, `'ms'`), `'microsecond'` (`'microseconds'`, `'us'`), `'nanosecond'` (`'nanoseconds'`, `'ns'`)
-- **Wall-clock time slice**: `'time'` (`'times'`) — compares only time-of-day (`HH:MM:SS.fffffffff`), ignoring the calendar date
-
-Passing a non-string unit or unrecognized unit string throws a `TypeError`.
-
-### Timezone Projection, Anchor Frame & Catch-Mode Behavior
-
-- **Timezone Alignment**: By default, when a unit is specified and `tempo2` is coerced from a raw string or options object without an explicit timezone, it inherits `tempo1`'s timezone and calendar, and unit boundaries are evaluated in `tempo1`'s timezone and calendar.
-- **Explicit Frame (`timeZone`, `calendar`, `anchor`)**: `CompareOptions` (and `EqualOptions`) accept optional `anchor`, `timeZone`, and `calendar` properties to evaluate both operands against a single fixed reference frame (explicit `timeZone`/`calendar` override `anchor` fields when combined)—useful when comparing or sorting mixed-timezone arrays at unit granularity (e.g. `{ unit: 'day', anchor: dates[0] }` or `{ unit: 'day', timeZone: 'UTC', calendar: 'iso8601' }`).
-- **Invalid Dates (Catch Mode)**: If either operand (or `anchor`) is invalid in catch mode (`!t.isValid`), `Tempo.equals()` and `t.equals()` return `false` without throwing, whereas `Tempo.compare()` throws a `RangeError`.
+For chronological sorting (`Tempo.compare()`), exact-instant or unit-granular equality (`Tempo.equals()` / `t.equals()`), and relational/range predicates (`t.is.*`), see the dedicated **[Comparisons & Predicates Guide](./tempo.compare.md)**.
 
 ---
 
@@ -142,6 +99,7 @@ In addition to scalar getters, `Tempo` provides structured sub-namespaces for do
 | **`.geo`** | `Readonly<GeoConfig>` | Geographic coordinates and location data:<br>• `.sphere` (`'north' \| 'south' \| 'equator'`; always resolved)<br>• `.latitude`, `.longitude` (`number \| undefined`)<br>• `.elevation` (`number \| undefined`) | `t.geo.sphere` → `'south'`<br>`t.geo.latitude` → `-33.87` |
 | **`.term`** | `TempoTermRegistry` | Dynamic delegator accessing resolved terminology from loaded `TermPlugin` modules | `t.term.season` → `'summer'`<br>`t.term.quarter` → `'Q1'` |
 | **`.fmt`** | `Record<string,`<br>`string \| undefined>` | Dynamic delegator evaluating named format presets from `Tempo.enums.FORMAT` and `config.registry.formats` | `t.fmt.date` → `'2026-10-24'`<br>`t.fmt.display` → `'Sat, 24 Oct 2026'` |
+| **`.is`** | `TempoPredicates` | Lazy-memoized predicate namespace for relational checks (`before`, `after`, `same`, `between`), calendar/state flags (`leapYear`, `weekend`, `dst`), and custom predicates (see [Comparisons & Predicates](./tempo.compare.md)) | `t.is.weekend()` → `true`<br>`t.is.between(a, b)` → `false` |
 
 ---
 
@@ -163,13 +121,13 @@ Tempo v5 intentionally avoids cluttering the top-level prototype with aliases or
 1. **Tier 1: Core Daily Primitives (`t.*`)**  
    High-frequency getters used across the majority of date applications (`.yy`, `.mm`, `.dd`, `.hh`, `.mi`, `.ss`, `.dim`, `.doy`, `.dow`, `.iso`, `.mon`, etc.).
 2. **Tier 2: Structured Namespaces (`t.<namespace>.*`)**  
-   Domain-specific sub-properties grouped into clean namespaces ([`.epoch`](#structured-namespaces), [`.geo`](#structured-namespaces), [`.intl`](#structured-namespaces), [`.term`](#structured-namespaces)) to prevent flat autocomplete pollution.
+   Domain-specific sub-properties grouped into clean namespaces ([`.epoch`](#structured-namespaces), [`.geo`](#structured-namespaces), [`.intl`](#structured-namespaces), [`.term`](#structured-namespaces), [`.is`](#structured-namespaces)) to prevent flat autocomplete pollution.
 3. **Tier 3: The Native Temporal Gateway (`t.zdt.*`)**  
    Standard TC39 Temporal properties (`.daysInYear`, `.inLeapYear`, `.offsetNanoseconds`, `.hoursInDay`, `.monthCode`) are accessed directly via [`.zdt`](#native-temporal-gateway-zdt) with zero performance overhead and full TypeScript type fidelity.
 
 > [!NOTE]
-> **Why isn't there a `t.diy` or `t.inLeapYear` on root?**  
-> Rather than introducing dozens of cryptic 3-letter abbreviations or wrapping all native Temporal properties, Tempo leaves standardized properties in `t.zdt.*`. If your application or domain requires custom root getters, Tempo is built to be easily extended:
+> **Why aren't properties like `t.diy` or `t.hoursInDay` on root?**  
+> Rather than introducing dozens of cryptic 3-letter abbreviations or wrapping every native Temporal property, Tempo leaves standardized properties in `t.zdt.*` (such as `t.zdt.daysInYear` or `t.zdt.hoursInDay`). If your application or domain requires custom root getters, Tempo is built to be easily extended.
 
 > [!TIP]
 > **Extending Tempo with Custom Getters & Namespaces**  
@@ -179,8 +137,8 @@ Tempo v5 intentionally avoids cluttering the top-level prototype with aliases or
 >   import { Tempo, defineProperties } from 'tempo-kit';
 >
 >   Tempo.use(defineProperties({
->     isWeekend: (t) => t.dow >= 6,
->     quarter: (t) => Math.ceil(t.mm / 3),
+>     isMonthEnd: (t) => t.dd === t.dim,
+>     daysLeftInMonth: (t) => t.dim - t.dd,
 >   }, 'DateExtensions'));
 >   ```
 > - **Structured Sub-Namespaces**: Mount entire custom namespaces (e.g. `t.audit.*` or `t.astro.*`) with automatic proxy resolution and caching using [`defineNamespace`](../3-extending-tempo/tempo.plugin.md).

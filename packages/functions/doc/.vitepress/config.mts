@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitepress'
 
+const docsBase = process.env.VITEPRESS_BASE || '/magma/';
+
 export default defineConfig({
 	title: "tempo-fns",
 	description: "The standard functional library for Temporal.",
-	base: "/magma/functions/",
+	base: `${docsBase}functions/`,
 	vite: {
 		build: {
 			target: 'es2022'

@@ -2,7 +2,7 @@
 
 In the realm of time mathematics, an **Interval** is a continuous segment of time bounded by two fixed points (a start and an end). While a `Duration` represents an *amount* of time (e.g., "5 hours"), an `Interval` is firmly anchored to the timeline (e.g., "9:00 AM to 2:00 PM").
 
-The official [ECMAScript Temporal proposal](https://tc39.es/proposal-temporal/docs/) currently lacks a native `Interval` type. Tempo bridges this gap by providing a mathematically pure, highly optimized `Interval` primitive directly in the core package.
+[ECMAScript Temporal](https://tc39.es/proposal-temporal/docs/) (Temporal v1) has no native `Interval` type. Tempo bridges this gap by providing a mathematically pure, highly optimized `Interval` primitive out of the box.
 
 ## Instantiating an Interval
 

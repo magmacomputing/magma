@@ -6,10 +6,10 @@
 
 ## 🏛️ Centralized Cache Architecture
 
-All date resolution caching—whether triggered by core `Tempo` parsing or the Tempo AI plugin (`parseAI`, `formatAI`, `contextAI`)—is managed centrally by `Tempo.cache`. 
+All date resolution caching—whether triggered by standard `Tempo` parsing or the Tempo AI plugin (`parseAI`, `formatAI`, `contextAI`)—is managed centrally by `Tempo.cache`. 
 
-::: info Cache Behavior: Core Tempo vs. Tempo AI Plugin
-* **Core Tempo**: Caching is **opt-in**. Core date parsing executes at sub-microsecond speeds using standard regex matching. `Tempo.cache` is consulted when you seed a static glossary or enable caching.
+::: info Cache Behavior: Standard Tempo vs. Tempo AI Plugin
+* **Standard Tempo**: Caching is **opt-in**. Built-in date parsing executes at sub-microsecond speeds using standard regex matching. `Tempo.cache` is consulted when you seed a static glossary or enable caching.
 * **Tempo AI Plugin**: Caching is **automatic**. To eliminate network latency (~500ms+) and avoid redundant LLM API billing, AI functions (like `parseAI`) automatically check `Tempo.cache` before sending network requests and cache every successful LLM resolution.
 :::
 
@@ -60,7 +60,7 @@ Tempo provides multiple mechanisms for augmenting parsing intelligence. Choosing
 
 | Mechanism | Tier / Location | Evaluation Model | Best Used For... |
 | :--- | :--- | :--- | :--- |
-| **Glossary** (`Tempo.cache`) | Core Engine | Zero-cost $O(1)$ Map lookup | Pre-calculated static ISO date/time strings or exact business dates. |
+| **Glossary** (`Tempo.cache`) | Built-in Engine | Zero-cost $O(1)$ Map lookup | Pre-calculated static ISO date/time strings or exact business dates. |
 | **Aliases / Events / Periods** (`registry.events` / `periods`) | Registry Engine | Dynamic function or target string | Computing dynamic business dates (e.g. `'deadline' => () => this.add({ days: 30 })`). |
 | **Snippet / Layouts** (`registry.snippets` / `layouts`) | Parser Planner | Regex pattern matcher | Structural natural language formats (e.g. `yyyy/mm/dd` or custom date tokens). |
 

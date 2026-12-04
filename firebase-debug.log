@@ -1,0 +1,107 @@
+[debug] [2026-12-04T22:45:05.658Z] ----------------------------------------------------------------------
+[debug] [2026-12-04T22:45:05.661Z] Command:       /home/michael/.local/share/fnm/node-versions/v26.10.0/installation/bin/node /run/user/1000/fnm_multishells/6157_1796331161389/bin/firebase hosting:sites:create tempo-kit --project tempo-kit
+[debug] [2026-12-04T22:45:05.661Z] CLI Version:   15.38.1
+[debug] [2026-12-04T22:45:05.661Z] Platform:      linux
+[debug] [2026-12-04T22:45:05.661Z] Node Version:  v26.10.0
+[debug] [2026-12-04T22:45:05.662Z] Detected Agent: unknown
+[debug] [2026-12-04T22:45:05.662Z] Time:          Sat Dec 05 2026 09:45:05 GMT+1100 (Australian Eastern Daylight Time)
+[debug] [2026-12-04T22:45:05.662Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-04T22:45:05.671Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-04T22:45:05.671Z] > authorizing via signed-in user (michael@magmacomputing.com.au)
+[debug] [2026-12-04T22:45:05.675Z] [iam] checking project tempo-kit for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-04T22:45:05.690Z] Checked if tokens are valid: false, expires at: 1791354201750
+[debug] [2026-12-04T22:45:05.690Z] Checked if tokens are valid: false, expires at: 1791354201750
+[debug] [2026-12-04T22:45:05.690Z] > refreshing access token with scopes: []
+[debug] [2026-12-04T22:45:05.692Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-04T22:45:05.693Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-04T22:45:06.055Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-12-04T22:45:06.056Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-04T22:45:06.084Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit:testIamPermissions [none]
+[debug] [2026-12-04T22:45:06.084Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit:testIamPermissions  x-goog-user-project=tempo-kit
+[debug] [2026-12-04T22:45:06.084Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-04T22:45:07.172Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit:testIamPermissions 200
+[debug] [2026-12-04T22:45:07.172Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-04T22:45:07.174Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:07.174Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:07.174Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/firebasehosting.googleapis.com [none]
+[debug] [2026-12-04T22:45:07.175Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/firebasehosting.googleapis.com  x-goog-user-project=tempo-kit
+[debug] [2026-12-04T22:45:08.758Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/firebasehosting.googleapis.com 200
+[debug] [2026-12-04T22:45:08.758Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/firebasehosting.googleapis.com [omitted]
+[debug] [2026-12-04T22:45:08.775Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:08.775Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:08.775Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/cloudresourcemanager.googleapis.com [none]
+[debug] [2026-12-04T22:45:08.775Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/cloudresourcemanager.googleapis.com  x-goog-user-project=tempo-kit
+[debug] [2026-12-04T22:45:09.169Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/cloudresourcemanager.googleapis.com 200
+[debug] [2026-12-04T22:45:09.170Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/tempo-kit/services/cloudresourcemanager.googleapis.com [omitted]
+[debug] [2026-12-04T22:45:09.185Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:09.186Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:09.186Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit [none]
+[debug] [2026-12-04T22:45:09.471Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit 200
+[debug] [2026-12-04T22:45:09.472Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/tempo-kit {"projectNumber":"604560428404","projectId":"tempo-kit","lifecycleState":"ACTIVE","name":"tempo-kit","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2026-12-04T22:43:30.437Z","parent":{"type":"organization","id":"886455850064"}}
+[debug] [2026-12-04T22:45:09.472Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:09.473Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:09.473Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites siteId=tempo-kit&validateOnly=true
+[debug] [2026-12-04T22:45:09.473Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites {"appId":""}
+[debug] [2026-12-04T22:45:11.343Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites 409
+[debug] [2026-12-04T22:45:11.343Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites {"error":{"code":409,"message":"Site `projects/604560428404/sites/tempo-kit` already exists.","status":"ALREADY_EXISTS"}}
+[warn] ⚠  Request to https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites?siteId=tempo-kit&validateOnly=true had HTTP Error: 409, Site `projects/604560428404/sites/tempo-kit` already exists. 
+[debug] [2026-12-04T22:45:37.215Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:37.215Z] Checked if tokens are valid: true, expires at: 1796427904056
+[debug] [2026-12-04T22:45:37.216Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites siteId=tempo-kit&validateOnly=true
+[debug] [2026-12-04T22:45:37.216Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites {"appId":""}
+[debug] [2026-12-04T22:45:39.065Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites 409
+[debug] [2026-12-04T22:45:39.065Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites {"error":{"code":409,"message":"Site `projects/604560428404/sites/tempo-kit` already exists.","status":"ALREADY_EXISTS"}}
+[warn] ⚠  Request to https://firebasehosting.googleapis.com/v1beta1/projects/604560428404/sites?siteId=tempo-kit&validateOnly=true had HTTP Error: 409, Site `projects/604560428404/sites/tempo-kit` already exists. 
+[debug] [2026-12-04T22:45:51.001Z] ExitPromptError: User force closed the prompt with SIGINT
+    at Interface.sigint (/home/michael/.local/share/fnm/node-versions/v26.10.0/installation/lib/node_modules/firebase-tools/node_modules/@inquirer/core/dist/commonjs/lib/create-prompt.js:101:37)
+    at Interface.emit (node:events:514:20)
+    at [_ttyWrite] [as _ttyWrite] (node:internal/readline/interface:1353:18)
+    at ReadStream.onkeypress (node:internal/readline/interface:292:20)
+    at ReadStream.emit (node:events:526:24)
+    at emitKeys (node:internal/readline/utils:371:14)
+    at emitKeys.next (<anonymous>)
+    at ReadStream.onData (node:internal/readline/emitKeypressEvents:64:36)
+    at ReadStream.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:576:12)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2026-12-04T22:58:33.826Z] ----------------------------------------------------------------------
+[debug] [2026-12-04T22:58:33.828Z] Command:       /home/michael/.local/share/fnm/node-versions/v26.10.0/installation/bin/node /run/user/1000/fnm_multishells/6157_1796331161389/bin/firebase init hosting:github
+[debug] [2026-12-04T22:58:33.829Z] CLI Version:   15.38.1
+[debug] [2026-12-04T22:58:33.829Z] Platform:      linux
+[debug] [2026-12-04T22:58:33.829Z] Node Version:  v26.10.0
+[debug] [2026-12-04T22:58:33.829Z] Detected Agent: unknown
+[debug] [2026-12-04T22:58:33.829Z] Time:          Sat Dec 05 2026 09:58:33 GMT+1100 (Australian Eastern Daylight Time)
+[debug] [2026-12-04T22:58:33.829Z] ----------------------------------------------------------------------
+[debug] 
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  /home/michael/Project/magma
+
+[info] 
+=== Project Setup
+[info] 
+[info] First, let's associate this project directory with a Firebase project.
+[info] You can create multiple project aliases by running firebase use --add, 
+[info] 
+[debug] [2026-12-04T22:58:52.427Z] ExitPromptError: User force closed the prompt with SIGINT
+    at Interface.sigint (/home/michael/.local/share/fnm/node-versions/v26.10.0/installation/lib/node_modules/firebase-tools/node_modules/@inquirer/core/dist/commonjs/lib/create-prompt.js:101:37)
+    at Interface.emit (node:events:514:20)
+    at [_ttyWrite] [as _ttyWrite] (node:internal/readline/interface:1353:18)
+    at ReadStream.onkeypress (node:internal/readline/interface:292:20)
+    at ReadStream.emit (node:events:526:24)
+    at emitKeys (node:internal/readline/utils:371:14)
+    at emitKeys.next (<anonymous>)
+    at ReadStream.onData (node:internal/readline/emitKeypressEvents:64:36)
+    at ReadStream.emit (node:events:514:20)
+    at addChunk (node:internal/streams/readable:576:12)
+[error] 
+[error] Error: An unexpected error has occurred.
