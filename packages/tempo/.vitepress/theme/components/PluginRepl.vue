@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { withBase } from 'vitepress';
 import { SNIPPETS as DEFAULT_SNIPPETS } from '../data/snippets.manifest.js';
 
 const props = withDefaults(
@@ -25,13 +26,13 @@ const activeSnippet = computed(() => {
 });
 
 const iframeSrc = computed(() => {
-  const base = '/magma/repl/index.html';
+  const base = withBase('/repl/index.html');
   const codeParam = activeSnippet.value ? `#code=${btoa(encodeURIComponent(activeSnippet.value))}` : '';
   return `${base}?embed=true&plugin=${encodeURIComponent(props.plugin)}${codeParam}`;
 });
 
 const fullReplLink = computed(() => {
-  const base = '/magma/repl/index.html';
+  const base = withBase('/repl/index.html');
   const codeParam = activeSnippet.value ? `#code=${btoa(encodeURIComponent(activeSnippet.value))}` : '';
   return `${base}?plugin=${encodeURIComponent(props.plugin)}${codeParam}`;
 });
