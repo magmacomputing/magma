@@ -47,7 +47,7 @@ console.log(schedule.minutes.allowed.has(5)); // true
 
 ## Supported Syntax
 
-The tokenizer currently supports standard 5-field UNIX cron syntax: `minute hour day(month) month day(week)`.
+The tokenizer supports standard 5-field UNIX cron syntax: `minute hour day(month) month day(week)`.
 
 Features supported:
 - **`*`**: Match all values

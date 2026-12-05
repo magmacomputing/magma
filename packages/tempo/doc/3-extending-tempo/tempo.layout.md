@@ -121,11 +121,11 @@ console.log(regex.source);
 
 When prompting AI assistants (Cursor, GitHub Copilot, ChatGPT, Claude) to write custom `Tempo` regular expression snippets and layout extensions:
 
-1. **Ingest AI Rules**: Provide the assistant with our official `llms.txt` rules by referencing `@https://tempo.magmacomputing.com.au/llms.txt` in Cursor or pasting `llms.txt` context into ChatGPT.
+1. **Ingest AI Rules**: Provide the assistant with our official `llms.txt` rules by referencing `@https://tempo-kit.web.app/llms.txt` in Cursor or pasting `llms.txt` context into ChatGPT.
 2. **Explicit Token Request**: Ask the LLM to use Tempo's standard snippet tokens (`{yy}`, `{mm}`, `{dd}`, `{hh}`, `{mi}`, `{ss}`, `{tz}`) rather than raw, un-anchored regular expressions.
 3. **Example AI Prompt**:
    ```text
-   "Using https://tempo.magmacomputing.com.au/llms.txt, register a custom layout for strings like '20-05-2024' using Tempo.init({ registry: { layouts: { ... } } }) and snippet tokens."
+   "Using https://tempo-kit.web.app/llms.txt, register a custom layout for strings like '20-05-2024' using Tempo.init({ registry: { layouts: { ... } } }) and snippet tokens."
    ```
 
 ---

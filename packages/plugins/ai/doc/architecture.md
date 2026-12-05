@@ -65,12 +65,12 @@ When dispatching requests via `transport.ts`, all provider fields (`key`, `url`,
 
 ### Dynamic Provider Manifests & Remote Endpoint Trust
 
-By default, `@tempo-kit/plugin-ai` lazily fetches provider defaults (model IDs, endpoints, token parameter keys) from `https://tempo.magmacomputing.com.au/providers.v1.json` once per application lifecycle.
+By default, `@tempo-kit/plugin-ai` lazily fetches provider defaults (model IDs, endpoints, token parameter keys) from `https://tempo-kit.web.app/providers.v1.json` once per application lifecycle.
 
 - **Remote Manifest Trust & Endpoint Enforcement**:
-  - `remoteConfigUrl` is restricted to fixed trusted hosts (`tempo.magmacomputing.com.au` or trusted internal HTTPS endpoints).
-  - Any dynamic `provider.url` values received from the manifest or dynamically returned via `fetchDefaults` are strictly validated against an enforced provider host allowlist (or must use verified HTTPS/localhost origins) before `getResolvedProviderDefaults()` merges them into runtime provider configurations. Untrusted or unauthenticated endpoints are rejected and stripped before merging.
-- **Validation on `fetchDefaults` Hook**: The exact same host allowlist and HTTPS origin verification is enforced when resolving custom provider options via the `fetchDefaults` callback. Any dynamic hook attempting to return unauthenticated or disallowed host URLs will have the `url` property safely discarded.
+  - `remoteConfigUrl` must use `https:` (or `http://localhost` / `http://127.0.0.1`), enforced by `isValidManifestUrl()`. It is not restricted to a fixed host allowlist, so applications must not pass untrusted user-supplied URLs to `remoteConfigUrl`.
+  - Any dynamic `provider.url` values received from the manifest or dynamically returned via `fetchDefaults` must use verified HTTPS or localhost origins before `getResolvedProviderDefaults()` merges them into runtime provider configurations. HTTPS validation alone does not enforce a provider host allowlist, so manifest content must also be trusted. Unauthenticated HTTP (non-localhost) or malformed URLs are rejected and stripped before merging.
+- **Validation on `fetchDefaults` Hook**: The same HTTPS/localhost origin verification is enforced when resolving custom provider options via the `fetchDefaults` callback. Any dynamic hook attempting to return non-HTTPS (non-localhost) or malformed URLs will have the `url` property safely discarded.
 - **Async Resolution & Promise Lifecycle**: `initAI()` returns a `Promise<void>`.
   - **Synchronous Fire-and-Forget**: Calling `initAI(...)` synchronously without `await` immediately initializes system state with compiled local provider defaults (`DEFAULT_PROVIDERS`). You can execute `parseAI()` immediately on the next line without blocking. The remote manifest is fetched in the background and transparently updates provider defaults once received.
   - **Guaranteed Remote Resolution**: If your application strictly requires remote provider defaults to be resolved before executing your first AI request, you can `await initAI(...)`:

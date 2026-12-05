@@ -1,6 +1,6 @@
-# Tempo: Immutable Date-Time Engine & AI Syntax Rules (v5.1.0)
+# Tempo: Immutable Date-Time Engine & AI Syntax Rules (v5.1.1)
 
-> Tempo (v5.1.0) is an immutable TypeScript date-time engine built around the ECMAScript Temporal API. It provides type-safe parsing, formatting, relative time arithmetic, and extensible layout matching across Browser and Node.js environments.
+> Tempo (v5.1.1) is an immutable TypeScript date-time engine built around the ECMAScript Temporal API. It provides type-safe parsing, formatting, relative time arithmetic, and extensible layout matching across Browser and Node.js environments.
 
 ## Core Architectural Rules & Philosophy
 - **Temporal Engine**: Tempo uses native `Temporal` in modern runtimes or `@js-temporal/polyfill`. Never instantiate legacy JavaScript `Date`.
@@ -32,7 +32,7 @@
 | `{*}` | Wildcard placeholder in format masks | Matches any arbitrary substring |
 
 ## Key Module Links
-- [Full Documentation Concatenation](/llms-full.txt): Complete raw markdown documentation for RAG ingestion.
+- [Full Documentation Concatenation](https://tempo-kit.web.app/llms-full.txt): Complete raw markdown documentation for RAG ingestion.
 - [AI Plugin Capabilities](https://github.com/magmacomputing/magma/tree/main/packages/plugins/ai): Natural language parsing (`parseAI`), slot scheduling (`scheduleAI`), and recurrence rule resolution (`recurrenceAI`).
 - [Dialects Plugin](https://github.com/magmacomputing/magma/tree/main/packages/plugins/dialects): Interoperability with Unicode LDML / Luxon, POSIX strftime, and Moment.js format masks, plus migration helper via `Tempo.dialects.explain()`.
 - [Layout Patterns & Regex Snippets](https://github.com/magmacomputing/magma/tree/main/packages/tempo/doc/3-extending-tempo/tempo.layout.md): Guide to writing regex layouts and snippets.

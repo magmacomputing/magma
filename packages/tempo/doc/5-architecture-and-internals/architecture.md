@@ -156,7 +156,7 @@ Tempo consolidates all Event and Period alias logic into a deeply optimized **`A
 - **Hierarchical Registry**: Aliases operate in a strict prototype-aware chain. A local `Tempo` instance can deploy its own private aliases that safely shadow global implementations, all while sharing the underlying resolution engines.
 - **Rich Metadata**: Every resolution returns a strict `AliasResult`, providing the Parser with immediate categorical knowledge of the alias's origin (global vs local), structural type, and clock-snapping requirements.
 - **Clock Snapping**: Time-based aliases (e.g. `8:00`) are mathematically "snapped" to absolute precision, clearing sub-second drift (ms, us, ns) directly during the resolution phase.
-- **Decoupled Registration**: By deprecating legacy raw objects, the modern registry is highly protected against accidental mutation and supports high-efficiency, version-aware monitoring.
+- **Decoupled Registration**: By encapsulating registry entries rather than exposing raw objects, the registry is protected against accidental mutation and supports high-efficiency, version-aware monitoring.
 
 ### 📈 Validation & Performance
 The algorithmic efficiency of the Master Guard and the success of the Zero-Cost objective remain strictly validated via core benchmarking:

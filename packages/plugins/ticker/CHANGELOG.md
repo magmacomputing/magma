@@ -2,6 +2,11 @@
 
 All notable changes to the `@tempo-kit/plugin-ticker` project will be documented in this file.
 
+## [3.0.1] - 2026-12-05
+
+### Changed
+- **Documentation Links**: Updated README documentation and REPL sandbox links to `https://tempo-kit.web.app`.
+
 ## [3.0.0] - 2026-11-27
 
 ### Breaking Changes

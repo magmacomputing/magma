@@ -6,7 +6,7 @@
 
 `Tempo` expects the host environment to provide `Temporal`, either through native runtime support or a user-supplied polyfill.
 
-`Temporal` is the modern [ECMAScript date-time API](https://tc39.es/proposal-temporal/) shipping natively in modern environments (Deno 2.7+, Node.js 26+, Chrome 144+, Firefox 139+). Note that Safari/iOS currently do not support Temporal natively and require a polyfill. You can verify current browser support at [caniuse.com/temporal](https://caniuse.com/temporal). To avoid needlessly inflating package sizes for modern apps, `Tempo` does not bundle a `Temporal` polyfill by default.
+`Temporal` is the modern [ECMAScript date-time API](https://tc39.es/proposal-temporal/) shipping natively in modern environments (Deno 2.7+, Node.js 26+, Chrome 144+, Firefox 139+). In environments that do not yet support Temporal natively (check [caniuse.com/temporal](https://caniuse.com/temporal)), bundle `@js-temporal/polyfill`. To avoid needlessly inflating package sizes for modern apps, `Tempo` does not bundle a `Temporal` polyfill by default.
 
 ::: warning
 Node.js environments that ship `Temporal` behind a feature flag (`--harmony-temporal`) may have incomplete implementations. For stability, we strongly recommend using `@js-temporal/polyfill` instead of the native flag until you upgrade to an official unflagged release.
@@ -94,7 +94,7 @@ Tempo provides multiple native browser distribution formats. Here is the quick b
 
 ### 1. The Global Bundle (Standard Usage)
 
-The easiest way to use Tempo natively in the browser is via the pre-optimized ESM bundle. It includes the entire core engine in a single file, eliminating network waterfall effects.
+The easiest way to use Tempo natively in the browser is via the pre-optimized ESM bundle. It includes the full `tempo-kit` engine in a single file, eliminating network waterfall effects.
 
 ```html
 <script type="importmap">
@@ -130,7 +130,7 @@ While you *could* import directly from the URL everywhere, the best practice is 
   "imports": {
     "@js-temporal/polyfill": "https://esm.sh/@js-temporal/polyfill@0.5.1",
     "tempo-kit": "https://esm.sh/tempo-kit@5",
-    "@tempo-kit/plugin-ticker": "https://esm.sh/@tempo-kit/plugin-ticker@2"
+    "@tempo-kit/plugin-ticker": "https://esm.sh/@tempo-kit/plugin-ticker@3"
   }
 }
 </script>
@@ -174,41 +174,42 @@ To use **Tempo Plugins** via a static CDN, you simply need to explicitly map the
   "imports": {
     "@js-temporal/polyfill": "https://cdn.jsdelivr.net/npm/@js-temporal/polyfill@0.5.1/dist/index.esm.js",
     "tempo-kit": "https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/tempo.index.js",
+    "tempo-kit/library": "https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/library.index.js",
     "tempo-kit/plugin/sdk": "https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/plugin/plugin.sdk.js",
     "tempo-fns": "https://cdn.jsdelivr.net/npm/tempo-fns@1/dist/index.js",
 
-    "@tempo-kit/plugin-celestial": "https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-celestial@1/dist/index.js",
-    "@tempo-kit/plugin-ticker": "https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-ticker@2/dist/index.js"
+    "@tempo-kit/plugin-celestial": "https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-celestial@2/dist/index.js",
+    "@tempo-kit/plugin-ticker": "https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-ticker@3/dist/index.js"
   }
 }
 </script>
 ```
 
 > [!WARNING] Cache Busting
-> The jsdelivr CDN aggressively caches major version tags (like `@4`). When relying on precise module resolution for plugins, it is highly recommended to use explicit patch versions (like `@4.0.0`) to avoid fetching mismatched or outdated sub-modules.
+> The jsdelivr CDN aggressively caches major version tags (like `@5`). When relying on precise module resolution for plugins, it is highly recommended to use explicit patch versions (like `@5.1.1`) to avoid fetching mismatched or outdated sub-modules.
 
 ---
 
-## 📦 Browser (Global Variable / Plugins)
+## 📦 Browser (Classic `<script>` / Non-ESM)
 
-If you aren't using ESM or just want a simple `<script>` tag for rapid prototyping, use our unified `Magma` global bundles. This clean approach ensures all plugins share a single, collision-free namespace on the `window` object.
+For non-ESM environments using classic `<script>` tags, the UMD bundles attach to a shared `window.TempoKit` namespace (`TempoKit.Tempo`, `TempoKit.plugins`) so `tempo-kit` and its plugins stay collision-free on `window`.
 
 ```html
 <!-- 1. Load the Temporal Polyfill first -->
 <script src="https://cdn.jsdelivr.net/npm/@js-temporal/polyfill@0.5.1/dist/index.umd.js"></script>
 
-<!-- 2. Load the Tempo Global Bundle (Creates window.Magma) -->
+<!-- 2. Load the Tempo Global Bundle (Creates window.TempoKit) -->
 <script src="https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/tempo.bundle.min.js"></script>
 
-<!-- 3. Load any Community Plugins (Attaches to window.Magma.plugins) -->
-<script src="https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-celestial@1/dist/index.global.min.js"></script>
+<!-- 3. Load any Community Plugins (Attaches to window.TempoKit.plugins) -->
+<script src="https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-celestial@2/dist/index.global.min.js"></script>
 
 <script>
-  // 1. Extract what you need from the Magma namespace
-  const { Tempo, plugins } = Magma;
+  // 1. Extract what you need from the TempoKit namespace
+  const { Tempo, plugins } = TempoKit;
   
-  // 2. Extend the core engine
-  Tempo.use(plugins.celestial);
+  // 2. Extend Tempo with the plugin
+  Tempo.use(plugins.celestial.CelestialPlugin);
 
   // 3. Create your instance!
   const t = new Tempo('next friday');
@@ -251,7 +252,7 @@ We recommend pinning your versions in production environments to ensure stabilit
 
 > [!TIP]
 > Using **Cursor**, **VS Code (GitHub Copilot)**, **Antigravity**, **ChatGPT**, or **Claude**? 
-> Tempo publishes an official [`llms.txt`](https://tempo.magmacomputing.com.au/llms.txt) index to give AI assistants documented project context and reduce hallucinations regarding Tempo's syntax, token grammar, and immutability rules.
+> Tempo publishes an official [`llms.txt`](https://tempo-kit.web.app/llms.txt) index to give AI assistants documented project context and reduce hallucinations regarding Tempo's syntax, token grammar, and immutability rules.
 > 
 > 👉 **[Read the dedicated AI & IDE Integration Guide](./ai-integration.md)** for step-by-step setup instructions for your IDE or tool.
 

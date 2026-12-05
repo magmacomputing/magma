@@ -1,6 +1,6 @@
 {
   "name": "@tempo-kit/plugin-celestial",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tempo plugin to add Terms for location-aware solar twilight events, lunar phase tracking, astronomical seasons and tidal mechanics",
   "type": "module",
   "main": "dist/index.js",

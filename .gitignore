@@ -52,6 +52,8 @@ Thumbs.db
 .~*.xlsx#
 .~*.xlsm#
 .rollup.cache/
+.firebase/
+**/.firebase/
 **/.vitepress/cache/
 **/.vitepress/dist/
 **/.vitepress/.temp/

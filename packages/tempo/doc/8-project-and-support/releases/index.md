@@ -2,6 +2,7 @@
 
 Explore the evolution of Tempo through its version history.
 
+- [Version 6.x (Upcoming)](./v6.x) - Deprecations and planned breaking changes (`window.TempoKit` primary global, `Tempo.enums.LIMIT` removal).
 - [Version 5.x (Current)](./v5.x) - `tempo-kit` namespace, `Tempo.now()` instance factory, `Tempo.extend()`, Civic/Cultural Terms split, and `.span` metrics.
 - [Version 4.x (LTS)](./v4.x) - 100% Open-Source Community Core, Dynamic Functional Context (DFC), and API unification.
 - [Version 3.x](./v3.x) - Removal of deprecated shorthands and major engine hardening.

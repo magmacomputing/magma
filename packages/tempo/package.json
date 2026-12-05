@@ -1,6 +1,6 @@
 {
   "name": "tempo-kit",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -307,14 +307,16 @@
     "docs:dev": "npm run build && tempo-cli build-plugins && npm run docs:api && node bin/build-catalog.mjs && node bin/harvest-plugins.mjs && node bin/generate-llms-txt.mjs && vitepress dev",
     "docs:build": "npm run build && tempo-cli build-plugins && npm run docs:api && node bin/build-catalog.mjs && node bin/harvest-plugins.mjs && node bin/generate-llms-txt.mjs && vitepress build",
     "docs:preview": "vitepress preview",
-    "docs:push": "bash ./bin/push-docs.sh"
+    "docs:push": "bash ./bin/push-docs.sh",
+    "docs:deploy:firebase": "cross-env VITEPRESS_BASE=/ npm run docs:build && cross-env VITEPRESS_BASE=/ npm run docs:build --workspace=tempo-fns && mkdir -p .vitepress/dist/functions && cp -r ../functions/doc/.vitepress/dist/* .vitepress/dist/functions/ && firebase deploy --only hosting"
   },
   "files": [
     "README.md",
     "CHANGELOG.md",
     "SECURITY.md",
     "LICENSE",
-    "dist/"
+    "dist/",
+    "public/llms.txt"
   ],
   "dependencies": {
     "tslib": "^2.9.1"

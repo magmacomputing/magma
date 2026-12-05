@@ -214,13 +214,13 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 
 		// Start invocation 1 (which hangs on manifest resolution)
 		const initPromise1 = initAI({
-			remoteConfigUrl: 'https://tempo.magmacomputing.com.au/manifest-1.json',
+			remoteConfigUrl: 'https://tempo-kit.web.app/manifest-1.json',
 			providers: [{ id: 'groq', key: 'key-invocation-1', model: 'invocation-1-model' }]
 		});
 
 		// Synchronously start invocation 2 (newer)
 		const initPromise2 = initAI({
-			remoteConfigUrl: 'https://tempo.magmacomputing.com.au/manifest-2.json',
+			remoteConfigUrl: 'https://tempo-kit.web.app/manifest-2.json',
 			providers: [{ id: 'groq', key: 'key-invocation-2', model: 'invocation-2-model' }]
 		});
 		await initPromise2;
@@ -262,7 +262,7 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementationOnce(() => manifestPromise as any);
 
 		const inFlightInit = initAI({
-			remoteConfigUrl: 'https://tempo.magmacomputing.com.au/manifest-slow.json',
+			remoteConfigUrl: 'https://tempo-kit.web.app/manifest-slow.json',
 			providers: [{ id: 'groq', key: 'slow-key' }]
 		});
 
@@ -293,7 +293,7 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 			})
 		);
 
-		const result = await loadRemoteManifest('https://tempo.magmacomputing.com.au/providers-oversized.json');
+		const result = await loadRemoteManifest('https://tempo-kit.web.app/providers-oversized.json');
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 		expect(result).toBeNull();
 	});
@@ -319,13 +319,13 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 			new Response(stream, { status: 200 })
 		);
 
-		const result = await loadRemoteManifest('https://tempo.magmacomputing.com.au/stream-oversized.json');
+		const result = await loadRemoteManifest('https://tempo-kit.web.app/stream-oversized.json');
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 		expect(result).toBeNull();
 		expect(cancelled).toBe(true);
 
 		// Subsequent call should hit cache and return empty cached manifest without fetching again
-		const cachedResult = await loadRemoteManifest('https://tempo.magmacomputing.com.au/stream-oversized.json');
+		const cachedResult = await loadRemoteManifest('https://tempo-kit.web.app/stream-oversized.json');
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 		expect(cachedResult).toEqual({});
 	});
@@ -352,14 +352,14 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 			new Response(stream, { status: 200 })
 		);
 
-		const result = await loadRemoteManifest('https://tempo.magmacomputing.com.au/stream-valid.json');
+		const result = await loadRemoteManifest('https://tempo-kit.web.app/stream-valid.json');
 		expect(result).toEqual({
 			groq: { model: 'chunked-groq-model' },
 		});
 	});
 
 	it('should merge remote manifest entries containing tiered models into getResolvedProviderDefaults', async () => {
-		const manifestUrl = 'https://tempo.magmacomputing.com.au/manifest-tiered.json';
+		const manifestUrl = 'https://tempo-kit.web.app/manifest-tiered.json';
 		const mockManifest = {
 			version: '1.2',
 			providers: {
@@ -388,7 +388,7 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 	});
 
 	it('should preserve precedence of remote single-model entry over local defaults while maintaining unspecified fields', async () => {
-		const manifestUrl = 'https://tempo.magmacomputing.com.au/manifest-legacy.json';
+		const manifestUrl = 'https://tempo-kit.web.app/manifest-legacy.json';
 		const mockManifest = {
 			version: '1.0',
 			providers: {
@@ -502,7 +502,7 @@ describe('Remote Provider Manifest & Dynamic Defaults', () => {
 				new Response(mockJsoncManifest, { status: 200 })
 			);
 
-			const result = await loadRemoteManifest('https://tempo.magmacomputing.com.au/providers.v1.jsonc');
+			const result = await loadRemoteManifest('https://tempo-kit.web.app/providers.v1.jsonc');
 			expect(result).toBeDefined();
 			expect(result?.groq?.model).toBe('openai/gpt-oss-120b');
 			expect(result?.groq?.url).toBe('https://api.groq.com/openai/v1/chat/completions');

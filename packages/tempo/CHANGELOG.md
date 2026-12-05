@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.1] - 2026-12-05
+
+### Added
+- **Global Namespace (`window.TempoKit`)**: Switched the primary Rollup IIFE global `name` in browser bundles (`dist/tempo.bundle.js`, `dist/tempo.bundle.min.js`) to `TempoKit`, keeping `globalThis.Magma` as a backwards-compatibility alias until `v6.0.0` so existing v5 plugins continue to work.
+
+### Fixed & Changed
+- **Documentation & Terminology Cleanup**:
+  - Updated `installation.md` CDN plugin major versions (`@tempo-kit/plugin-celestial@2`, `@tempo-kit/plugin-ticker@3`) and classic `<script>` guide to use `window.TempoKit`.
+  - Aligned `core` terminology across user documentation (`installation.md`, `tempo.repl.md`, `tempo.cache.md`, `tempo.serializers.md`, `commercial.md`) to refer strictly to `tempo-kit/core`.
+  - Updated `tempo.getters.md` (`zdt.era` / `zdt.eraYear`), removed legacy `.ww` / legacy-API callouts (`tempo.getters.md`, `tempo.debugging.md`, `architecture.md`, `tempo.library.md`), and tightened tentative `"currently"` phrasing across user docs.
+
 ## [5.1.0] - 2026-12-02
 
 ### Added

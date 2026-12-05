@@ -3,12 +3,12 @@
 # @tempo-kit/plugin-spatial
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-spatial"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-spatial?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-spatial/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-spatial"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-spatial?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://magmacomputing.github.io/magma/doc/9-plugins/spatial.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
+  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-spatial"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-spatial?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-spatial/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-spatial"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-spatial?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/spatial.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
 A Community plugin for the [Tempo](https://github.com/magmacomputing/magma) ecosystem providing GIS spatial geometry, Great-Circle navigation, transit velocity, impossible travel anomaly detection, spatial geofencing, and natural solar time offset calculations.
 
-📖 **[Read the Official Spatial Plugin Documentation](https://magmacomputing.github.io/magma/doc/9-plugins/spatial.index.html)**
+📖 **[Read the Official Spatial Plugin Documentation](https://tempo-kit.web.app/doc/9-plugins/spatial.index.html)**
 
 ---
 
@@ -69,7 +69,7 @@ const inside = Tempo.spatial.inBoundingBox(sydney, {
 }); // true
 ```
 
-> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://magmacomputing.github.io/magma/repl/index.html?plugin=spatial)**
+> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=spatial)**
 
 ---
 

@@ -37,14 +37,16 @@ if (typeof (globalThis as any).Temporal === 'undefined') {
 }
 
 
+const docsBase = process.env.VITEPRESS_BASE || '/magma/';
+
 export default withMermaid(defineConfig({
-  base: '/magma/',
+  base: docsBase,
   title: "Tempo",
   description: "The Professional Date-Time Library for Temporal",
   srcDir: '.',
   srcExclude: ['**/plan/**', '**/archive/**', '**/bench/**', '**/scratch/**', 'CHANGELOG.md'],
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/magma/tempo-logo.svg' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${docsBase}tempo-logo.svg` }]
   ],
   themeConfig: {
     search: {

@@ -12,7 +12,7 @@ This document serves as an index summarizing these core library features.
 
 ## 1. Enumerators (`Enum.from`, `Enum.*`)
 
-Tempo uses `Enum.from` (and legacy alias `enumify`) to create heavily-protected, iterable enum-like objects instead of relying on native TypeScript enums.
+Tempo uses `Enum.from` to create heavily-protected, iterable enum-like objects instead of relying on native TypeScript enums.
 
 This allows for structural typing, easy type-safe iteration via static reflection helpers (`Enum.keys()`, `Enum.values()`), and runtime safety without the overhead or compilation quirks of standard TS Enums.
 

@@ -3,7 +3,7 @@
 # @tempo-kit/plugin-dialects
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-dialects"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-dialects?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-dialects/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-dialects"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-dialects?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://magmacomputing.github.io/magma/doc/9-plugins/dialects.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
+  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-dialects"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-dialects?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-dialects/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-dialects"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-dialects?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/dialects.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
 Community plugin for Tempo providing seamless support for external date formatting standards and library dialects, including **Unicode LDML / UTS #35 (Luxon, date-fns)**, **Moment.js / Day.js**, **POSIX `strftime` (C, Python)**, and **Oracle / SQL `TO_CHAR` (PostgreSQL, Snowflake, Redshift)**.
@@ -45,7 +45,7 @@ Tempo.fromFormat('24/10/2026', 'dd/MM/yyyy');
 Tempo.dialects.parse('2026-10-24 15:30:45', 'YYYY-MM-DD HH24:MI:SS', 'sql');
 ```
 
-> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://magmacomputing.github.io/magma/repl/index.html?plugin=dialects)**
+> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=dialects)**
 
 ### 2. Zero-Boilerplate Side-Effect Registration
 
@@ -59,7 +59,7 @@ console.log(t.toFormat('yyyy-MM-dd'));
 
 ## Documentation
 
-📖 **[Read the Official Dialects Plugin Documentation](https://magmacomputing.github.io/magma/doc/9-plugins/dialects.index.html)**
+📖 **[Read the Official Dialects Plugin Documentation](https://tempo-kit.web.app/doc/9-plugins/dialects.index.html)**
 
 ## Licensing
 

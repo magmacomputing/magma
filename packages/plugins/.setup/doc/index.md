@@ -75,7 +75,7 @@ console.log(t.term.astro);
 
 ## 4. Browser & Global Namespace Usage
 
-When using pre-bundled scripts directly in HTML via `<script>` tags, plugins attach to the `Magma.plugins` global object:
+When using pre-bundled scripts directly in HTML via `<script>` tags, plugins attach to the `TempoKit.plugins` global object:
 
 ```html
 <!-- 1. Core Temporal Polyfill & Tempo -->
@@ -83,13 +83,13 @@ When using pre-bundled scripts directly in HTML via `<script>` tags, plugins att
 <script src="https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/tempo.bundle.min.js"></script>
 
 <!-- 2. Plugin Script -->
-<script src="https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-celestial@1/dist/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tempo-kit/plugin-celestial@2/dist/index.global.min.js"></script>
 
 <script>
-  const { Tempo, plugins } = Magma;
+  const { Tempo, plugins } = TempoKit;
 
   // Register the plugin
-  Tempo.use(plugins.celestial);
+  Tempo.use(plugins.celestial.CelestialPlugin);
 
   const t = new Tempo('next friday');
   console.log(t.toString());

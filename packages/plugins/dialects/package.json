@@ -1,6 +1,6 @@
 {
 	"name": "@tempo-kit/plugin-dialects",
-	"version": "2.0.1",
+	"version": "2.0.2",
 	"type": "module",
 	"description": "Tempo Community Plugin: Format dialects for Unicode LDML/Luxon, Moment, POSIX strftime, and Oracle/SQL TO_CHAR",
 	"main": "dist/index.js",

@@ -3,7 +3,7 @@
 # @tempo-kit/plugin-celestial
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-celestial"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-celestial?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-celestial/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-celestial"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-celestial?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://magmacomputing.github.io/magma/doc/9-plugins/celestial.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
+  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-celestial"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-celestial?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-celestial/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-celestial"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-celestial?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/celestial.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
 Tempo plugin for location-aware solar twilight events (`sun`/`solar`), lunar phase tracking (`moon`/`lunar`), and astronomical tidal mechanics (`tide`/`tides`).
@@ -126,7 +126,7 @@ const nextPhaseKey = t.term.lunar.phases[t.term.lunar.index % 8];
 const nextMoonTempo = t.set(`#lunar.${nextPhaseKey}`);
 ```
 
-> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://magmacomputing.github.io/magma/repl/index.html?plugin=celestial)**
+> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=celestial)**
 
 ## Term Lifecycle Hooks (Showcase)
 
@@ -199,7 +199,7 @@ t.format('Tide: {#tide.state} | Season: {#astro.season}');
 
 ## Documentation
 
-For full documentation and live examples, visit the [Celestial Plugin Documentation](https://magmacomputing.github.io/magma/doc/9-plugins/celestial.index.html).
+For full documentation and live examples, visit the [Celestial Plugin Documentation](https://tempo-kit.web.app/doc/9-plugins/celestial.index.html).
 
 ## Licensing
 

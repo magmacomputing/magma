@@ -79,39 +79,6 @@ const internalAliases = [
 	{ find: /^#library\/(.*)\.js$/, replacement: path.resolve(__dirname, '../library/dist/common/runtime/$1.js') },
 	{ find: /^#library\/(.*)$/, replacement: path.resolve(__dirname, '../library/dist/common/runtime/$1.js') },
 	{ find: /^#library$/, replacement: path.resolve(__dirname, '../library/dist/common.index.js') },
-	{ find: /^@magmacomputing\/library\/(?:common|src\/common)\/(.*)\.js$/, replacement: path.resolve(__dirname, '../library/dist/common/$1.js') },
-	{ find: /^@magmacomputing\/library\/(?:common|src\/common)\/(.*)$/, replacement: path.resolve(__dirname, '../library/dist/common/$1.js') },
-	{ find: /^@magmacomputing\/library$/, replacement: path.resolve(__dirname, '../library/dist/common.index.js') },
-	{ find: /^@magmacomputing\/tempo\/plugin\/sdk$/, replacement: path.resolve(__dirname, 'dist/plugin/plugin.sdk.js') },
-	{ find: /^@magmacomputing\/tempo\/library$/, replacement: path.resolve(__dirname, 'dist/library.index.js') },
-	{ find: /^@magmacomputing\/tempo\/core$/, replacement: path.resolve(__dirname, 'dist/core.index.js') },
-	{ find: /^@magmacomputing\/tempo\/support$/, replacement: path.resolve(__dirname, 'dist/support/support.index.js') },
-	{ find: /^@magmacomputing\/tempo\/config$/, replacement: path.resolve(__dirname, 'dist/config/config.index.js') },
-	{ find: /^@magmacomputing\/tempo\/enums$/, replacement: path.resolve(__dirname, 'dist/support/support.enum.js') },
-	{ find: /^@magmacomputing\/tempo\/plugin$/, replacement: path.resolve(__dirname, 'dist/plugin/plugin.index.js') },
-	{ find: /^@magmacomputing\/tempo\/term$/, replacement: path.resolve(__dirname, 'dist/plugin/term/term.index.js') },
-	{ find: /^@magmacomputing\/tempo\/duration$/, replacement: path.resolve(__dirname, 'dist/module/module.duration.js') },
-	{ find: /^@magmacomputing\/tempo\/mutate$/, replacement: path.resolve(__dirname, 'dist/module/module.mutate.js') },
-	{ find: /^@magmacomputing\/tempo\/format$/, replacement: path.resolve(__dirname, 'dist/module/module.format.js') },
-	{ find: /^@magmacomputing\/tempo\/parse$/, replacement: path.resolve(__dirname, 'dist/module/module.parse.js') },
-	{ find: /^@magmacomputing\/tempo\/terms$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/index.js') },
-	{ find: /^@magmacomputing\/tempo\/terms\/quarter$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.quarter.js') },
-	{ find: /^@magmacomputing\/tempo\/terms\/season$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.season.js') },
-	{ find: /^@magmacomputing\/tempo\/terms\/zodiac$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.zodiac.js') },
-	{ find: /^@magmacomputing\/tempo\/terms\/eastern$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.eastern.js') },
-	{ find: /^@magmacomputing\/tempo\/terms\/timeline$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.timeline.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/standard$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/index.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/quarter$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.quarter.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/season$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.season.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/zodiac$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.zodiac.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/eastern$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.eastern.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/timeline$/, replacement: path.resolve(__dirname, '../plugins/.terms/dist/term.timeline.js') },
-	{ find: /^@magmacomputing\/tempo\/extend\/(.*)$/, replacement: path.resolve(__dirname, 'dist/plugin/extend/extend.$1.js') },
-	{ find: /^@magmacomputing\/tempo\/module\/(.*)$/, replacement: path.resolve(__dirname, 'dist/module/module.$1.js') },
-	{ find: /^@magmacomputing\/tempo\/term\/(.*)$/, replacement: path.resolve(__dirname, 'dist/plugin/term/term.$1.js') },
-	{ find: /^@magmacomputing\/tempo\/plugin\/(.*)$/, replacement: path.resolve(__dirname, 'dist/plugin/$1.js') },
-	{ find: /^@magmacomputing\/tempo$/, replacement: path.resolve(__dirname, 'dist/tempo.index.js') },
-	{ find: /^@magmacomputing\/tempo\/(.*)$/, replacement: path.resolve(__dirname, 'dist/$1.js') }
 ];
 
 export default [
@@ -122,11 +89,12 @@ export default [
 			{
 				file: 'dist/tempo.bundle.js',
 				format: 'iife',
-				name: 'Magma',
+				name: 'TempoKit',
 				exports: 'named',
 				sourcemap: false,
 				indent: '\t',
 				inlineDynamicImports: true,
+				footer: "if (typeof globalThis !== 'undefined') globalThis.Magma = TempoKit;",
 				globals: {
 					'@js-temporal/polyfill': 'Temporal'
 				}
@@ -155,11 +123,12 @@ export default [
 			{
 				file: 'dist/tempo.bundle.min.js',
 				format: 'iife',
-				name: 'Magma',
+				name: 'TempoKit',
 				exports: 'named',
 				sourcemap: true,
 				indent: '\t',
 				inlineDynamicImports: true,
+				footer: "if (typeof globalThis !== 'undefined') globalThis.Magma = TempoKit;",
 				globals: {
 					'@js-temporal/polyfill': 'Temporal'
 				}

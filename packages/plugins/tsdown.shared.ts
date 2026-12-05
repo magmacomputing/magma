@@ -4,17 +4,14 @@ import path from 'node:path';
 import { defineConfig, type UserConfig } from 'tsdown';
 
 const RE_PLUGIN_PREFIX = /^(?:tempo-)?plugin-/;
-const RE_TEMPO_PLUGIN_IMPORT = /^(?:@magmacomputing\/tempo|tempo-kit)\/plugin(\/sdk)?$/;
+const RE_TEMPO_PLUGIN_IMPORT = /^tempo-kit\/plugin(\/sdk)?$/;
 const VIRTUAL_PREFIX = '\0auto-inject-version:';
 
 const IIFE_GLOBALS: Record<string, string> = {
 	'@js-temporal/polyfill': 'Temporal',
-	'tempo-kit': 'Magma.Tempo',
+	'tempo-kit': 'Magma',
 	'tempo-kit/plugin/sdk': 'Magma.pluginSdk',
 	'tempo-kit/plugin': 'Magma.plugin',
-	'@magmacomputing/tempo': 'Magma.Tempo',
-	'@magmacomputing/tempo/plugin/sdk': 'Magma.pluginSdk',
-	'@magmacomputing/tempo/plugin': 'Magma.plugin',
 };
 
 function readPackageMeta(cwd: string): { pkgName: string; version: string } {

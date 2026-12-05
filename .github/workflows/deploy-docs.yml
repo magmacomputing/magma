@@ -94,3 +94,54 @@ jobs:
       #     repository: magmacomputing/tempo-workspace
       #     event-type: sync-ai-context
 
+  deploy-firebase:
+    runs-on: ubuntu-latest
+    env:
+      VITEPRESS_BASE: /
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build Library
+        run: npm run build:library
+
+      - name: Build Tempo
+        run: npm run build:tempo
+
+      - name: Build Plugins
+        run: npm run build:plugins
+
+      - name: Resolve Latest Published Version
+        run: echo "TEMPO_PUBLISHED_VERSION=$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)" >> "$GITHUB_ENV"
+
+      - name: Build Tempo Docs (Root Base)
+        run: npm run docs:build --workspace=tempo-kit
+
+      - name: Build Tempo-Fns Docs (Root Base)
+        run: npm run docs:build --workspace=tempo-fns
+
+      - name: Merge Documentation Sites
+        run: |
+          mkdir -p packages/tempo/.vitepress/dist/functions
+          cp -r packages/functions/doc/.vitepress/dist/* packages/tempo/.vitepress/dist/functions/
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TEMPO_KIT }}
+          channelId: live
+          projectId: tempo-kit
+          entryPoint: ./packages/tempo
+

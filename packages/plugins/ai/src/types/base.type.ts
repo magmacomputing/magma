@@ -217,7 +217,7 @@ export interface AiConfig {
 	ttl?: number | undefined;
 	/** Optional global timeout in milliseconds for AI requests (default: 15000ms) */
 	timeout?: number | undefined;
-	/** Optional remote manifest URL or false to disable remote defaults (default: 'https://tempo.magmacomputing.com.au/providers.v1.json') */
+	/** Optional remote manifest URL or false to disable remote defaults (default: 'https://tempo-kit.web.app/providers.v1.json') */
 	remoteConfigUrl?: string | false | undefined;
 	/** Optional custom resolver hook to fetch provider default options by ID */
 	fetchDefaults?: ((providerId: string) => Promise<Partial<AiProvider> | null>) | undefined;

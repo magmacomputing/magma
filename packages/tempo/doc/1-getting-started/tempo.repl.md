@@ -12,7 +12,7 @@ Tempo offers two dedicated, zero-install in-browser environments running 100% cl
 Explore live formatting, chained mutations, hemisphere-aware astronomical seasons, and celestial mechanics without writing boilerplate:
 
 <iframe
-  src="/magma/repl/showcase.html"
+  src="../../repl/showcase.html"
   sandbox="allow-scripts allow-modals allow-same-origin"
   style="width: 100%; height: 1180px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: #0b0f19; margin-top: 16px; margin-bottom: 20px;"
   title="Tempo Interactive Showcase"
@@ -21,7 +21,7 @@ Explore live formatting, chained mutations, hemisphere-aware astronomical season
 
 <div style="margin: 0 0 36px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
   <span style="color: var(--vp-c-text-2); font-size: 0.9rem;">Runs 100% in your browser. Generates ready-to-use TypeScript code.</span>
-  <a href="/magma/repl/showcase.html" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: linear-gradient(135deg, #0284c7, #9333ea); color: #fff; font-weight: 600; text-decoration: none; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);">
+  <a href="../../repl/showcase.html" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: linear-gradient(135deg, #0284c7, #9333ea); color: #fff; font-weight: 600; text-decoration: none; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);">
     <span>🚀 Open Full-Screen Showcase</span>
     <span>↗</span>
   </a>
@@ -34,7 +34,7 @@ Explore live formatting, chained mutations, hemisphere-aware astronomical season
 An instant scratchpad for testing custom algorithms, experimental plugin imports, and sharing reproducible snippet links:
 
 <iframe
-  src="/magma/repl/index.html"
+  src="../../repl/index.html"
   sandbox="allow-scripts allow-modals allow-same-origin"
   style="width: 100%; height: 860px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: #0b0f19; margin-top: 16px; margin-bottom: 20px;"
   title="Tempo Interactive REPL"
@@ -43,7 +43,7 @@ An instant scratchpad for testing custom algorithms, experimental plugin imports
 
 <div style="margin: 0 0 32px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
   <span style="color: var(--vp-c-text-2); font-size: 0.9rem;">Pre-configured with <code>Tempo</code>, <code>Temporal</code>, and official plugins.</span>
-  <a href="/magma/repl/index.html" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; font-weight: 600; text-decoration: none; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);">
+  <a href="../../repl/index.html" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; font-weight: 600; text-decoration: none; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);">
     <span>🚀 Open Full-Screen Code REPL</span>
     <span>↗</span>
   </a>
@@ -54,7 +54,7 @@ An instant scratchpad for testing custom algorithms, experimental plugin imports
 ## Key Capabilities
 
 ### 1. Preloaded Official Plugins
-Both environments pre-register the core Tempo instance along with default official plugins:
+Both environments pre-register the standard `Tempo` class along with default official plugins:
 - `@tempo-kit/plugin-geo`
 - `@tempo-kit/plugin-celestial`
 

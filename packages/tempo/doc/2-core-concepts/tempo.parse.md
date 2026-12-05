@@ -303,9 +303,9 @@ new Tempo('15 января 2024');    // genitive (day + month)
 
 It also automatically **normalizes and strips accents** from these generated rules. This means that if a user types `fevrier` (without the accent), it will still successfully fuzzy-match against the strictly translated `février`.
 
-#### ⚠️ Current Limitations (What is NOT Available)
+#### ⚠️ Limitations (What is Not Supported)
 While `Intl` provides a robust foundation for month and weekday translations, there are limits to auto-localization:
-*   **Duration Units**: Words representing duration units ("days", "weeks", "months", "hours") inside natural language strings are currently English-only.
+*   **Duration Units**: Words representing duration units ("days", "weeks", "months", "hours") inside natural language strings are English-only.
 *   **Grammar Structure**: The parser expects sequences matching standard English formats (e.g., `[value] [unit] [affix]`). Highly inflected languages or completely different phrase structures might fail to parse.
 
 To bridge these gaps, you can register **Custom Aliases** (see below) or define custom localized keywords in `registry.modifiers`.

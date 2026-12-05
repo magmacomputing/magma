@@ -1,7 +1,7 @@
 # @tempo-kit/plugin-ntp
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-ntp"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-ntp?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-ntp/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-ntp"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-ntp?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://magmacomputing.github.io/magma/doc/9-plugins/ntp.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
+  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-ntp"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-ntp?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-ntp/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-ntp"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-ntp?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/ntp.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
 A lightweight, zero-dependency Tempo plugin that provides **client-server network time synchronization** and **monotonic clock drift compensation** using Cristian's algorithm and HTTP `Server-Timing` / `Date` headers.
@@ -52,7 +52,7 @@ console.log(`Uncertainty: ±${Tempo.ntp.drift.uncertaintyMs}ms`);
 await Tempo.ntp.sync('/api/time');
 ```
 
-> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://magmacomputing.github.io/magma/repl/index.html?plugin=ntp)**
+> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=ntp)**
 
 ---
 
@@ -80,4 +80,4 @@ Converts any existing `Tempo` instance to its calibrated NTP-adjusted equivalent
 
 This is a **Community** plugin. It is completely free and open-source for personal and commercial use.
 
-📖 **[Read the Official NTP Plugin Documentation](https://magmacomputing.github.io/magma/doc/9-plugins/ntp.index.html)**
+📖 **[Read the Official NTP Plugin Documentation](https://tempo-kit.web.app/doc/9-plugins/ntp.index.html)**

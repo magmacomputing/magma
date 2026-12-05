@@ -262,7 +262,7 @@ describe('AI Provider Farm Auto-Discovery & Zero-Config Subsystem', () => {
 				/No AI providers configured/i
 			);
 			await expect(parseAI('tomorrow at 5pm', { force: true })).rejects.toThrow(
-				/https:\/\/magmacomputing\.github\.io\/magma\/doc\/9-plugins\/ai\.onboarding\.html/
+				/https:\/\/tempo-kit\.web\.app\/doc\/9-plugins\/ai\.onboarding\.html/
 			);
 		});
 

@@ -63,7 +63,7 @@ If you simply need to see the value represented in different primitive formats, 
 
 ## Debugging and Console Logging
 
-Tempo utilizes a central **Diagnostic Engine** (replacing the legacy Logify strategy) that respects configuration flags to provide structured output without polluting the console.
+Tempo utilizes a central **Diagnostic Engine** that respects configuration flags to provide structured output without polluting the console.
 
 ### The `debug` Flag
 When instantiating a `Tempo`, or globally via `Tempo.init()`, you can pass `{ debug: 'debug' }` in the options object.
