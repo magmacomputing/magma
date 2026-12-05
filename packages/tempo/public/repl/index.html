@@ -5,6 +5,10 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Tempo Interactive REPL</title>
+	<script>
+		if (location.pathname.endsWith('/repl'))
+			history.replaceState(null, '', location.pathname + '/' + location.search + location.hash);
+	</script>
 	<link rel="icon" type="image/svg+xml" href="../repl-logo.svg">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -755,7 +759,7 @@
 					title="Execute Code (Ctrl+Enter)">
 					<span>▶ Run</span>
 				</button>
-				<a id="embedOpenFullBtn" href="/magma/repl/index.html" target="_blank" rel="noopener noreferrer"
+				<a id="embedOpenFullBtn" href="./index.html" target="_blank" rel="noopener noreferrer"
 					class="btn btn-ghost" style="padding: 4px 10px; font-size: 0.78rem; text-decoration: none;"
 					title="Open in Full-Screen Workbench">
 					<span>Full REPL ↗</span>

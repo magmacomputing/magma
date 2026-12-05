@@ -44,14 +44,8 @@ jobs:
       - name: Install Dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Build Library
-        run: npm run build:library
-
-      - name: Build Tempo
-        run: npm run build:tempo
-
-      - name: Build Plugins
-        run: npm run build:plugins
+      - name: Build Upstream Packages
+        run: npm run build:library && npm run build:functions && npm run build:terms
 
       - name: Resolve Latest Published Version
         run: echo "TEMPO_PUBLISHED_VERSION=$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)" >> "$GITHUB_ENV"
@@ -113,14 +107,8 @@ jobs:
       - name: Install Dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Build Library
-        run: npm run build:library
-
-      - name: Build Tempo
-        run: npm run build:tempo
-
-      - name: Build Plugins
-        run: npm run build:plugins
+      - name: Build Upstream Packages
+        run: npm run build:library && npm run build:functions && npm run build:terms
 
       - name: Resolve Latest Published Version
         run: echo "TEMPO_PUBLISHED_VERSION=$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)" >> "$GITHUB_ENV"
