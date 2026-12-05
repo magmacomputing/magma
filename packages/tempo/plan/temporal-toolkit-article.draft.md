@@ -4,7 +4,7 @@ If you write JavaScript or TypeScript, you've probably felt the pain of `Date`�
 
 The catch is that `Temporal` is intentionally a low-level specification. Once you move past basic arithmetic, you still find yourself writing custom formatters, parsing inconsistent input strings, guarding against month-end drift in billing loops, and rolling your own helpers for weekends, DST transitions, or domain calendars.
 
-Rather than wrapping legacy `Date` one more time, I built [**Tempo**](https://magmacomputing.github.io/magma/) (`tempo-kit` v5.1) directly on `Temporal`—and paired it with [**`tempo-fns`**](https://magmacomputing.github.io/magma/functions/) (`v1.3`), a zero-dependency functional companion for developers who prefer standalone functions over a class wrapper.
+Rather than wrapping legacy `Date` one more time, I built [**Tempo**](https://tempo-kit.web.app/) (`tempo-kit` v5.1) directly on `Temporal`—and paired it with [**`tempo-fns`**](https://tempo-kit.web.app/functions/) (`v1.3`), a zero-dependency functional companion for developers who prefer standalone functions over a class wrapper.
 
 ---
 
@@ -142,7 +142,7 @@ Tempo also uses two-letter getters like `.yy`, `.mm`, `.dd`, `.hh`, `.mi`, and `
 
 ## Try It Out & Share Your Feedback
 
-- **No-install browser sandbox:** [Online REPL](https://magmacomputing.github.io/magma/repl/)
-- **Docs & Cookbooks:** [magmacomputing.github.io/magma](https://magmacomputing.github.io/magma/)
+- **No-install browser sandbox:** [Online REPL](https://tempo-kit.web.app/repl/)
+- **Docs & Cookbooks:** [tempo-kit.web.app](https://tempo-kit.web.app/)
 - **Install:** `npm install tempo-kit` · `npm install tempo-fns`
 - **Feedback & Bugs:** Drop a comment below, start a thread in [GitHub Discussions](https://github.com/magmacomputing/magma/discussions), or file a bug/feature request on [GitHub Issues](https://github.com/magmacomputing/magma/issues).

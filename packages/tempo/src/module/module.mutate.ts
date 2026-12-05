@@ -48,16 +48,17 @@ function shiftToIsoYear(currZdt: Temporal.ZonedDateTime, targetYear: number): Te
 /**
  * Applies an addition, subtraction, or field-setting mutation to the current date-time.
  *
- * @param type - The mutation operation: `add`, `plus`, `subtract`, `sub`, `minus`, or `set`
+ * @param type - The mutation operation: `add`, `plus`, `subtract`, `sub`, `minus`, `set`, or `with`
  * @param args - A mutation value, mutation object, term expression, or date-time input
  * @param options - Time zone, calendar, and sphere overrides
  * @returns A new mutated `Tempo` instance, or the original instance when no valid date-time exists
  * @throws Temporal errors from zone/calendar changes or arithmetic, and errors from mutation hooks propagate.
  * Validation errors use the configured error boundary; when caught, they produce an invalid instance.
  */
-function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus' | 'sub', args?: any, options: t.Options = {}) {
+function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus' | 'sub' | 'with', args?: any, options: t.Options = {}) {
 	if (type === 'plus') type = 'add';
 	if (type === 'minus' || type === 'sub') type = 'subtract';
+	if (type === 'with') type = 'set';
 	const state = (this as any)[sym.$Internal]();
 	if (isUndefined(state.mutateDepth)) state.mutateDepth = 0;
 	if (!isZonedDateTime(state.zdt)) return this;
@@ -515,6 +516,16 @@ const MutateEngine = {
 	 * @returns A new mutated Tempo instance
 	 */
 	set(this: Tempo, args?: any, options: t.Options = {}) {
+		return mutate.call(this, 'set', args, options);
+	},
+	/**
+	 * Alias for `set`. Sets specific fields of the current date-time to new values.
+	 *
+	 * @param args - A mutation value, mutation object, term expression, or date-time input
+	 * @param options - Time zone, calendar, and sphere overrides
+	 * @returns A new mutated Tempo instance
+	 */
+	with(this: Tempo, args?: any, options: t.Options = {}) {
 		return mutate.call(this, 'set', args, options);
 	}
 };

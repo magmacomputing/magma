@@ -4,11 +4,19 @@ import '#tempo/parse';
 
 Tempo.use(MutateModule);
 
-describe('Mutate Module Aliases (plus & minus)', () => {
+describe('Mutate Module Aliases (plus, minus, with)', () => {
 	it('should support .plus() as an alias for .add()', () => {
 		const t1 = new Tempo('2026-08-25T10:00:00Z');
 		const t2 = t1.plus({ days: 2 });
 		expect(t2.iso).toBe('2026-08-27T10:00:00Z');
+	});
+
+	it('should support .with() as an alias for .set()', () => {
+		const t1 = new Tempo('2026-08-25T10:00:00Z');
+		const tObj = t1.with({ hour: 15, minute: 30 });
+		const tStr = t1.with('2026-09-01T00:00:00Z');
+		expect(tObj.iso).toBe(t1.set({ hour: 15, minute: 30 }).iso);
+		expect(tStr.iso).toBe(t1.set('2026-09-01T00:00:00Z').iso);
 	});
 
 	it('should support .minus() as an alias for .subtract()', () => {

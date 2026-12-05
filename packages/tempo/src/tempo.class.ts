@@ -1680,6 +1680,7 @@ export class Tempo {
 	/** @hidden */																						sub(tempo?: t.MutateAdd, options?: t.Options): Tempo { return this.subtract(tempo, options); }
 	/** @hidden */																						minus(tempo?: t.MutateAdd, options?: t.Options): Tempo { return this.subtract(tempo, options); }
 	/** returns a new `Tempo` with specific offsets. */				set(tempo?: t.MutateSet, options?: t.Options): Tempo { return this.#resolve(() => interpret(this, 'MutateModule', 'set', false, tempo, options) ?? this); }
+	/** @hidden */																						with(tempo?: t.MutateSet, options?: t.Options): Tempo { return this.set(tempo, options); }
 
 	/** checks whether this `Tempo` matches `now` at the requested unit or options precision. */
 	equals(unitOrOptions: t.CompareUnit | t.CompareOptions): boolean;
