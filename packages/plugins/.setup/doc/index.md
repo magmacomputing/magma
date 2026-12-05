@@ -89,7 +89,7 @@ When using pre-bundled scripts directly in HTML via `<script>` tags, plugins att
   const { Tempo, plugins } = TempoKit;
 
   // Register the plugin
-  Tempo.use(plugins.celestial);
+  Tempo.use(plugins.celestial.CelestialPlugin);
 
   const t = new Tempo('next friday');
   console.log(t.toString());

@@ -125,6 +125,32 @@ for (const target of targets) {
 	console.log(`✅ Injected expanded type definitions into ${processedCount} HTML pages in ${path.relative(tempoDir, target.htmlOutputDir)}`);
 }
 
+const docsBase = process.env.VITEPRESS_BASE || '/magma/';
+if (docsBase !== '/magma/') {
+	const apiRoot = path.resolve(tempoDir, 'public/api');
+	if (fs.existsSync(apiRoot)) {
+		let rebasedCount = 0;
+		const stack = [apiRoot];
+		while (stack.length > 0) {
+			const dir = stack.pop();
+			for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+				const full = path.join(dir, entry.name);
+				if (entry.isDirectory()) {
+					stack.push(full);
+				} else if (entry.isFile() && entry.name.endsWith('.html')) {
+					const html = fs.readFileSync(full, 'utf-8');
+					const updated = html.replaceAll('href="/magma/', `href="${docsBase}`);
+					if (updated !== html) {
+						fs.writeFileSync(full, updated, 'utf-8');
+						rebasedCount++;
+					}
+				}
+			}
+		}
+		console.log(`✅ Rebased TypeDoc navigation links (${docsBase}) across ${rebasedCount} HTML files`);
+	}
+}
+
 function escapeHtml(str) {
 	return str
 		.replace(/&/g, '&amp;')

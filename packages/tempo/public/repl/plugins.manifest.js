@@ -6,58 +6,58 @@
 export const SUPPORTED_EXTRA_PLUGINS = {
 	"celestial": {
 		name: "@tempo-kit/plugin-celestial",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-celestial").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-celestial" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-celestial").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-celestial" + "@2.0.1"))
 	},
 	"batch": {
 		name: "@tempo-kit/plugin-batch",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-batch").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-batch" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-batch").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-batch" + "@2.0.1"))
 	},
 	"snap": {
 		name: "@tempo-kit/plugin-snap",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-snap").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-snap" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-snap").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-snap" + "@2.0.1"))
 	},
 	"sync": {
 		name: "@tempo-kit/plugin-sync",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-sync").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-sync" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-sync").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-sync" + "@2.0.1"))
 	},
 	"ai": {
 		name: "@tempo-kit/plugin-ai",
-		version: "3.0.1",
-		loader: () => import("@tempo-kit/plugin-ai").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ai" + "@3.0.1"))
+		version: "3.0.2",
+		loader: () => import("@tempo-kit/plugin-ai").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ai" + "@3.0.2"))
 	},
 	"ticker": {
 		name: "@tempo-kit/plugin-ticker",
-		version: "3.0.0",
-		loader: () => import("@tempo-kit/plugin-ticker").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ticker" + "@3.0.0"))
+		version: "3.0.1",
+		loader: () => import("@tempo-kit/plugin-ticker").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ticker" + "@3.0.1"))
 	},
 	"geo": {
 		name: "@tempo-kit/plugin-geo",
-		version: "3.0.0",
-		loader: () => import("@tempo-kit/plugin-geo").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-geo" + "@3.0.0"))
+		version: "3.0.1",
+		loader: () => import("@tempo-kit/plugin-geo").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-geo" + "@3.0.1"))
 	},
 	"dialects": {
 		name: "@tempo-kit/plugin-dialects",
-		version: "2.0.1",
-		loader: () => import("@tempo-kit/plugin-dialects").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-dialects" + "@2.0.1"))
+		version: "2.0.2",
+		loader: () => import("@tempo-kit/plugin-dialects").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-dialects" + "@2.0.2"))
 	},
 	"holidays": {
 		name: "@tempo-kit/plugin-holidays",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-holidays").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-holidays" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-holidays").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-holidays" + "@2.0.1"))
 	},
 	"spatial": {
 		name: "@tempo-kit/plugin-spatial",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-spatial").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-spatial" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-spatial").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-spatial" + "@2.0.1"))
 	},
 	"ntp": {
 		name: "@tempo-kit/plugin-ntp",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-ntp").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ntp" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-ntp").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-ntp" + "@2.0.1"))
 	},
 	"roman": {
 		name: "@tempo-kit/plugin-roman",
@@ -66,12 +66,12 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"signals": {
 		name: "@tempo-kit/plugin-signals",
-		version: "1.0.0",
-		loader: () => import("@tempo-kit/plugin-signals").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-signals" + "@1.0.0"))
+		version: "1.0.1",
+		loader: () => import("@tempo-kit/plugin-signals").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-signals" + "@1.0.1"))
 	},
 	"cultural": {
 		name: "@tempo-kit/plugin-cultural",
-		version: "1.1.0",
-		loader: () => import("@tempo-kit/plugin-cultural").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-cultural" + "@1.1.0"))
+		version: "1.1.1",
+		loader: () => import("@tempo-kit/plugin-cultural").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-cultural" + "@1.1.1"))
 	}
 };

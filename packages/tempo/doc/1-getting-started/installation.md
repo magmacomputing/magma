@@ -174,6 +174,7 @@ To use **Tempo Plugins** via a static CDN, you simply need to explicitly map the
   "imports": {
     "@js-temporal/polyfill": "https://cdn.jsdelivr.net/npm/@js-temporal/polyfill@0.5.1/dist/index.esm.js",
     "tempo-kit": "https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/tempo.index.js",
+    "tempo-kit/library": "https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/library.index.js",
     "tempo-kit/plugin/sdk": "https://cdn.jsdelivr.net/npm/tempo-kit@5/dist/plugin/plugin.sdk.js",
     "tempo-fns": "https://cdn.jsdelivr.net/npm/tempo-fns@1/dist/index.js",
 
@@ -185,7 +186,7 @@ To use **Tempo Plugins** via a static CDN, you simply need to explicitly map the
 ```
 
 > [!WARNING] Cache Busting
-> The jsdelivr CDN aggressively caches major version tags (like `@5`). When relying on precise module resolution for plugins, it is highly recommended to use explicit patch versions (like `@5.0.0`) to avoid fetching mismatched or outdated sub-modules.
+> The jsdelivr CDN aggressively caches major version tags (like `@5`). When relying on precise module resolution for plugins, it is highly recommended to use explicit patch versions (like `@5.1.1`) to avoid fetching mismatched or outdated sub-modules.
 
 ---
 
@@ -208,7 +209,7 @@ For non-ESM environments using classic `<script>` tags, the UMD bundles attach t
   const { Tempo, plugins } = TempoKit;
   
   // 2. Extend Tempo with the plugin
-  Tempo.use(plugins.celestial);
+  Tempo.use(plugins.celestial.CelestialPlugin);
 
   // 3. Create your instance!
   const t = new Tempo('next friday');

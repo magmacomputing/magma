@@ -3,7 +3,7 @@
 # @tempo-kit/plugin-holidays
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-holidays"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-holidays?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-holidays/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-holidays"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-holidays?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://magmacomputing.github.io/magma/doc/9-plugins/holidays.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
+  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-holidays"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-holidays?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-holidays/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-holidays"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-holidays?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/holidays.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
 Regional bank holiday, public holiday, and business day SLA scheduling plugin for [Tempo](https://github.com/magmacomputing/magma/tree/main/packages/tempo).
@@ -49,7 +49,7 @@ const end = new Tempo('2026-01-27 11:00:00', { geo: { country: 'AU' } });
 console.log(start.holidays.workingHoursUntil(end)); // 4.0 hours
 ```
 
-> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://magmacomputing.github.io/magma/repl/index.html?plugin=holidays)**
+> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=holidays)**
 
 ### 2. Pure Tree-Shakeable Functional API
 
@@ -85,7 +85,7 @@ const fiveDaysLater = addBusinessDays(t, 5, { country: 'US' });
 
 ## Documentation
 
-📖 **[Read the Official Holidays Plugin Documentation](https://magmacomputing.github.io/magma/doc/9-plugins/holidays.index.html)**
+📖 **[Read the Official Holidays Plugin Documentation](https://tempo-kit.web.app/doc/9-plugins/holidays.index.html)**
 
 ---
 

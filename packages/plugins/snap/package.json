@@ -1,6 +1,6 @@
 {
   "name": "@tempo-kit/plugin-snap",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tempo plugin for rounding and snapping dates to custom minute, hour, or sub-second intervals — ideal for calendar UIs, time-pickers, and telemetry aggregation",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

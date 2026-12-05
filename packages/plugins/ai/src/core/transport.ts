@@ -43,7 +43,7 @@ export function getAvailableProviders(options?: AiBaseOptions): AiProvider[] {
 
 	if (resolved.length === 0) {
 		throw new TempoAiError(
-			`[Tempo AI] No AI providers configured.\nChoose one of the following options to initialize:\n  - Free trial sandbox:   initAI({ provider: 'tempo' })\n  - Custom backend proxy: initAI({ endpoint: 'https://api.yourdomain.com/ai' })\n  - Direct API key:       initAI({ provider: 'groq', apiKey: '...' })\n\nFor complete onboarding and configuration options, see:\nhttps://magmacomputing.github.io/magma/doc/9-plugins/ai.onboarding.html`,
+			`[Tempo AI] No AI providers configured.\nChoose one of the following options to initialize:\n  - Free trial sandbox:   initAI({ provider: 'tempo' })\n  - Custom backend proxy: initAI({ endpoint: 'https://api.yourdomain.com/ai' })\n  - Direct API key:       initAI({ provider: 'groq', apiKey: '...' })\n\nFor complete onboarding and configuration options, see:\nhttps://tempo-kit.web.app/doc/9-plugins/ai.onboarding.html`,
 			400
 		);
 	}

@@ -316,7 +316,7 @@ This is a **Community** plugin. It is completely free and open-source for person
   - **`README.md` (5 Badges)**: NPM Version, Peer Dependency, License, TypeScript Ready, and Docs VitePress:
     ```html
     <p align="center">
-      <a href="https://www.npmjs.com/package/@tempo-kit/plugin-[name]"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-[name]?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-[name]/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-[name]"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-[name]?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://magmacomputing.github.io/magma/doc/9-plugins/[name].index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
+      <a href="https://www.npmjs.com/package/@tempo-kit/plugin-[name]"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-[name]?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-[name]/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-[name]"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-[name]?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/[name].index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
     </p>
     ```
   - **`doc/index.md` (4 Badges)**: NPM Version, Peer Dependency, License, and TypeScript Ready:
@@ -338,8 +338,8 @@ This is a **Community** plugin. It is completely free and open-source for person
   - **In `README.md` (GitHub & npm)**: 
     - Custom Vue components like `<PluginRepl />` cannot render in standard GitHub/npm markdown.
     - Place the standardized interactive sandbox callout link immediately beneath the primary quickstart code block under `## 🚀 Quick Start`:
-      `> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://magmacomputing.github.io/magma/repl/index.html?plugin=[name])**`
-- **Documentation Link** (README only): Link to full docs at `https://magmacomputing.github.io/magma/doc/9-plugins/[name].index.html`.
+      `> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=[name])**`
+- **Documentation Link** (README only): Link to full docs at `https://tempo-kit.web.app/doc/9-plugins/[name].index.html`.
 - **Licensing**: Must state: "This is a **Community** plugin. It is completely free and open-source for personal and commercial use under the MIT license."
 
 ### Code Snippet Validation & Zero-Hallucination Policy
@@ -598,7 +598,7 @@ When introducing or retiring a plugin, register it across the browser REPL playg
      ```
    - **Plugin Documentation Embed**: Embed `<PluginRepl plugin="[name]" />` in `packages/plugins/[name]/doc/index.md` so the VitePress plugin page renders the live interactive demo backed by `snippets.manifest.js`.
      > [!IMPORTANT]
-     > Without the `snippets.manifest.js` entry in both locations, `<PluginRepl plugin="[name]" />` and navigating to `https://magmacomputing.github.io/magma/repl/index.html?plugin=[name]` will fall back to displaying a generic `new Tempo()` snippet.
+     > Without the `snippets.manifest.js` entry in both locations, `<PluginRepl plugin="[name]" />` and navigating to `https://tempo-kit.web.app/repl/index.html?plugin=[name]` will fall back to displaying a generic `new Tempo()` snippet.
 
 4. **VitePress Ecosystem & Documentation Component**:
    - **`CatalogList.vue` (`packages/tempo/.vitepress/theme/components/CatalogList.vue`)**: Ensure the plugin's ID is assigned to an appropriate functional category in `DOMAIN_GROUPS` (e.g., `geo`, `celestial`, `business`, `system`, `ai`, `dialects`) so it is listed under the proper section on the `ecosystem.md` page.

@@ -1,6 +1,6 @@
 {
   "name": "@tempo-kit/plugin-signals",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Tempo community plugin for reactive TC39 Signals, adaptive relative-time updates, interval state tracking, and global config reactivity.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

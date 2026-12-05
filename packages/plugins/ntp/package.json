@@ -1,6 +1,6 @@
 {
   "name": "@tempo-kit/plugin-ntp",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tempo plugin providing client-server network time synchronization and monotonic clock drift compensation using Cristian's algorithm and HTTP Server-Timing headers.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
