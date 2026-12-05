@@ -1,6 +1,6 @@
 # The Temporal Toolkit You Didn't Know You Needed
 
-> **Draft Scaffold** · Target outlets: DEV.to / Hacker News / Reddit (`r/javascript`, `r/typescript`) / EchoJS  
+> **Draft Scaffold** · Target outlets: DEV.to / Hacker News / Reddit (`r/javascript`, `r/typescript`)
 > **Tone:** Relaxed, developer-to-developer, code-first, honest about trade-offs (no hype fluff).
 
 ---
@@ -132,8 +132,8 @@ endOfMonth('2024-02').toString();   // → '2024-02-29'
 ---
 
 ## 5. Call to Action & Links
-- **Try it live in the browser (no install):** [Online REPL](https://magmacomputing.github.io/magma/repl/)
-- **Docs & Cookbooks:** [magmacomputing.github.io/magma](https://magmacomputing.github.io/magma/)
+- **Try it live in the browser (no install):** [Online REPL](https://tempo-kit.web.app/repl/)
+- **Docs & Cookbooks:** [tempo-kit.web.app](https://tempo-kit.web.app/)
 - **Install:** `npm install tempo-kit` · `npm install tempo-fns`
 - **Feedback & Bugs:** Drop a comment below, start a thread in [GitHub Discussions](https://github.com/magmacomputing/magma/discussions), or file a bug/feature request on [GitHub Issues](https://github.com/magmacomputing/magma/issues).
 
@@ -143,3 +143,17 @@ endOfMonth('2024-02').toString();   // → '2024-02-29'
 - [ ] Pick target outlet first (HN *"Show HN"* prefers shorter, punchier prose + live REPL link; DEV.to / Hashnode works well with this full walkthrough + benchmarks/examples).
 - [ ] Decide whether to include a short *"Show HN"* intro paragraph about *why* you built it over `Temporal`.
 - [ ] Optionally add a tiny before/after snippet for `Tempo.extend()` sandbox isolation (e.g. multi-tenant fiscal years or custom 4-day workweek `weekend` predicate).
+
+Ran check article drafts for URLs and version
+Analyzed temporal-toolkit-article.draft.md:L1-40
+Analyzed temporal-toolkit-article.md:L1-40
+
+
+### Next Steps to Publish & Share
+
+1. **Publish the canonical article on DEV.to (or Hashnode)**:
+   - Post the full prose article with tags `#javascript`, `#typescript`, `#temporal`, and `#webdev`. Having one canonical article URL makes sharing on other forums much cleaner.
+2. **Share tailored posts on developer forums** (avoiding identical copy-pastes):
+   - **`r/typescript` & `r/javascript`**: Short text post explaining the gap between low-level `Temporal` and day-to-day app needs (formatting, `Interval.each`, `t.is.*` predicates), linking to the DEV.to article and `tempo-kit.web.app/repl/`.
+   - **Hacker News (`Show HN`)**: Factual title like `Show HN: Tempo-kit – An immutable date-time toolkit built natively on Temporal`, pointing to `https://tempo-kit.web.app/` with a concise maker comment on architectural choices.
+   - **EchoJS / Bluesky / X**: Brief post with one 4-line code snippet (`t.is.*` or `Interval.each`) and the article link.
