@@ -61,8 +61,8 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"roman": {
 		name: "@tempo-kit/plugin-roman",
-		version: "2.0.0",
-		loader: () => import("@tempo-kit/plugin-roman").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-roman" + "@2.0.0"))
+		version: "2.0.1",
+		loader: () => import("@tempo-kit/plugin-roman").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-roman" + "@2.0.1"))
 	},
 	"signals": {
 		name: "@tempo-kit/plugin-signals",

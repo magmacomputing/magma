@@ -113,7 +113,7 @@
     "name": "Roman Plugin",
     "description": "Tempo community plugin for classical Roman calendar arithmetic (Kalends, Nones, Ides, Ante Diem), leap year bissextile handling, and AUC (Ab Urbe Condita) year conversions.",
     "packageName": "@tempo-kit/plugin-roman",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "plan": "community",
     "status": "active"
   },

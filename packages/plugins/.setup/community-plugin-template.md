@@ -641,3 +641,29 @@ Once the package exists on `npmjs.com`, configure GitHub Actions OIDC for all fu
 
 ### Step 3: Official `v1.0.0` Release via CI (with Provenance)
 With `main` still cleanly at `"1.0.0"`, trigger `.github/workflows/publish.yml` (`workflow_dispatch` or batch release). GitHub Actions will publish `v1.0.0` under the `latest` dist-tag, cryptographically signed with Sigstore provenance (`--provenance`) without requiring long-lived npm tokens.
+
+---
+
+## 10. Final Verification Checklist
+
+Before wrapping up a new or updated community plugin, verify every item below and report status:
+
+- [ ] **Package & Build**: `package.json` (`@tempo-kit/plugin-[name]`, `peerDependencies`, `publishConfig.access: "public"`), `tsdown` config, `CHANGELOG.md`, and `LICENSE` present.
+- [ ] **Code & Tests**: All `src/` modules pass `tsc` and `vitest`, and every documented snippet/output is verified against the built plugin.
+- [ ] **`README.md`**:
+  - [ ] Header logo (`plugin-logo.svg`) and `# @tempo-kit/plugin-[name]` title.
+  - [ ] All **5** centered badges (npm version, peer dependency, license, TypeScript, and Docs-VitePress linking to `https://tempo-kit.web.app/doc/9-plugins/[name].index.html`).
+  - [ ] Interactive sandbox callout (`https://tempo-kit.web.app/repl/index.html?plugin=[name]`) directly beneath the Quick Start code block.
+  - [ ] Link to full documentation (`https://tempo-kit.web.app/doc/9-plugins/[name].index.html`).
+  - [ ] Explicit **Community / MIT** licensing statement.
+- [ ] **`doc/index.md` & Sub-Guides**:
+  - [ ] Logo (`/plugin-logo.svg`) and **4** centered badges (no redundant Docs badge).
+  - [ ] `<PluginRepl plugin="[name]" />` placed directly under `## Quickstart` (no separate `## Interactive REPL` heading).
+- [ ] **REPL & VitePress Wiring**:
+  - [ ] `SNIPPETS.[name]` added to both `packages/tempo/public/repl/snippets.manifest.js` and `packages/tempo/.vitepress/theme/data/snippets.manifest.js`.
+  - [ ] Import map entries added to `packages/tempo/public/repl/index.html` and `packages/tempo/public/repl/showcase.html`.
+  - [ ] Plugin ID added to `DOMAIN_GROUPS` in `packages/tempo/.vitepress/theme/components/CatalogList.vue`.
+- [ ] **Sync & Verify**:
+  - [ ] `npx tempo-cli catalog-sync` and `node packages/tempo/bin/build-catalog.mjs` run (`catalog.json` & `plugins.manifest.js` updated).
+  - [ ] `npm run lock:sync` run so `package-lock.json` matches bumped versions.
+  - [ ] `npm run build --workspace=@tempo-kit/plugin-[name]` and `npx vitest run packages/plugins/[name]/test/` pass.

@@ -1,7 +1,9 @@
+![Tempo Plugin](https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/public/plugin-logo.svg)
+
 # @tempo-kit/plugin-roman
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-roman"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-roman?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-roman/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-roman"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-roman?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a>
+  <a href="https://www.npmjs.com/package/@tempo-kit/plugin-roman"><img src="https://img.shields.io/npm/v/@tempo-kit/plugin-roman?style=flat-square" alt="npm version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/tempo-kit"><img src="https://img.shields.io/npm/dependency-version/@tempo-kit/plugin-roman/peer/tempo-kit?style=flat-square" alt="npm peer dependency version" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.npmjs.com/package/@tempo-kit/plugin-roman"><img src="https://img.shields.io/npm/l/@tempo-kit/plugin-roman?style=flat-square" alt="License" style="display: inline-block; margin: 0 4px;"></a> <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue?logo=typescript&style=flat-square" alt="TypeScript Ready" style="display: inline-block; margin: 0 4px;"></a> <a href="https://tempo-kit.web.app/doc/9-plugins/roman.index.html"><img src="https://img.shields.io/badge/Docs-VitePress-brightgreen?logo=vitepress&style=flat-square" alt="Documentation" style="display: inline-block; margin: 0 4px;"></a>
 </p>
 
 A lightweight, zero-dependency Tempo community plugin providing **classical Roman calendar arithmetic** (*Kalends*, *Nones*, *Ides*, *Ante Diem*), **leap year bissextile handling**, and **AUC (*Ab Urbe Condita*) year conversions**.
@@ -66,6 +68,10 @@ const leapDay = new Tempo('2024-02-24');
 console.log(leapDay.toRomanClassical().latin); // "ante diem bis sextum Kalendas Martias"
 ```
 
+> ⚡ **[Try this live in the interactive Tempo Sandbox ↗](https://tempo-kit.web.app/repl/index.html?plugin=roman)**
+>
+> 📖 **[Read the Official Roman Plugin Documentation](https://tempo-kit.web.app/doc/9-plugins/roman.index.html)**
+
 ### Option B: Full Consular Catalog (Single Import)
 
 If you need the entire historical Fasti covering all 1,050 years from 509 BCE through 541 CE:
@@ -116,5 +122,7 @@ console.log(cicero.consuls); // "M. Tullio Cicerone, C. Antonio Hybrida coss."
 ---
 
 ## 📜 License
+
+This is a **Community** plugin. It is completely free and open-source for personal and commercial use under the MIT license.
 
 MIT © [Magma Computing](https://github.com/magmacomputing)
