@@ -8,7 +8,7 @@
 
 This is a Community plugin for the [Tempo](https://github.com/magmacomputing/magma) library that parallelizes massive epoch mutation tasks across worker threads utilizing lock-free `SharedArrayBuffer` architecture for extreme throughput.
 
-👉 **[View the full documentation on our GitHub Pages](https://tempo-kit.web.app/doc/9-plugins/batch.index.html)**
+👉 **[View the full documentation on the Tempo Kit site](https://tempo-kit.web.app/doc/9-plugins/batch.index.html)**
 
 > **Perfect for:** Heavy data ETL pipelines, massive IoT telemetry ingestion, financial ledger chronometrics, and any parallel bulk date-processing workloads.
 

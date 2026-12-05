@@ -9,7 +9,7 @@ const VIRTUAL_PREFIX = '\0auto-inject-version:';
 
 const IIFE_GLOBALS: Record<string, string> = {
 	'@js-temporal/polyfill': 'Temporal',
-	'tempo-kit': 'Magma.Tempo',
+	'tempo-kit': 'Magma',
 	'tempo-kit/plugin/sdk': 'Magma.pluginSdk',
 	'tempo-kit/plugin': 'Magma.plugin',
 };

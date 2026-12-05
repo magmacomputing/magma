@@ -8,7 +8,7 @@
 
 This is a Community plugin for the [Tempo](https://github.com/magmacomputing/magma) library that provides a high-performance continuous execution loop (Ticker) based on temporal mathematics.
 
-👉 **[View the full documentation on our GitHub Pages](https://tempo-kit.web.app/doc/9-plugins/ticker.index.html)**
+👉 **[View the full documentation on the Tempo Kit site](https://tempo-kit.web.app/doc/9-plugins/ticker.index.html)**
 
 ## Installation
 

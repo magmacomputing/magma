@@ -8,7 +8,7 @@
 
 A Community plugin for the [Tempo](https://github.com/magmacomputing/magma) library that provides robust time rounding and snapping functionality (e.g. snapping to the nearest 15-minute or 1-hour block) for calendar and scheduling applications.
 
-👉 **[View the full documentation on our GitHub Pages](https://tempo-kit.web.app/doc/9-plugins/snap.index.html)**
+👉 **[View the full documentation on the Tempo Kit site](https://tempo-kit.web.app/doc/9-plugins/snap.index.html)**
 
 ## Installation
 

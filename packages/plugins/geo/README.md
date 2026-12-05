@@ -10,7 +10,7 @@ A Community plugin for the [Tempo](https://github.com/magmacomputing/magma) ecos
 
 For geometric GIS math, Great-Circle navigation, and impossible travel anomaly detection, see [`@tempo-kit/plugin-spatial`](https://www.npmjs.com/package/@tempo-kit/plugin-spatial).
 
-👉 **[View the full documentation on our GitHub Pages](https://tempo-kit.web.app/doc/9-plugins/geo.index.html)**
+👉 **[View the full documentation on the Tempo Kit site](https://tempo-kit.web.app/doc/9-plugins/geo.index.html)**
 
 ---
 
