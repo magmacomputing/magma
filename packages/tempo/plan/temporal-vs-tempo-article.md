@@ -160,7 +160,7 @@ fy.format('{#fiscal} FY{#fiscal.year}'); // → 'First Fiscal Quarter FY2027'
 
 ## Honest Trade-Offs
 
-- **Bundle footprint**: `tempo-kit` is *not* a 2 KB minimal `Date` wrapper. The full batteries-included bundle (`tempo.bundle.esm.min.js`) weighs **~310 KB minified (~100 KB gzipped)** because it ships the parser, natural-language lexer, `Interval`, formatting, `CivicTerms`, and utilities. When bundle size is tight, use `tempo-kit/core` with opt-in modules or tree-shakeable **`tempo-fns`** (~41.5 KB gzipped for the entire un-tree-shaken global bundle, and much smaller per function).
+- **Bundle footprint**: `tempo-kit` is *not* a 2 KB minimal `Date` wrapper. Its all-in-one CDN bundle (`tempo.bundle.esm.min.js`) weighs **~310 KB minified (~100 KB gzipped)**—comparable to shipping `moment-with-locales` + `moment-timezone`—because it includes the parser, natural-language lexer, `Interval`, formatting, `CivicTerms`, and utilities. When browser bundle size is tight, use `tempo-kit/core` with opt-in modules or tree-shakeable **`tempo-fns`** (~41.5 KB gzipped for the entire un-tree-shaken global bundle, and much smaller per function).
 - **Token grammar**: Bracketed tokens like `{yyyy}-{mm}-{dd}` take a few minutes to pick up if you're used to `YYYY-MM-DD`, though `@tempo-kit/plugin-dialects` is available if you want drop-in Moment/LDML/POSIX masks.
 
 > **Runtime Note:** Modern engines (Node 26+, Deno 2.7+, Chrome 144+, Firefox 139+) ship `Temporal` natively; environments without native `Temporal` still need `@js-temporal/polyfill` whether you use `Tempo` or native `Temporal` directly.
