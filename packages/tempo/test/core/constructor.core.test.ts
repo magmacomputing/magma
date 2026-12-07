@@ -119,5 +119,17 @@ describe('Tempo Core', () => {
 				expect(Object.isFrozen(t.geo)).toBe(true);
 			});
 		});
+
+		describe('readStore / writeStore RegExp preservation', () => {
+			it('round-trips RegExp values in stored options without loading serialize.objectify', () => {
+				const key = 'test_regexp_store';
+				Tempo.writeStore({ custom: /foo\s+bar/gi } as any, key);
+				const restored = Tempo.readStore(key) as any;
+				expect(restored.custom).toBeInstanceOf(RegExp);
+				expect(restored.custom.source).toBe('foo\\s+bar');
+				expect(restored.custom.flags).toBe('gi');
+				Tempo.writeStore(undefined, key);
+			});
+		});
 	});
 });

@@ -12,7 +12,7 @@ import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
 import { clone } from '#library/runtime/serialize/serialize.core.js';
-import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull } from '#library/assertion.library.js';
+import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull, isRegExp } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
@@ -50,6 +50,29 @@ declare module '#library/type.library.js' {
 
 // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 /** current execution context */														const Context = getContext();
+const MAX_STORED_REGEXP_LENGTH = 512;
+
+const regExpReplacer = (_key: string, value: any) => isRegExp(value)
+	? { $RegExp: { source: value.source, flags: value.flags } }
+	: value;
+
+const regExpReviver = (_key: string, value: any) => {
+	if (isPlainObject(value) && isPlainObject((value as any).$RegExp)) {
+		const { source, flags } = (value as any).$RegExp;
+		if (isString(source) && source.length <= MAX_STORED_REGEXP_LENGTH && (isUndefined(flags) || isString(flags))) {
+			try {
+				return new RegExp(decodeURI(source), flags);
+			} catch {
+				try {
+					return new RegExp(source, flags);
+				} catch {
+					// ignore invalid regex
+				}
+			}
+		}
+	}
+	return value;
+};
 // shortcut functions to common Tempo properties / methods
 /** current timestamp (ts) */																export const getStamp = ((tempo: t.DateTime, options: t.Options) => new Tempo(tempo, options).ts) as t.Params<number | bigint>;
 /** create new Tempo */																			export const getTempo = ((tempo: t.DateTime, options: t.Options) => new Tempo(tempo, options)) as t.Params<Tempo>;
@@ -789,12 +812,12 @@ export class Tempo {
 
 	/** @internal Reads options from persistent storage (e.g., localStorage). */
 	static readStore(key: string = this[$Internal]().config.store || (Symbol.keyFor($Tempo) as string)) {
-		return getJsonStorage<t.Options>(key, {});
+		return getJsonStorage<t.Options>(key, {}, regExpReviver);
 	}
 
 	/** @internal Writes configuration into persistent storage. */
 	static writeStore(config?: t.Options, key: string = this[$Internal]().config.store || (Symbol.keyFor($Tempo) as string)) {
-		return setJsonStorage(key, config);
+		return setJsonStorage(key, config, { replacer: regExpReplacer });
 	}
 
 	/** @internal lookup or registers a new `Symbol` for a given key. */

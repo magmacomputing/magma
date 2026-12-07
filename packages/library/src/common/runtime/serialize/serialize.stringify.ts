@@ -2,7 +2,7 @@ import { curry } from '#library/function.library.js';
 import { ownEntries } from '#library/primitive.library.js';
 import { asObject } from '#library/object.library.js';
 import { asType } from '#library/type.library.js';
-import { isType, isEmpty, isString, isText, isNumber, isFunction, isSymbolFor, isSymbol, isReference } from '#library/assertion.library.js';
+import { isType, isEmpty, isString, isFunction, isSymbolFor, isSymbol, isReference } from '#library/assertion.library.js';
 import type { Type } from '#library/type.library.js';
 import { fastDigest } from './serialize.core.js';
 
@@ -92,11 +92,16 @@ function stringize<T>(obj: T, recurse = true): string {
 				strVal = `~${strVal}`;
 
 			if (!recurse) {
-				recurse = strVal === 'true'
-					|| strVal === 'false'
-					|| strVal === 'null'
-					|| (isText(strVal) && isNumber(Number(strVal)))
-					|| strVal.startsWith('~');
+				if (strVal.startsWith('~')) {
+					recurse = true;
+				} else {
+					try {
+						JSON.parse(strVal);
+						recurse = true;
+					} catch {
+						// non-JSON plain strings (e.g. 'hello') stay unquoted
+					}
+				}
 			}
 
 			return recurse

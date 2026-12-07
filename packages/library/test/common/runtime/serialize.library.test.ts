@@ -478,6 +478,26 @@ describe('serialize.library', () => {
 			expect(restored.coords.longitude).toBe(153.302);
 			expect(restored.timestamp).toBe(1773651260108);
 		});
+
+		it('should round-trip JSON-like strings (1e3, 1e400, [1]) without losing string type while keeping hello unquoted', () => {
+			expect(stringify('hello')).toBe('hello');
+			expect(objectify(stringify('hello'))).toBe('hello');
+
+			for (const sample of ['1e3', '1e400', '[1]', '{"a":1}', 'true', 'false', 'null']) {
+				expect(objectify(stringify(sample))).toBe(sample);
+			}
+		});
+
+		it('should decode nested escaped tilde strings only once in arrays and objects', () => {
+			expect(objectify(stringify(['~n42']))).toEqual(['~n42']);
+			expect(objectify(stringify({ tag: '~n42', real: 42n }))).toEqual({ tag: '~n42', real: 42n });
+		});
+
+		it('should preserve precision for non-safe-integer BigInts in non-compact mode while keeping 123n numeric', () => {
+			expect(stringify(123n, { compact: false })).toBe('{"$BigInt":123}');
+			expect(objectify(stringify(9007199254740993n, { compact: false }))).toBe(9007199254740993n);
+			expect(objectify(stringify(-9007199254740993n, { compact: false }))).toBe(-9007199254740993n);
+		});
 	});
 
 });

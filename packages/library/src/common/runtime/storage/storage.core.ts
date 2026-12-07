@@ -185,8 +185,8 @@ export function writeRawStorage(key: string, stash: string | undefined, options?
  */
 export function getJsonStorage<T>(): T;
 export function getJsonStorage<T>(key: string): T | undefined;
-export function getJsonStorage<T>(key: string | undefined, dflt?: T): T;
-export function getJsonStorage<T>(key?: string, dflt?: T): T | undefined {
+export function getJsonStorage<T>(key: string | undefined, dflt?: T, reviver?: (key: string, value: any) => any): T;
+export function getJsonStorage<T>(key?: string, dflt?: T, reviver?: (key: string, value: any) => any): T | undefined {
 	if (isUndefined(key))
 		return dflt ?? {} as T;
 
@@ -195,10 +195,16 @@ export function getJsonStorage<T>(key?: string, dflt?: T): T | undefined {
 		return dflt;
 
 	try {
-		return JSON.parse(store) as T;
+		return JSON.parse(store, reviver) as T;
 	} catch {
 		return store as unknown as T;
 	}
+}
+
+/** Options for fine-grained JSON storage serialization */
+export interface JsonStorageOptions extends ServerStorageOptions {
+	/** Optional JSON.stringify replacer function */
+	replacer?: (key: string, value: any) => any;
 }
 
 /**
@@ -206,12 +212,12 @@ export function getJsonStorage<T>(key?: string, dflt?: T): T | undefined {
  *
  * @param key - The storage key to set
  * @param val - The value to store (if undefined, the key is deleted)
- * @param options - Optional cache control options (server context only)
+ * @param options - Optional cache control and replacer options
  */
 export function setJsonStorage<T>(key: string, val?: T): void;
-export function setJsonStorage<T>(key: string, val: T | undefined, options: ServerStorageOptions): void;
-export function setJsonStorage<T>(key: string, val?: T, options?: ServerStorageOptions): void {
-	const stash = isDefined(val) ? JSON.stringify(val) : undefined;
+export function setJsonStorage<T>(key: string, val: T | undefined, options: JsonStorageOptions): void;
+export function setJsonStorage<T>(key: string, val?: T, options?: JsonStorageOptions): void {
+	const stash = isDefined(val) ? JSON.stringify(val, options?.replacer) : undefined;
 	writeRawStorage(key, stash, options);
 }
 
