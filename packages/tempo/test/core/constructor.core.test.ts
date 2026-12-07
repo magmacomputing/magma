@@ -123,11 +123,18 @@ describe('Tempo Core', () => {
 		describe('readStore / writeStore RegExp preservation', () => {
 			it('round-trips RegExp values in stored options without loading serialize.objectify', () => {
 				const key = 'test_regexp_store';
-				Tempo.writeStore({ custom: /foo\s+bar/gi } as any, key);
+				const longPattern = new RegExp('a'.repeat(513));
+				const pctPattern = /^%41$/i;
+				Tempo.writeStore({ custom: /foo\s+bar/gi, longPattern, pctPattern } as any, key);
 				const restored = Tempo.readStore(key) as any;
 				expect(restored.custom).toBeInstanceOf(RegExp);
 				expect(restored.custom.source).toBe('foo\\s+bar');
 				expect(restored.custom.flags).toBe('gi');
+				expect(restored.longPattern).toBeInstanceOf(RegExp);
+				expect(restored.longPattern.source.length).toBe(513);
+				expect(restored.pctPattern).toBeInstanceOf(RegExp);
+				expect(restored.pctPattern.test('%41')).toBe(true);
+				expect(restored.pctPattern.test('A')).toBe(false);
 				Tempo.writeStore(undefined, key);
 			});
 		});

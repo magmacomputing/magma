@@ -1,5 +1,5 @@
 import { CONTEXT, getContext } from '#library/utility.library.js';
-import { isDefined, isUndefined, isString, isCallable, isNumber, isReference } from '#library/assertion.library.js';
+import { isDefined, isUndefined, isString, isCallable, isNumber, isReference, isPlainObject, isRegExp } from '#library/assertion.library.js';
 import { BoundedCache } from '#library/cache.class.js';
 
 const context = getContext();
@@ -174,6 +174,35 @@ export function writeRawStorage(key: string, stash: string | undefined, options?
 			throw new Error(`Cannot determine Javascript context: ${context.type}`);
 	}
 }
+
+/**
+ * JSON.stringify replacer that serializes `RegExp` instances as `{ $RegExp: { source, flags, raw: true } }`.
+ */
+export const regExpReplacer = (_key: string, value: any) => isRegExp(value)
+	? { $RegExp: { source: value.source, flags: value.flags, raw: true } }
+	: value;
+
+/**
+ * JSON.parse reviver that reconstructs `RegExp` instances from `{ $RegExp: { source, flags, raw? } }` envelopes,
+ * preserving raw sources when `raw: true` and URI-decoding legacy entries.
+ */
+export const regExpReviver = (_key: string, value: any) => {
+	if (isPlainObject(value) && isPlainObject((value as any).$RegExp)) {
+		const { source, flags, raw } = (value as any).$RegExp;
+		if (isString(source) && (isUndefined(flags) || isString(flags))) {
+			try {
+				return new RegExp(raw ? source : decodeURI(source), flags);
+			} catch {
+				try {
+					return new RegExp(source, flags);
+				} catch {
+					// ignore invalid regex
+				}
+			}
+		}
+	}
+	return value;
+};
 
 /**
  * Retrieves a JSON-serialized value from the active storage mechanism across any runtime environment.

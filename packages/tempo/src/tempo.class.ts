@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 
 import { Immutable, Mutable, Serializable, Branded } from '#library/decorator.library.js';
 import { asArray, asError } from '#library/coercion.library.js';
-import { getJsonStorage, setJsonStorage, isTestEnvironment } from '#library/runtime/storage/storage.core.js';
+import { getJsonStorage, setJsonStorage, regExpReplacer, regExpReviver, isTestEnvironment } from '#library/runtime/storage/storage.core.js';
 import { secure, proxify, delegate, indexedArray, dynamicProxy } from '#library/proxy.library.js';
 import { getContext, CONTEXT } from '#library/utility.library.js';
 import { ownKeys, ownEntries, ownValues, unwrap, hasOwn, hasAnyOf, hasNoneOf, defineProp } from '#library/primitive.library.js';
@@ -12,7 +12,7 @@ import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
 import { clone } from '#library/runtime/serialize/serialize.core.js';
-import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull, isRegExp } from '#library/assertion.library.js';
+import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
@@ -50,29 +50,6 @@ declare module '#library/type.library.js' {
 
 // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 /** current execution context */														const Context = getContext();
-const MAX_STORED_REGEXP_LENGTH = 512;
-
-const regExpReplacer = (_key: string, value: any) => isRegExp(value)
-	? { $RegExp: { source: value.source, flags: value.flags } }
-	: value;
-
-const regExpReviver = (_key: string, value: any) => {
-	if (isPlainObject(value) && isPlainObject((value as any).$RegExp)) {
-		const { source, flags } = (value as any).$RegExp;
-		if (isString(source) && source.length <= MAX_STORED_REGEXP_LENGTH && (isUndefined(flags) || isString(flags))) {
-			try {
-				return new RegExp(decodeURI(source), flags);
-			} catch {
-				try {
-					return new RegExp(source, flags);
-				} catch {
-					// ignore invalid regex
-				}
-			}
-		}
-	}
-	return value;
-};
 // shortcut functions to common Tempo properties / methods
 /** current timestamp (ts) */																export const getStamp = ((tempo: t.DateTime, options: t.Options) => new Tempo(tempo, options).ts) as t.Params<number | bigint>;
 /** create new Tempo */																			export const getTempo = ((tempo: t.DateTime, options: t.Options) => new Tempo(tempo, options)) as t.Params<Tempo>;
