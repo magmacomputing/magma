@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { Tempo } from '#tempo/core';
 import { FormatModule } from '#tempo/format';
 import '#tempo/parse';
@@ -144,6 +145,55 @@ describe('Tempo Core', () => {
 				const restored = Tempo.readStore(key) as any;
 				expect(restored.planner.layoutOrder).toEqual([Symbol.for('ymd'), 'iso']);
 				Tempo.writeStore(undefined, key);
+			});
+		});
+
+		describe('fresh-import pre-seeded discovery', () => {
+			const runFreshImport = (entry: string, script: string) => {
+				const out = execFileSync(process.execPath, ['--input-type=module', '-e', script.replace('__ENTRY__', entry)], {
+					encoding: 'utf8',
+					env: { ...process.env, TZ: 'UTC' },
+				});
+				return JSON.parse(out.trim());
+			};
+
+			it('hydrates discovery.options geo (including 0,0) and runs discovery plugins calling Tempo.extend() on fresh import', () => {
+				for (const entry of ['tempo-kit', 'tempo-kit/core']) {
+					const res = runFreshImport(entry, `
+						globalThis[Symbol.for('$Tempo')] = {
+							options: { geo: { lat: -33.8688, lng: 151.2093 } },
+							plugins: [{
+								name: 'FreshDiscoveryPlugin',
+								install(TempoClass) {
+									const Sub = TempoClass.extend({ timeZone: 'UTC' });
+									globalThis.__freshSubOk = new Sub('2026-09-02').tz === 'UTC';
+								},
+							}],
+						};
+						const mod = await import('__ENTRY__');
+						const t = new mod.Tempo('2026-09-02');
+						console.log(JSON.stringify({ sphere: t.sphere, lat: t.geo.latitude, subOk: globalThis.__freshSubOk }));
+					`);
+					expect(res).toEqual({ sphere: 'south', lat: -33.869, subOk: true });
+				}
+			});
+
+			it('handles 0,0 discovery coordinates (equator) and non-UTC timezone fallback on fresh import', () => {
+				const zeroRes = runFreshImport('tempo-kit/core', `
+					globalThis[Symbol.for('$Tempo')] = { options: { geo: { lat: 0, lng: 0 } } };
+					const { Tempo: T } = await import('__ENTRY__');
+					const t = new T('2026-09-02');
+					console.log(JSON.stringify({ sphere: t.sphere, lat: t.geo.latitude, lng: t.geo.longitude }));
+				`);
+				expect(zeroRes).toEqual({ sphere: 'equator', lat: 0, lng: 0 });
+
+				const tzRes = runFreshImport('tempo-kit/core', `
+					globalThis[Symbol.for('$Tempo')] = { options: { timeZone: 'Australia/Sydney' } };
+					const { Tempo: T } = await import('__ENTRY__');
+					const t = new T('2026-09-02');
+					console.log(JSON.stringify({ sphere: t.sphere }));
+				`);
+				expect(tzRes).toEqual({ sphere: 'south' });
 			});
 		});
 	});
