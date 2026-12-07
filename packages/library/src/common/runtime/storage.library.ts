@@ -6,8 +6,11 @@ export {
 	selStorage,
 	getJsonStorage,
 	setJsonStorage,
+	regExpReplacer,
+	regExpReviver,
 	clearStorage,
 	isTestEnvironment,
+	type JsonStorageOptions,
 	type ServerStorageOptions,
 } from './storage/storage.core.js';
 
