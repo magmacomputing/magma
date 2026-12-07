@@ -1,6 +1,5 @@
 import { asString, nullishToValue } from '#library/coercion.library.js';
 import { extract, ownEntries } from '#library/primitive.library.js';
-import { stringify } from '#library/serialize.library.js';
 import { isNumber, isDate, isObject, isNotNullish, isUndefined, isFunction, isCallable } from '#library/assertion.library.js';
 import type { Property } from '#library/type.library.js';
 
@@ -62,7 +61,7 @@ export interface SortBy {
 export function sortBy<T extends Property<T>>(...keys: (PropertyKey | SortBy)[]) {
 	const sortOptions = keys																	// coerce string => SortBy
 		.flat()																									// flatten Array-of-Array
-		.map(key => isObject(key) ? key : { field: stringify(key) })	// build Array of sort-options
+		.map(key => isObject(key) ? key : { field: String(key) })	// build Array of sort-options
 
 	return (left: T, right: T) => {
 		let result = 0 as -1 | 0 | 1;														// 0 = same, -1 = left<right, +1 = left>right
@@ -161,7 +160,7 @@ export function byKey<T>(arr: T[], fnKey: GroupFn<T> | any, ...keys: any[]) {
 
 	return groupByImpl(arr, (itm: any) =>											// group an array into an object with named keys
 		keyed
-			.map(key => isUndefined(itm[key]) ? '' : stringify(itm[key]))
+			.map(key => isUndefined(itm[key]) ? '' : asString(itm[key]))
 			.join('.')
 	)
 }

@@ -9,7 +9,7 @@
 import type { DebugLevel } from '#library/logger.class.js';
 import type { ScopedSet } from '#library/scopedset.class.js';
 import type { IntRange, NonOptional, Property, Plural, TemporalObject, TypeValue, RegistryOption, Brand, LooseUnion, Evaluable, MutableObject, ValueOf } from '#library/type.library.js';
-import type { GeoOptions, GeoConfig } from '#library/mapper.library.js';
+import type { GeoOptions, GeoConfig } from '#library/mapper.core.js';
 import type { BoundedCache } from '#library/cache.class.js';
 import type { WeakCache } from '#library/weakcache.class.js';
 import type { Interval as TempoInterval } from '#library/scheduling/interval.class.js';

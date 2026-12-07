@@ -114,6 +114,9 @@
     "#tempo/format": {
       "default": "./dist/module/module.format.js"
     },
+    "#tempo/sandbox": {
+      "default": "./dist/module/module.sandbox.js"
+    },
     "#tempo/module": {
       "default": "./dist/module/module.index.js"
     },
@@ -242,6 +245,11 @@
       "types": "./dist/module/module.format.d.ts",
       "import": "./dist/module/module.format.js",
       "default": "./dist/module/module.format.js"
+    },
+    "./sandbox": {
+      "types": "./dist/module/module.sandbox.d.ts",
+      "import": "./dist/module/module.sandbox.js",
+      "default": "./dist/module/module.sandbox.js"
     },
     "./parse": {
       "types": "./dist/module/module.parse.d.ts",

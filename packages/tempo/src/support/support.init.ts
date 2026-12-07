@@ -11,7 +11,7 @@ import { ScopedSet } from '#library/scopedset.class.js';
 import { ownEntries, hasOwn, hasNoneOf, defineProp, flattenObject } from '#library/primitive.library.js';
 import { parseLogLevel } from '#library/logger.class.js';
 import { evaluate } from '#library/evaluation.library.js';
-import { coerceGeo } from '#library/mapper.library.js';
+import type { coerceGeo } from '#library/mapper.core.js';
 import { BoundedCache, isBoundedCache } from '#library/cache.class.js';
 import { WeakCache } from '#library/weakcache.class.js';
 
@@ -482,7 +482,8 @@ export function extendState(state: t.Internal.State, options: t.Options): boolea
 			case 'lng':
 			case 'lon':
 			case 'long': {
-				const geoConfig = coerceGeo(options);
+				const geoMod = getRuntime().modules['GeoModule'] as { coerceGeo: typeof coerceGeo } | undefined;
+				const geoConfig = geoMod?.coerceGeo(options);
 				if (geoConfig)
 					setProperty(state.config, 'geo', geoConfig);
 

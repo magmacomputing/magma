@@ -3,12 +3,13 @@ import { ownKeys, hasOwn, hasAnyOf, hasNoneOf, defineProp } from '#library/primi
 import { cast } from '#library/type.library.js';
 import { Branded } from '#library/decorator.library.js';
 
-import { sym, $IsBase, $Internal, $guard, $setConfig, $setDiscovery, $Sandbox, isSandbox } from './support.symbol.js';
-import { DISCOVERY, Enum } from './support.enum.js';
-import { ClassStates, getRuntime } from './support.runtime.js';
-import { init } from './support.init.js';
-import { usePlugin } from './support.plugin.js';
+import { sym, $IsBase, $Internal, $guard, $setConfig, $setDiscovery, $Sandbox, isSandbox } from '../support/support.symbol.js';
+import { DISCOVERY, Enum } from '../support/support.enum.js';
+import { ClassStates, getRuntime } from '../support/support.runtime.js';
+import { init } from '../support/support.init.js';
+import { usePlugin } from '../support/support.plugin.js';
 import { setPatterns } from '../engine/engine.pattern.js';
+import { defineModule } from '../plugin/plugin.util.js';
 
 import type * as t from '../tempo.type.js';
 import type { Tempo } from '../tempo.class.js';
@@ -273,3 +274,16 @@ export function createSandbox<R>(
 
 	return sb;
 }
+
+/**
+ * SandboxModule enables `Tempo.extend()` for isolated Tempo subclass sandboxes
+ * and scoped execution contexts.
+ */
+export const SandboxModule = defineModule({
+	/** Module name identifier */
+	name: 'SandboxModule',
+	/** Installs the sandbox factory into the Tempo runtime */
+	install() {
+		getRuntime().modules['SandboxModule'] = createSandbox;
+	},
+});

@@ -6,9 +6,16 @@
  * tree-shaken builds where every byte counts.
  */
 import { Tempo } from './tempo.class.js';
-import { getRuntime } from '#tempo/support';
+import { getRuntime, onRegistryReset } from '#tempo/support';
+import { SandboxModule } from '#tempo/sandbox';
+import { TermModule } from './module/module.term.js';
+import { ConfigModule } from './module/module.config.js';
+import { GeoModule } from './module/module.geo.js';
 
 getRuntime().modules['Tempo'] = Tempo;
+const coreModules = [SandboxModule, TermModule, ConfigModule, GeoModule];
+onRegistryReset(() => { Tempo.use(coreModules); });
+Tempo.use(coreModules);
 const pending = getRuntime().modules['$pendingAutoInstalls'];
 if (Array.isArray(pending) && pending.length > 0) {
 	Tempo.use(pending);

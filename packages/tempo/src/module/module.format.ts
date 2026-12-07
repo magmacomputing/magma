@@ -6,7 +6,7 @@ import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDat
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
-import { coerceGeo, getStashedGeo } from '#library/mapper.library.js';
+import { coerceGeo, getStashedGeo } from '#library/mapper.core.js';
 import { delegator } from '#library/proxy.library.js';
 import { hasOwn } from '#library/primitive.library.js';
 import { cast } from '#library/type.library.js';

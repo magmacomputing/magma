@@ -1,5 +1,4 @@
-import { stringify } from '#library/serialize.library.js';
-import { isString, isObject, isNumeric, isCallable, assertCondition, assertString } from '#library/assertion.library.js';
+import { isString, isObject, isNumeric, isCallable, isUndefined, assertCondition, assertString } from '#library/assertion.library.js';
 import type { SingularUnit } from '#library/type.library.js';
 
 const RE_TAB = /\t/g;
@@ -182,7 +181,7 @@ export function sprintf(fmt: {}, ...msg: any[]) {
 	})
 
 	// 2024-02-21  some Objects do not have a .toString method
-	return sfmt.replace(RE_PARAM_MARKER, (_, idx) => msg[idx]?.toString?.() || stringify(msg[idx]));
+	return sfmt.replace(RE_PARAM_MARKER, (_, idx) => msg[idx]?.toString?.() || (isUndefined(msg[idx]) ? 'undefined' : JSON.stringify(msg[idx])));
 }
 
 /**

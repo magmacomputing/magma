@@ -13,6 +13,10 @@ import { FormatModule } from '#tempo/format';
 
 import { MutateModule } from '#tempo/mutate';
 import { DurationModule } from '#tempo/duration';
+import { SandboxModule } from '#tempo/sandbox';
+import { TermModule } from './module/module.term.js';
+import { ConfigModule } from './module/module.config.js';
+import { GeoModule } from './module/module.geo.js';
 import { QuarterTerm } from '#tempo/terms/quarter';
 import { SeasonTerm } from '#tempo/terms/season';
 import { TimelineTerm } from '#tempo/terms/timeline';
@@ -38,7 +42,7 @@ export const TermsModule = defineModule({
 });
 
 // Batteries Included: Register standard modules
-const core = [ParseModule, FormatModule, MutateModule, DurationModule, TermsModule];
+const core = [ParseModule, FormatModule, MutateModule, DurationModule, TermModule, TermsModule, SandboxModule, ConfigModule, GeoModule];
 
 getRuntime().modules['Tempo'] = Tempo;
 onRegistryReset(() => {
