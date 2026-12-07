@@ -1,3 +1,4 @@
+import { evaluate } from '#library/evaluation.library.js';
 import { getRuntime, $Internal } from '#tempo/support';
 import { coerceGeo, getStashedGeo } from '#library/mapper.core.js';
 import { defineModule } from '../plugin/plugin.util.js';
@@ -15,7 +16,7 @@ export const GeoModule = defineModule({
 		getRuntime().modules['GeoModule'] = { coerceGeo, getStashedGeo };
 		const state = (TempoClass as any)[$Internal]?.();
 		const disc = state?.config?.discovery ? (globalThis as any)[state.config.discovery] : undefined;
-		if (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(disc.options)))
+		if (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(evaluate(disc.options))))
 			TempoClass.init({});
 	},
 });

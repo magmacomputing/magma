@@ -196,6 +196,14 @@ describe('Tempo Core', () => {
 					console.log(JSON.stringify({ sphere: t.sphere }));
 				`);
 				expect(tzRes).toEqual({ sphere: 'south' });
+
+				const fnRes = runFreshImport('tempo-kit/core', `
+					globalThis[Symbol.for('$Tempo')] = { options: () => ({ geo: { lat: -33.8688, lng: 151.2093 } }) };
+					const { Tempo: T } = await import('__ENTRY__');
+					const t = new T('2026-09-02');
+					console.log(JSON.stringify({ sphere: t.sphere, lat: t.geo.latitude, cfgLat: T.config.geo?.latitude }));
+				`);
+				expect(fnRes).toEqual({ sphere: 'south', lat: -33.869, cfgLat: -33.869 });
 			});
 		});
 	});
