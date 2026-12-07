@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { Tempo } from '#tempo/core';
 import { FormatModule } from '#tempo/format';
 import '#tempo/parse';
@@ -148,7 +149,8 @@ describe('Tempo Core', () => {
 			});
 		});
 
-		describe('fresh-import pre-seeded discovery', () => {
+		const hasDist = existsSync(new URL('../../dist/core.index.js', import.meta.url));
+		describe.skipIf(!hasDist)('fresh-import pre-seeded discovery', () => {
 			const runFreshImport = (entry: string, script: string) => {
 				const out = execFileSync(process.execPath, ['--input-type=module', '-e', script.replace('__ENTRY__', entry)], {
 					encoding: 'utf8',
