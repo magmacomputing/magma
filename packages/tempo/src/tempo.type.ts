@@ -93,9 +93,9 @@ export interface AliasContext {
 	/** @hidden */
 	minus(value: DateTime | string | Record<string, any>, options?: Options): AliasContext;
 	/** set the current state to a new value (alias, date, or Term) and return a new context */
-	set(value: DateTime | string, options?: Options): AliasContext;
+	set(value: DateTime | string | Partial<Temporal.ZonedDateTimeLike>, options?: Options): AliasContext;
 	/** @hidden */
-	with(value: DateTime | string, options?: Options): AliasContext;
+	with(value: DateTime | string | Partial<Temporal.ZonedDateTimeLike>, options?: Options): AliasContext;
 	/** reset the context to the current system time ('now') */
 	toNow(): AliasContext;
 	/** return the current state as a raw Temporal.ZonedDateTime */

@@ -55,4 +55,17 @@ describe('Mutate Module Aliases (plus, minus, with)', () => {
 		expect(tSubStr.iso).toBe('2026-08-22T10:00:00Z');
 		expect(tMinusStr.iso).toBe('2026-08-22T10:00:00Z');
 	});
+
+	it('should support detached with({ hour: 15 }) inside alias callbacks', () => {
+		const CustomTempo = Tempo.extend({
+			aliases: {
+				afternoon(this: any) {
+					const { with: update } = this;
+					return update({ hour: 15 });
+				},
+			},
+		});
+		const t = new CustomTempo('2026-08-25T10:00:00Z');
+		expect(t.set('afternoon').hh).toBe(15);
+	});
 });

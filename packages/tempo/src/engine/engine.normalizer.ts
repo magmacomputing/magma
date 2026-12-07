@@ -80,9 +80,7 @@ export function getAliasContext(ctx: NormalizerContext, dateTime: Temporal.Zoned
 			const nextCtx = opt ? { ...ctx, state: { ...state, config: { ...state.config, ...opt } } } : ctx;
 			return getAliasContext(nextCtx as any, nextZdt);
 		},
-		with(val: any, opt?: any) {
-			return this.set(val, opt);
-		},
+		with: (val: any, opt?: any) => host.set(val, opt),
 		toNow: () => getAliasContext(ctx, instant().toZonedDateTimeISO(tz).withCalendar(cal)),
 		toDateTime: () => dateTime,
 		toString: () => dateTime.toString() as t.ISOString,
