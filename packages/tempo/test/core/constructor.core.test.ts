@@ -137,6 +137,14 @@ describe('Tempo Core', () => {
 				expect(restored.pctPattern.test('A')).toBe(false);
 				Tempo.writeStore(undefined, key);
 			});
+
+			it('round-trips Symbol entries in planner layoutOrder and decodes legacy ~y@@(ymd) strings', () => {
+				const key = 'test_symbol_store';
+				Tempo.writeStore({ planner: { layoutOrder: [Symbol.for('ymd'), 'iso'] } } as any, key);
+				const restored = Tempo.readStore(key) as any;
+				expect(restored.planner.layoutOrder).toEqual([Symbol.for('ymd'), 'iso']);
+				Tempo.writeStore(undefined, key);
+			});
 		});
 	});
 });

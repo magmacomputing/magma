@@ -483,7 +483,7 @@ describe('serialize.library', () => {
 			expect(stringify('hello')).toBe('hello');
 			expect(objectify(stringify('hello'))).toBe('hello');
 
-			for (const sample of ['1e3', '1e400', '[1]', '{"a":1}', 'true', 'false', 'null']) {
+			for (const sample of ['1e3', '1e400', '[1]', '{"a":1}', 'true', 'false', 'null', 'a"b', 'a\\b', 'line1\nline2']) {
 				expect(objectify(stringify(sample))).toBe(sample);
 			}
 		});

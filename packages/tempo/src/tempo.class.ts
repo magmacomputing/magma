@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 
 import { Immutable, Mutable, Serializable, Branded } from '#library/decorator.library.js';
 import { asArray, asError } from '#library/coercion.library.js';
-import { getJsonStorage, setJsonStorage, regExpReplacer, regExpReviver, isTestEnvironment } from '#library/runtime/storage/storage.core.js';
+import { getJsonStorage, setJsonStorage, isTestEnvironment } from '#library/runtime/storage/storage.core.js';
 import { secure, proxify, delegate, indexedArray, dynamicProxy } from '#library/proxy.library.js';
 import { getContext, CONTEXT } from '#library/utility.library.js';
 import { ownKeys, ownEntries, ownValues, unwrap, hasOwn, hasAnyOf, hasNoneOf, defineProp } from '#library/primitive.library.js';
@@ -11,7 +11,7 @@ import { ifDefined } from '#library/object.library.js';
 import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
-import { clone } from '#library/runtime/serialize/serialize.core.js';
+import { clone, storageReplacer, storageReviver } from '#library/runtime/serialize/serialize.core.js';
 import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
@@ -740,8 +740,15 @@ export class Tempo {
 				return remaining;
 			};
 
-			if (userDiscovery?.plugins && isInstallable(userDiscovery.plugins))
-				this.use(extractConfigDicts(userDiscovery.plugins));
+			if (userDiscovery?.plugins && isInstallable(userDiscovery.plugins)) {
+				const installable = extractConfigDicts(userDiscovery.plugins);
+				if (!getRuntime().modules['SandboxModule'] && !getRuntime().modules['Tempo']) {
+					const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
+					pending.push(...asArray(installable));
+				} else {
+					this.use(installable);
+				}
+			}
 
 			if (options.plugins && isInstallable(options.plugins))
 				this.use(extractConfigDicts(options.plugins));
@@ -789,12 +796,12 @@ export class Tempo {
 
 	/** @internal Reads options from persistent storage (e.g., localStorage). */
 	static readStore(key: string = this[$Internal]().config.store || (Symbol.keyFor($Tempo) as string)) {
-		return getJsonStorage<t.Options>(key, {}, regExpReviver);
+		return getJsonStorage<t.Options>(key, {}, storageReviver);
 	}
 
 	/** @internal Writes configuration into persistent storage. */
 	static writeStore(config?: t.Options, key: string = this[$Internal]().config.store || (Symbol.keyFor($Tempo) as string)) {
-		return setJsonStorage(key, config, { replacer: regExpReplacer });
+		return setJsonStorage(key, config, { replacer: storageReplacer });
 	}
 
 	/** @internal lookup or registers a new `Symbol` for a given key. */

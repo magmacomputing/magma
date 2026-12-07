@@ -1,6 +1,7 @@
-import { getRuntime } from '#tempo/support';
+import { getRuntime, $Internal } from '#tempo/support';
 import { coerceGeo, getStashedGeo } from '#library/mapper.core.js';
 import { defineModule } from '../plugin/plugin.util.js';
+import type { Tempo } from '../tempo.class.js';
 
 /**
  * GeoModule enables `{ geo }`, `{ latitude, longitude }`, stashed geolocation lookup,
@@ -10,7 +11,11 @@ export const GeoModule = defineModule({
 	/** Module name identifier */
 	name: 'GeoModule',
 	/** Installs geolocation mapper hooks into the Tempo runtime */
-	install() {
+	install(this: typeof Tempo, TempoClass: typeof Tempo) {
 		getRuntime().modules['GeoModule'] = { coerceGeo, getStashedGeo };
+		const state = (TempoClass as any)[$Internal]?.();
+		const disc = state?.config?.discovery ? (globalThis as any)[state.config.discovery] : undefined;
+		if (disc && !state?.config?.geo && (disc.geo ?? disc.latitude ?? disc.lat ?? disc.longitude ?? disc.lng ?? disc.lon ?? disc.long))
+			TempoClass.init({});
 	},
 });

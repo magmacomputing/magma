@@ -11,6 +11,7 @@ const SAFE_URI_MAP: Record<string, string> = {
 	'%5B': '[', '%5D': ']', '%5E': '^', '%7B': '{', '%7C': '|', '%7D': '}',
 } as const;
 const RE_SAFE_URI_CODES = new RegExp(Object.keys(SAFE_URI_MAP).join('|'), 'gi');
+const RE_NEEDS_JSON_QUOTE = /["\\\x00-\x1f]/;
 
 function encode(val: string) {
 	let enc = encodeURI(val);
@@ -92,7 +93,7 @@ function stringize<T>(obj: T, recurse = true): string {
 				strVal = `~${strVal}`;
 
 			if (!recurse) {
-				if (strVal.startsWith('~')) {
+				if (strVal.startsWith('~') || RE_NEEDS_JSON_QUOTE.test(strVal)) {
 					recurse = true;
 				} else {
 					try {

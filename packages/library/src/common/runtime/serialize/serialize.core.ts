@@ -1,6 +1,8 @@
 import { cleanify } from '#library/json.library.js';
-import { isString } from '#library/assertion.library.js';
+import { isString, isUndefined, isPlainObject, isRegExp, isSymbol, isSymbolFor } from '#library/assertion.library.js';
 import { sym } from '#library/symbol.library.js';
+
+const RE_STORED_SYM = /^~y@(@)?\(([^\)]*)\)$/;
 
 /**
  * Global registry mapping class names to their constructors for serialization/deserialization.
@@ -111,4 +113,56 @@ export const constantTimeEqual = (a: string, b: string): boolean => {
 		result |= a.charCodeAt(i) ^ b.charCodeAt(i);
 
 	return result === 0;
+};
+
+/**
+ * JSON.stringify replacer that serializes `RegExp` instances as `{ $RegExp: { source, flags, raw: true } }`.
+ */
+export const regExpReplacer = (_key: string, value: any) => isRegExp(value)
+	? { $RegExp: { source: value.source, flags: value.flags, raw: true } }
+	: value;
+
+/**
+ * JSON.parse reviver that reconstructs `RegExp` instances from `{ $RegExp: { source, flags, raw? } }` envelopes,
+ * preserving raw sources when `raw: true` and URI-decoding legacy entries.
+ */
+export const regExpReviver = (_key: string, value: any) => {
+	if (isPlainObject(value) && isPlainObject((value as any).$RegExp)) {
+		const { source, flags, raw } = (value as any).$RegExp;
+		if (isString(source) && (isUndefined(flags) || isString(flags))) {
+			try {
+				return new RegExp(raw ? source : decodeURI(source), flags);
+			} catch {
+				try {
+					return new RegExp(source, flags);
+				} catch {
+					// ignore invalid regex
+				}
+			}
+		}
+	}
+	return value;
+};
+
+/**
+ * JSON.stringify replacer that preserves `RegExp` and `Symbol` values in JSON storage.
+ */
+export const storageReplacer = (key: string, value: any) => {
+	if (isSymbol(value)) {
+		const desc = value.description ?? '';
+		return isSymbolFor(value) ? `~y@@(${desc})` : `~y@(${desc})`;
+	}
+	return regExpReplacer(key, value);
+};
+
+/**
+ * JSON.parse reviver that restores `RegExp` and `Symbol` (`~y@(...)` / `~y@@(...)`) values from JSON storage.
+ */
+export const storageReviver = (key: string, value: any) => {
+	if (isString(value)) {
+		const match = value.match(RE_STORED_SYM);
+		if (match)
+			return match[1] ? Symbol.for(match[2]) : Symbol(match[2]);
+	}
+	return regExpReviver(key, value);
 };

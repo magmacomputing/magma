@@ -6,8 +6,6 @@ export {
 	selStorage,
 	getJsonStorage,
 	setJsonStorage,
-	regExpReplacer,
-	regExpReviver,
 	clearStorage,
 	isTestEnvironment,
 	type JsonStorageOptions,
