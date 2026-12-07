@@ -364,8 +364,14 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 
 						const register = (term: TermPlugin, targetState: any) => {
 							const termMod = getRuntime().modules['TermModule'] as { registerTerm: typeof registerTerm } | undefined;
-							if (!isFunction(termMod?.registerTerm))
+							if (!isFunction(termMod?.registerTerm)) {
+								if (_lifecycle.initialising) {
+									const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
+									pending.push(term);
+									return;
+								}
 								throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
+							}
 							termMod.registerTerm(term, targetState);
 						};
 						const hasTermInState = state.pluginsDb?.terms?.some((t: TermPlugin) => t?.key === config.key) ?? false;

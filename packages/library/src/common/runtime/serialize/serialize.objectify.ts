@@ -171,12 +171,12 @@ function traverse(obj: Obj, options: ObjectifyOptions, depth = 0): any {
 	if (isObject(obj)) {
 		return typeify(ownEntries(obj)
 			.filter(([key]) => isSafeKey(key))
-			.reduce((acc, [key, val]) => Object.assign(acc, { [toSymbol(key)]: typeify(traverse(val, options, depth + 1), options) }), {}), options);
+			.reduce((acc, [key, val]) => Object.assign(acc, { [toSymbol(key)]: traverse(val, options, depth + 1) }), {}), options);
 	}
 
 	if (isArray(obj)) {
 		return ownValues(obj)
-			.map(val => typeify(traverse(val, options, depth + 1), options));
+			.map(val => traverse(val, options, depth + 1));
 	}
 
 	return typeify(obj, options);

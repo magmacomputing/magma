@@ -2,7 +2,7 @@ import { curry } from '#library/function.library.js';
 import { ownEntries } from '#library/primitive.library.js';
 import { asObject } from '#library/object.library.js';
 import { asType } from '#library/type.library.js';
-import { isType, isEmpty, isString, isFunction, isSymbolFor, isSymbol, isReference } from '#library/assertion.library.js';
+import { isType, isEmpty, isString, isText, isNumber, isFunction, isSymbolFor, isSymbol, isReference } from '#library/assertion.library.js';
 import type { Type } from '#library/type.library.js';
 import { fastDigest } from './serialize.core.js';
 
@@ -95,7 +95,7 @@ function stringize<T>(obj: T, recurse = true): string {
 				recurse = strVal === 'true'
 					|| strVal === 'false'
 					|| strVal === 'null'
-					|| parseFloat(strVal).toString() === strVal
+					|| (isText(strVal) && isNumber(Number(strVal)))
 					|| strVal.startsWith('~');
 			}
 
@@ -118,7 +118,7 @@ function stringize<T>(obj: T, recurse = true): string {
 		case 'BigInt':
 			return activeCompact
 				? JSON.stringify(`~n${arg.value.toString()}`)
-				: one(arg.value.toString());
+				: one(arg.value > 9007199254740991n || arg.value < -9007199254740991n ? JSON.stringify(arg.value.toString()) : arg.value.toString());
 
 		case 'Date':
 			return activeCompact
