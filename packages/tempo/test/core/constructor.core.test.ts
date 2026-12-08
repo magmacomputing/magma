@@ -249,6 +249,27 @@ describe('Tempo Core', () => {
 					expect(res).toEqual({ sphere: 'south', lat: -33.869, installs: 1 });
 				}
 			});
+
+			it('hydrates stored $Tempo geo coordinates in fresh browser startup without discovery or stashed geo', () => {
+				for (const entry of ['tempo-kit', 'tempo-kit/core']) {
+					const res = runFreshImport(entry, `
+						const store = { '$Tempo': JSON.stringify({ geo: { lat: -33.8688, lng: 151.2093 } }) };
+						globalThis.window = { document: {} };
+						globalThis.localStorage = {
+							get length() { return Object.keys(store).length; },
+							key(i) { return Object.keys(store)[i] ?? null; },
+							getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+							setItem(k, v) { store[k] = String(v); },
+							removeItem(k) { delete store[k]; },
+							clear() { for (const k of Object.keys(store)) delete store[k]; },
+						};
+						const mod = await import('__ENTRY__');
+						const t = new mod.Tempo('2026-09-02');
+						console.log(JSON.stringify({ sphere: t.sphere, lat: t.geo.latitude, cfgLat: mod.Tempo.config.geo?.latitude }));
+					`);
+					expect(res).toEqual({ sphere: 'south', lat: -33.869, cfgLat: -33.869 });
+				}
+			});
 		});
 	});
 });
