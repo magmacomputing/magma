@@ -1,3 +1,9 @@
+/**
+ * Typed object-level storage helpers (`getStorage`, `setStorage`).
+ *
+ * Split from `storage.library.ts` to layer `stringify`/`objectify` marshaling
+ * on top of `storage.core.ts` without coupling raw storage I/O to serialization.
+ */
 import { isDefined, isUndefined, isString } from '#library/assertion.library.js';
 import { stringify } from '#library/runtime/serialize/serialize.stringify.js';
 import { objectify } from '#library/runtime/serialize/serialize.objectify.js';

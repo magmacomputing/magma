@@ -58,7 +58,7 @@ export function asString<T>(str?: T) {
 			: isString(str)
 				? str
 				: isReference(str)
-					? JSON.stringify(str, (_, v) => isBigInt(v) ? `${v}n` : v)
+					? JSON.stringify(str, (_, v) => isBigInt(v) ? `${v}n` : v) ?? ''
 					: String(str);
 }
 

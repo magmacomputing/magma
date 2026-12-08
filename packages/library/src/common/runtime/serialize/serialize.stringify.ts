@@ -1,10 +1,16 @@
+/**
+ * Recursive serialization engine (`stringify`).
+ *
+ * Split from `serialize.library.ts` to isolate value/symbol encoding and compact tagging
+ * from deserialization (`serialize.objectify.ts`) and shared registry state (`serialize.core.ts`).
+ */
 import { curry } from '#library/function.library.js';
 import { ownEntries } from '#library/primitive.library.js';
 import { asObject } from '#library/object.library.js';
 import { asType } from '#library/type.library.js';
 import { isType, isEmpty, isString, isFunction, isSymbolFor, isSymbol, isReference } from '#library/assertion.library.js';
+import { fastDigest } from '../../security/cipher/cipher.core.js';
 import type { Type } from '#library/type.library.js';
-import { fastDigest } from './serialize.core.js';
 
 const SAFE_URI_MAP: Record<string, string> = {
 	'%20': ' ', '%22': '"', '%3B': ';', '%3C': '<', '%3E': '>',
@@ -31,9 +37,9 @@ function oneKey(type: Type, value: string) {
 }
 
 function fromSymbol(key: PropertyKey) {
-	return stringize(isSymbol(key)
+	return JSON.stringify(isSymbol(key)
 		? `${isSymbolFor(key) ? '@' : ''}@(${key.description ?? ''})`
-		: key);
+		: String(key));
 }
 
 /**
@@ -164,7 +170,7 @@ function stringize<T>(obj: T, recurse = true): string {
 		}
 
 		case 'Symbol': {
-			const symStr = `${isSymbolFor(arg.value) ? '@' : ''}@(${arg.value.description ?? ''})`;
+			const symStr = `${isSymbolFor(arg.value) ? '@' : ''}@(${encode(arg.value.description ?? '')})`;
 			return activeCompact
 				? JSON.stringify(`~y${symStr}`)
 				: one(JSON.stringify(symStr));

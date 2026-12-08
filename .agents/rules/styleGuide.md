@@ -110,7 +110,9 @@ This style guide defines common coding conventions, formatting standards, and Ty
 ---
 
 ## 8. Avoid Internal Re-Exports (Use Root Barrels)
-- **Avoid Cross-Module Re-Exports**: Do not re-export types or utility functions across internal submodules (e.g. avoid re-exporting types from `type.library.ts` inside `primitive.library.ts` or `assertion.library.ts`) unless specifically mandated to satisfy an external public packaging contract.
+- **Avoid Cross-Module Re-Exports**: Do not re-export types or utility functions across internal submodules (e.g. avoid re-exporting types from `type.library.ts` inside `primitive.library.ts`, or `fastDigest` from `cipher.core.ts` inside `serialize.library.ts`) unless specifically mandated to satisfy an external public packaging contract.
+- **Update Call-Sites Instead of Forwarding**: Whenever a symbol is moved or extracted to a new canonical module, update all calling sites to import directly from the new source path rather than leaving a forwarding re-export trail behind.
+- **Sub-Folder Barrel Exception**: Re-exporting from an implementation sub-folder into its own curated module barrel (e.g. `cipher.library.ts` exporting from `./cipher/cipher.core.js`, or `serialize.library.ts` exporting from `./serialize/serialize.core.js`) is permitted because the sub-folder is an internal implementation split of that same module.
 - **Import from Canonical Module or Curated Package Barrel**:
   - **Internal modules**: Import directly from the canonical defining module (e.g. import types from `#library/type.library.js`, primitives from `#library/primitive.library.js`).
   - **External / Package Consumers**: Import from the top-level package entry or curated barrel (e.g. `tempo-kit/library` or `#library`) rather than hunting through internal submodules.

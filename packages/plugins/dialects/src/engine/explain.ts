@@ -874,10 +874,11 @@ export function explain(mask: string, dialectOrOptions?: any): ExplainResult {
 					const ldml = TEMPO_TO_LDML_MAP[token as keyof typeof TEMPO_TO_LDML_MAP];
 					const info = ldml ? LDML_EXPLAIN_MAP[ldml] : undefined;
 					const tempoTok = `{${token}}`;
+					const desc = token === 'tz' ? 'Time zone identifier (e.g. UTC, Australia/Sydney)' : (info?.desc ?? token);
 					pattern += tempoTok;
-					tokens.push({ source: token, tempo: tempoTok, desc: info?.desc ?? token });
+					tokens.push({ source: token, tempo: tempoTok, desc });
 				} else {
-					const inner = raw.slice(1, -1).replace(/''/g, "'");
+					const inner = raw.length === 2 && raw === "''" ? "'" : raw.slice(1, -1).replace(RE_LDML_ESCAPED_QUOTE, "'");
 					pattern += appendLiteral(inner);
 				}
 				lastIndex = index + raw.length;

@@ -1,4 +1,4 @@
-import { isString, isObject, isNumeric, isCallable, isUndefined, assertCondition, assertString } from '#library/assertion.library.js';
+import { isString, isObject, isNumeric, isCallable, isUndefined, isBigInt, assertCondition, assertString } from '#library/assertion.library.js';
 import type { SingularUnit } from '#library/type.library.js';
 
 const RE_TAB = /\t/g;
@@ -15,9 +15,9 @@ const RE_TEMPLATE_PLACEHOLDER = /\${(.*?)}/g;
 // (because they are referenced in prototype.library)
 
 /**
- * Cleans a string by removing standard control characters (tab, line-feed, carriage-return) 
+ * Cleans a string by removing standard control characters (tab, line-feed, carriage-return)
  * and trimming redundant spaces. Allows for an optional RegExp to specify additional matches to remove.
- * 
+ *
  * @param str - The string to clean
  * @param pat - Optional RegExp pattern to remove from the string
  * @returns The cleaned string
@@ -37,7 +37,7 @@ export function trimAll(str: string | number, pat?: RegExp) {
 
 /**
  * Converts a string to proper case, where the first letter of every word is capitalized.
- * 
+ *
  * @param str - The strings to convert (can be multiple arguments or an array)
  * @returns The proper-cased string
  * @example
@@ -56,7 +56,7 @@ export function toProperCase<T extends string>(...str: T[]) {
 /**
  * Converts a string to title case, where only the first letter of the entire string is capitalized.
  * This is locale-aware if a locale is provided.
- * 
+ *
  * @param str - The string to convert
  * @param locale - Optional locale for capitalization rules
  * @returns The title-cased string
@@ -76,7 +76,7 @@ export function toTitleCase(str: string, locale?: string): string {
 /**
  * Capitalizes the first character of a string without lowercasing subsequent characters,
  * preserving camelCase and PascalCase identifiers.
- * 
+ *
  * @param str - The string to capitalize
  * @returns The capitalized string
  * @example
@@ -92,7 +92,7 @@ const PAT = /[A-Z\xC0-\xD6\xD8-\xDE]?[a-z\xDF-\xF6\xF8-\xFF]+|[A-Z\xC0-\xD6\xD8-
 /**
  * Converts a string to camelCase format.
  * Handles spaces, punctuation, and mixed casing.
- * 
+ *
  * @param sentence - The string to convert
  * @returns The camel-cased string
  * @example
@@ -117,7 +117,7 @@ const CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 /**
  * Generates a random alphanumeric string of a specified length.
- * 
+ *
  * @param len - The desired length of the string (default: 36)
  * @returns A random string
  * @example
@@ -153,7 +153,7 @@ export const randomString = (len = 36) => {
 /**
  * Formats a string using sprintf-style `%s` and `%j` parameter replacements.
  * Also supports positional `${digit}` markers.
- * 
+ *
  * @param fmt - The format string (or an object to stringify)
  * @param msg - The arguments to inject into the format string
  * @returns The formatted string
@@ -181,12 +181,15 @@ export function sprintf(fmt: {}, ...msg: any[]) {
 	})
 
 	// 2024-02-21  some Objects do not have a .toString method
-	return sfmt.replace(RE_PARAM_MARKER, (_, idx) => msg[idx]?.toString?.() || (isUndefined(msg[idx]) ? 'undefined' : JSON.stringify(msg[idx])));
+	return sfmt.replace(RE_PARAM_MARKER, (_, idx) => msg[idx]?.toString?.() ??
+		(isUndefined(msg[idx])
+			? 'undefined'
+			: JSON.stringify(msg[idx], (_, v) => isBigInt(v) ? `${v}n` : v) ?? ''));
 }
 
 /**
  * Applies a plural suffix to a word if the quantity is not exactly 1 or -1.
- * 
+ *
  * @param val - The numerical quantity or an object containing values
  * @param word - The singular word
  * @param plural - The explicitly provided plural form (defaults to word + 's')
@@ -207,7 +210,7 @@ export const plural = (val: string | number | Record<string, string>, word: stri
 
 /**
  * Strips a plural 's' suffix from a string if it ends with 's' and is longer than 3 characters.
- * 
+ *
  * @param val - The plural string
  * @returns The singular string
  * @example
@@ -220,11 +223,11 @@ export const singular = <T extends string>(val: T): SingularUnit<T> =>
 
 /**
  * Interpolates an object's values into a Template Literal string containing `${key}` placeholders.
- * 
+ *
  * @remarks
  * **WARNING:** Should not be used with untrusted templateString inputs if any form of evaluation is expected.
  * This implementation only supports simple `${key}` substitutions from templateData.
- * 
+ *
  * @param templateString - The string containing `${key}` placeholders
  * @returns A function that takes a data object and returns the interpolated string
  * @example
@@ -242,7 +245,7 @@ export const makeTemplate = (templateString: any) =>
 
 /**
  * Coerces a value to a string, converts it to lowercase, and trims whitespace.
- * 
+ *
  * @param str - The value to convert
  * @returns The lowercased and trimmed string
  * @example
@@ -254,7 +257,7 @@ export const toLower = <T>(str: T) => isString(str) ? str.toLowerCase().trim() :
 
 /**
  * Coerces a value to a string, converts it to uppercase, and trims whitespace.
- * 
+ *
  * @param str - The value to convert
  * @returns The uppercased and trimmed string
  * @example
@@ -267,7 +270,7 @@ export const toUpper = <T>(str: T) => isString(str) ? str.toUpperCase().trim() :
 /**
  * Asserts that a string's length is within specified minimum and maximum bounds.
  * Throws an error if the string is invalid or outside the bounds.
- * 
+ *
  * @param str - The string to validate
  * @param min - The minimum allowed length
  * @param max - The maximum allowed length (defaults to min)
@@ -287,7 +290,7 @@ export const strlen = <Min extends number, Max extends number>(str: unknown, min
 
 /**
  * Pads a string or number with a leading fill character to reach a specified length.
- * 
+ *
  * @param nbr - The input value to pad
  * @param len - The target length (default: 2)
  * @param fill - The fill character (default: space for strings, zero for numbers)
@@ -303,7 +306,7 @@ export const pad = (nbr: string | number | bigint = 0, len = 2, fill?: string | 
 /**
  * Pads a numeric or string value with non-breaking spaces.
  * Useful for right-aligning displays in monospace environments.
- * 
+ *
  * @param str - The value to pad
  * @param pad - The target length (default: 6)
  * @returns The right-aligned padded string
@@ -313,7 +316,7 @@ export const padString = (str: string | number | bigint, pad = 6) =>
 
 /**
  * Pads a string at the end so that its length is a multiple of the specified block size.
- * 
+ *
  * @param str - The input string to pad
  * @param multiple - The block size or multiple to align to (default: 4)
  * @param fill - The fill character or string to append (default: '=')
@@ -330,10 +333,10 @@ export const padTo = (str: string, multiple = 4, fill: string | number = '=') =>
 	return remainder === 0 ? s : s.padEnd(s.length + (multiple - remainder), String(fill));
 };
 
-/** 
+/**
  * Reconstructs a string from an array of char codes.
  * Useful for hiding strings from minifiers and reverse-engineers.
- * 
+ *
  * @param codes - The array of character codes
  * @returns The reconstructed string
  * @example
@@ -346,7 +349,7 @@ export const reveal = (codes: number[]): string => codes.map(c => String.fromCha
 /**
  * Converts a string into an array of char codes.
  * Useful as a developer utility to generate arrays to paste into `reveal()`.
- * 
+ *
  * @param str - The string to conceal
  * @returns An array of character codes
  * @example

@@ -35,19 +35,22 @@ export const TEMPO_TO_LDML_MAP: Readonly<Record<TempoToken, string>> = {
 	ss: 'ss',
 	ms: 'SSS',
 	mer: 'aaa',
-	tz: 'ZZZZZ',
+	tz: 'zzzz',
 	era: 'G',
 };
 
-const RE_TEMPO_TRANSLATE = new RegExp(`'(''|[^'])*'|(${TEMPO_TOKENS.join('|')})`, 'g');
+/** @internal */
+export const RE_TEMPO_TRANSLATE = new RegExp(`'(''|[^'])*'|(${TEMPO_TOKENS.join('|')})`, 'g');
 
 /**
  * Translates an unbraced simple Tempo mask into an LDML format string.
  * Single-quoted literals (`'...'`) are preserved verbatim.
  */
-export function translateTempoToLdml(mask: string): string {
+export function translateTempoToLdml(mask: string, isoYearLiteral?: string): string {
 	return mask.replace(RE_TEMPO_TRANSLATE, (match, _quoted, token: TempoToken | undefined) =>
-		token ? TEMPO_TO_LDML_MAP[token] : match,
+		token
+			? (token === 'yyyy' && isoYearLiteral !== undefined ? `'${isoYearLiteral}'` : TEMPO_TO_LDML_MAP[token])
+			: match,
 	);
 }
 
@@ -55,7 +58,10 @@ export function translateTempoToLdml(mask: string): string {
  * Formats a `Temporal.ZonedDateTime` using an unbraced simple Tempo mask.
  */
 export function formatTempo(zdt: Temporal.ZonedDateTime, mask: string): string {
-	return formatLdml(zdt, translateTempoToLdml(mask));
+	const isoYearLiteral = zdt.year <= 0
+		? (zdt.year < 0 ? `-${String(Math.abs(zdt.year)).padStart(4, '0')}` : '0000')
+		: undefined;
+	return formatLdml(zdt, translateTempoToLdml(mask, isoYearLiteral));
 }
 
 /**

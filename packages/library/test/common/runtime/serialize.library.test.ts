@@ -1,4 +1,5 @@
-import { stringify, objectify, cloneify, registerSerializable, fastDigest } from '#library/serialize.library.js';
+import { stringify, objectify, cloneify, registerSerializable } from '#library/serialize.library.js';
+import { fastDigest } from '#library/cipher.library.js';
 import { isBigInt } from '#library/assertion.library.js';
 
 describe('serialize.library', () => {
@@ -497,6 +498,29 @@ describe('serialize.library', () => {
 			expect(stringify(123n, { compact: false })).toBe('{"$BigInt":123}');
 			expect(objectify(stringify(9007199254740993n, { compact: false }))).toBe(9007199254740993n);
 			expect(objectify(stringify(-9007199254740993n, { compact: false }))).toBe(-9007199254740993n);
+		});
+
+		it('should round-trip symbol descriptions with percent encodings, closing parens, newlines, and non-ASCII object keys', () => {
+			expect(objectify(stringify(Symbol.for('%20')))).toBe(Symbol.for('%20'));
+			expect(objectify(stringify(Symbol.for('%20'), { compact: false }))).toBe(Symbol.for('%20'));
+			expect(objectify(stringify(Symbol.for('a)b')))).toBe(Symbol.for('a)b'));
+			expect(objectify(stringify(Symbol.for('line1\nline2')))).toBe(Symbol.for('line1\nline2'));
+
+			const obj = { café: 1, '~field': 2 };
+			expect(objectify(stringify(obj))).toEqual(obj);
+		});
+
+		it('should reject appended payloads on signed strings (cryptographic MAC)', () => {
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				const secret = 'mac-secret';
+				const signed = stringify('hello', { signed: true, secret });
+				const appended = `${signed}!`;
+				expect(objectify(appended, { secret })).toBe(appended);
+				expect(() => objectify(appended, { secret, throwOnError: true })).toThrow(/signature verification failed/);
+			} finally {
+				warnSpy.mockRestore();
+			}
 		});
 	});
 

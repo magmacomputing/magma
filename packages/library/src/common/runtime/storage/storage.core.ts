@@ -1,3 +1,9 @@
+/**
+ * Low-level cross-environment raw storage adapter (WebStorage + bounded server fallback).
+ *
+ * Split from `storage.library.ts` to encapsulate browser vs. server storage I/O
+ * separately from object marshaling (`storage.object.ts`) and reactive signals (`storage.signal.ts`).
+ */
 import { CONTEXT, getContext } from '#library/utility.library.js';
 import { isDefined, isUndefined, isString, isCallable, isNumber, isReference } from '#library/assertion.library.js';
 import { BoundedCache } from '#library/cache.class.js';

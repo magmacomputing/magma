@@ -1,6 +1,6 @@
 import { evaluate, deepFreeze, hasKey, isNullish } from 'tempo-kit/library';
 import { DIALECT, normalizeDialect, type Dialect } from '../constants.js';
-import { TEMPO_TO_LDML_MAP } from '../compiler/tempo.compiler.js';
+import { TEMPO_TO_LDML_MAP, RE_TEMPO_TRANSLATE } from '../compiler/tempo.compiler.js';
 import type { ExportedToken, ExportResult } from '../types.js';
 
 interface DialectTarget {
@@ -275,6 +275,24 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 	const tokens: ExportedToken[] = [];
 	const unsupported: string[] = [];
 	let pattern = '';
+	let tempoCheckMask = '';
+	const expectedTempo: { token: string; index: number }[] = [];
+
+	const isTempoBoundarySafe = (candidateToken: string): boolean => {
+		const candidateMask = tempoCheckMask + candidateToken;
+		const nextExpected = [...expectedTempo, { token: candidateToken, index: tempoCheckMask.length }];
+		const actual: { token: string; index: number }[] = [];
+		for (const m of candidateMask.matchAll(RE_TEMPO_TRANSLATE)) {
+			if (m[2] !== undefined)
+				actual.push({ token: m[2], index: m.index! });
+		}
+		if (actual.length !== nextExpected.length) return false;
+		for (let i = 0; i < actual.length; i++) {
+			if (actual[i].token !== nextExpected[i].token || actual[i].index !== nextExpected[i].index)
+				return false;
+		}
+		return true;
+	};
 
 	for (const match of tempoMask.matchAll(RE_TEMPO_TOKEN)) {
 		if (!isNullish(match[1]) || !isNullish(match[3])) {
@@ -289,7 +307,9 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 				});
 				pattern += literal;
 			} else {
-				pattern += quoteLiteral(literal, dialect);
+				const quoted = quoteLiteral(literal, dialect);
+				pattern += quoted;
+				tempoCheckMask += quoted;
 			}
 		} else if (!isNullish(match[2])) {
 			const rawKey = match[2].trim();
@@ -321,6 +341,18 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 				? (Object.hasOwn(TEMPO_TO_LDML_MAP, canonLower) ? canonLower : undefined)
 				: info?.[dialect as keyof DialectTarget];
 			if (!isNullish(info) && !isNullish(targetToken)) {
+				if (dialect === DIALECT.Tempo && !isTempoBoundarySafe(targetToken)) {
+					unsupported.push(fullToken);
+					tokens.push({
+						source: fullToken,
+						target: fullToken,
+						desc: `${info.desc} (ambiguous token boundary in simple Tempo mask)`,
+						supported: false,
+					});
+					pattern += fullToken;
+					tempoCheckMask += ' ';
+					continue;
+				}
 				if (targetToken.startsWith('.')) {
 					if (pattern.endsWith('.')) {
 						pattern = pattern.slice(0, -1);
@@ -335,6 +367,10 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 						pattern += fullToken;
 						continue;
 					}
+				}
+				if (dialect === DIALECT.Tempo) {
+					expectedTempo.push({ token: targetToken, index: tempoCheckMask.length });
+					tempoCheckMask += targetToken;
 				}
 				pattern += targetToken;
 				tokens.push({
@@ -352,6 +388,7 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 					supported: false,
 				});
 				pattern += fullToken;
+				tempoCheckMask += ' ';
 			}
 		}
 	}

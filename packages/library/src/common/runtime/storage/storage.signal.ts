@@ -1,3 +1,9 @@
+/**
+ * Reactive signal-backed storage bindings.
+ *
+ * Split from `storage.library.ts` so `signify` and `Finalizer` dependencies remain isolated
+ * from non-reactive storage consumers.
+ */
 import { CONTEXT, getContext } from '#library/utility.library.js';
 import { isDefined, isUndefined, isCallable } from '#library/assertion.library.js';
 import { Finalizer } from '../finalizer.class.js';

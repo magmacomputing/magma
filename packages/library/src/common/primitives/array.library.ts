@@ -1,6 +1,6 @@
 import { asString, nullishToValue } from '#library/coercion.library.js';
 import { extract, ownEntries } from '#library/primitive.library.js';
-import { isNumber, isDate, isObject, isNotNullish, isUndefined, isFunction, isCallable } from '#library/assertion.library.js';
+import { isNumber, isDate, isObject, isNotNullish, isUndefined, isNull, isFunction, isCallable } from '#library/assertion.library.js';
 import type { Property } from '#library/type.library.js';
 
 // adapted from https://jsbin.com/insert/4/edit?js,output
@@ -160,7 +160,7 @@ export function byKey<T>(arr: T[], fnKey: GroupFn<T> | any, ...keys: any[]) {
 
 	return groupByImpl(arr, (itm: any) =>											// group an array into an object with named keys
 		keyed
-			.map(key => isUndefined(itm[key]) ? '' : asString(itm[key]))
+			.map(key => isUndefined(itm[key]) ? '' : isNull(itm[key]) ? 'null' : asString(itm[key]))
 			.join('.')
 	)
 }

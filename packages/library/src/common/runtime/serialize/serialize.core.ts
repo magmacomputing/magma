@@ -1,8 +1,14 @@
+/**
+ * Shared serialization registry, cloning, and replacer/reviver primitives.
+ *
+ * Extracted from `serialize.library.ts` as the common foundation shared by
+ * `serialize.stringify.ts` and `serialize.objectify.ts`.
+ */
 import { cleanify } from '#library/json.library.js';
 import { isString, isUndefined, isPlainObject, isRegExp, isSymbol, isSymbolFor } from '#library/assertion.library.js';
 import { sym } from '#library/symbol.library.js';
 
-const RE_STORED_SYM = /^~y@(@)?\(([^\)]*)\)$/;
+const RE_STORED_SYM = /^~y@(@)?\(([\s\S]*)\)$/;
 
 /**
  * Global registry mapping class names to their constructors for serialization/deserialization.
@@ -77,29 +83,6 @@ export function clone<T>(obj: T, opts?: { transfer: any[] }) {
 		return cleanify(obj);
 	}
 }
-
-const RUNTIME_SALT = globalThis.crypto?.randomUUID
-	? globalThis.crypto.randomUUID().split('-')[0]
-	: Math.random().toString(36).slice(2, 10);
-
-/**
- * Computes a fast, synchronous 64-bit keyed hash of a string payload.
- *
- * @param str - The string to hash
- * @param secret - Optional secret key or salt (defaults to an ephemeral runtime salt, deterministic only within the current process lifetime)
- * @returns A 16-character hex string digest
- */
-export const fastDigest = (str: string, secret = RUNTIME_SALT): string => {
-	let h1 = 0x811c9dc5;
-	let h2 = 0x9e3779b9;
-	const input = `${secret}:${str}`;
-	for (let i = 0; i < input.length; i++) {
-		const c = input.charCodeAt(i);
-		h1 = Math.imul(h1 ^ c, 0x01000193);
-		h2 = Math.imul(h2 ^ c, 0x85ebca6b);
-	}
-	return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
-};
 
 /**
  * Compares two ASCII/hex digest strings in constant time to prevent timing attacks.

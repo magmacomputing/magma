@@ -1,11 +1,18 @@
+/**
+ * Active deserialization and signature-verification engine (`objectify`, `cloneify`).
+ *
+ * Split from `serialize.library.ts` to isolate traversal depth limits, class allowlists,
+ * and MAC verification from serialization (`serialize.stringify.ts`).
+ */
 import { ownKeys, ownValues, ownEntries } from '#library/primitive.library.js';
 import { isNotNullish, isUndefined, isNullish, isString, isObject, isArray, isFunction, isSymbol, isSafeKey, isNumeric } from '#library/assertion.library.js';
 import type { Obj, Type } from '#library/type.library.js';
 
-import { Registry, fastDigest, constantTimeEqual } from './serialize.core.js';
+import { Registry, constantTimeEqual } from './serialize.core.js';
+import { fastDigest } from '../../security/cipher/cipher.core.js';
 import { stringify } from './serialize.stringify.js';
 
-const RE_SYM_KEY = /^@(@)?\(([^\)]*)\)$/;
+const RE_SYM_KEY = /^@(@)?\(([\s\S]*)\)$/;
 const MAX_TRAVERSE_DEPTH = 64;
 const MAX_REGEXP_SOURCE_LENGTH = 512;
 

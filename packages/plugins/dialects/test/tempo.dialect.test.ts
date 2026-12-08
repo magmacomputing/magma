@@ -67,4 +67,22 @@ describe('Tempo Simple-Mask Dialect', () => {
 		const converted = convertDialect('yyyy-mm-dd hh:mi', { from: 'tempo', to: 'strftime' });
 		expect(converted.pattern).toBe('%Y-%m-%d %H:%M');
 	});
+
+	it('preserves time-zone IDs, year-zero calendar semantics, doubled apostrophes, and adjacent token boundaries', () => {
+		const paris = Temporal.ZonedDateTime.from('2026-08-25T14:30:00[Europe/Paris]');
+		expect(formatTempo(paris, 'yyyy-mm-dd hh:mi tz')).toBe('2026-08-25 14:30 Europe/Paris');
+		expect(parseTempo('2026-08-25 14:30 Europe/Paris', 'yyyy-mm-dd hh:mi tz')?.timeZoneId).toBe('Europe/Paris');
+		expect(parseTempo('2026-08-25 14:30 +02:00', 'yyyy-mm-dd hh:mi tz')?.offset).toBe('+02:00');
+
+		const yearZero = Temporal.ZonedDateTime.from('0000-08-25T12:00:00[UTC]');
+		expect(formatTempo(yearZero, 'yyyy-mm-dd')).toBe('0000-08-25');
+		expect(parseTempo('0000-08-25', 'yyyy-mm-dd')?.year).toBe(0);
+
+		const explainedQuote = explain("yyyy''mm", { dialect: 'tempo' });
+		expect(explainedQuote.pattern).toBe("{yyyy}'{mm}");
+
+		const adjacent = exportDialect('{yy}{yy}', { dialect: 'tempo' });
+		expect(adjacent.unsupported).toContain('{yy}');
+		expect(adjacent.tokens.some((tok) => !tok.supported)).toBe(true);
+	});
 });

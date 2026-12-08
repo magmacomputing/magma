@@ -501,7 +501,7 @@ export function compileLdmlParser(mask: string): RegExp {
 				case 'zzz':
 				case 'zz':
 				case 'z':
-					pattern += group('tz_name', '[A-Za-z0-9_/+.-]+');
+					pattern += group('tz_name', '(?:[+-]\\d{2}(?::?\\d{2})?|[A-Za-z0-9_/+.-]+)');
 					break;
 
 				default:
