@@ -236,5 +236,11 @@ describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
       expect(sig()).toBeNull();
       expect(getStorage('nullable.key')).toBeNull();
     });
+
+    it('should not delete an existing value when setStorage receives a non-stringable value', () => {
+      expect(setStorage('fn.guard', 'keep_me')).toBe(true);
+      expect(setStorage('fn.guard', (() => {}) as any)).toBe(false);
+      expect(getStorage<string>('fn.guard')).toBe('keep_me');
+    });
   });
 });

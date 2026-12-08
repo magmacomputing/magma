@@ -23,12 +23,12 @@ import { readRawStorage, writeRawStorage, type ServerStorageOptions } from './st
  */
 export function getStorage<T>(): T;
 export function getStorage<T>(key: string | undefined): T | undefined;
-export function getStorage<T>(key: string | undefined, dflt: T): T;
-export function getStorage<T>(key?: string, dflt?: T): T | undefined {
+export function getStorage<T>(key: string | undefined, dflt: T, targetStorage?: Storage): T;
+export function getStorage<T>(key?: string, dflt?: T, targetStorage?: Storage): T | undefined {
 	if (isUndefined(key))
 		return dflt ?? {} as T;
 
-	const store = readRawStorage(key);
+	const store = readRawStorage(key, targetStorage);
 	return isString(store)
 		? objectify<T>(store)
 		: dflt;
@@ -48,9 +48,13 @@ export function getStorage<T>(key?: string, dflt?: T): T | undefined {
  * setStorage('coords', { lat: 10, lng: 20 }, { ttl: 86400000 }); // expires after 24h
  * ```
  */
-export function setStorage<T>(key: string, val?: T): void;
-export function setStorage<T>(key: string, val: T | undefined, options: ServerStorageOptions): void;
-export function setStorage<T>(key: string, val?: T, options?: ServerStorageOptions): void {
-	const stash = isDefined(val) ? stringify(val) : undefined;
-	writeRawStorage(key, stash, options);
+export function setStorage<T>(key: string, val?: T): boolean;
+export function setStorage<T>(key: string, val: T | undefined, options: ServerStorageOptions, targetStorage?: Storage): boolean;
+export function setStorage<T>(key: string, val?: T, options?: ServerStorageOptions, targetStorage?: Storage): boolean {
+	if (isUndefined(val))
+		return writeRawStorage(key, undefined, options, targetStorage);
+	const stash = stringify(val);
+	if (!isString(stash))
+		return false;
+	return writeRawStorage(key, stash, options, targetStorage);
 }

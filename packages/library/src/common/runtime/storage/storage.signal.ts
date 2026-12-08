@@ -8,6 +8,7 @@ import { CONTEXT, getContext } from '#library/utility.library.js';
 import { isDefined, isUndefined, isCallable } from '#library/assertion.library.js';
 import { Finalizer } from '../finalizer.class.js';
 import { signify, type WritableSignal } from '../signify.library.js';
+import { getActiveStorage } from './storage.core.js';
 import { getStorage, setStorage } from './storage.object.js';
 
 const context = getContext();
@@ -17,7 +18,7 @@ interface StorageSignalBinding {
 	defaultValue: any;
 }
 
-const STORAGE_SUBSCRIBERS = new Map<string, Set<StorageSignalBinding>>();
+const STORAGE_SUBSCRIBERS = new Map<Storage, Map<string, Set<StorageSignalBinding>>>();
 let storageListenerRegistered = false;
 
 function ensureStorageListener(): void {
@@ -25,18 +26,22 @@ function ensureStorageListener(): void {
 	if (context.type === CONTEXT.Browser && isCallable(context.global?.addEventListener)) {
 		try {
 			context.global.addEventListener('storage', (event: any) => {
+				const area = event.storageArea ?? getActiveStorage();
+				const areaSubscribers = STORAGE_SUBSCRIBERS.get(area);
+				if (!areaSubscribers) return;
+
 				if (event.key === null) {
-					// localStorage.clear() occurred: reload all bound keys with defaults
-					for (const [key, bindings] of STORAGE_SUBSCRIBERS.entries()) {
+					// storage.clear() occurred: reload all bound keys on that area with defaults
+					for (const [key, bindings] of areaSubscribers.entries()) {
 						for (const binding of bindings) {
-							const updated = getStorage(key, binding.defaultValue);
+							const updated = getStorage(key, binding.defaultValue, area);
 							binding.update(updated);
 						}
 					}
-				} else if (STORAGE_SUBSCRIBERS.has(event.key)) {
-					const bindings = STORAGE_SUBSCRIBERS.get(event.key)!;
+				} else if (areaSubscribers.has(event.key)) {
+					const bindings = areaSubscribers.get(event.key)!;
 					for (const binding of bindings) {
-						const updated = getStorage(event.key, binding.defaultValue);
+						const updated = getStorage(event.key, binding.defaultValue, area);
 						binding.update(updated);
 					}
 				}
@@ -48,8 +53,8 @@ function ensureStorageListener(): void {
 	}
 }
 
-function notifyStorageSubscribers(key: string, val: any, exclude?: StorageSignalBinding): void {
-	const bindings = STORAGE_SUBSCRIBERS.get(key);
+function notifyStorageSubscribers(area: Storage, key: string, val: any, exclude?: StorageSignalBinding): void {
+	const bindings = STORAGE_SUBSCRIBERS.get(area)?.get(key);
 	if (!bindings) return;
 
 	for (const binding of bindings) {
@@ -71,12 +76,14 @@ function notifyStorageSubscribers(key: string, val: any, exclude?: StorageSignal
  */
 export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	ensureStorageListener();
+	const boundStorage = getActiveStorage();
 
-	let initial = getStorage<T>(key);
+	let initial = getStorage<T>(key, undefined as any, boundStorage);
 	if (isUndefined(initial) && isDefined(defaultValue)) {
-		setStorage(key, defaultValue);
-		notifyStorageSubscribers(key, defaultValue);
-		initial = defaultValue;
+		if (setStorage(key, defaultValue, {}, boundStorage)) {
+			notifyStorageSubscribers(boundStorage, key, defaultValue);
+			initial = defaultValue;
+		}
 	}
 	const sig = signify<T>((isDefined(initial) ? initial : defaultValue) as T);
 
@@ -85,10 +92,15 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 		defaultValue,
 	};
 
-	let keyBindings = STORAGE_SUBSCRIBERS.get(key);
+	let areaSubscribers = STORAGE_SUBSCRIBERS.get(boundStorage);
+	if (!areaSubscribers) {
+		areaSubscribers = new Map();
+		STORAGE_SUBSCRIBERS.set(boundStorage, areaSubscribers);
+	}
+	let keyBindings = areaSubscribers.get(key);
 	if (!keyBindings) {
 		keyBindings = new Set();
-		STORAGE_SUBSCRIBERS.set(key, keyBindings);
+		areaSubscribers.set(key, keyBindings);
 	}
 	keyBindings.add(binding);
 
@@ -96,12 +108,23 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	const dispose = () => {
 		if (isDisposed) return;
 		isDisposed = true;
-		const set = STORAGE_SUBSCRIBERS.get(key);
+		const set = areaSubscribers.get(key);
 		if (set) {
 			set.delete(binding);
-			if (set.size === 0)
-				STORAGE_SUBSCRIBERS.delete(key);
+			if (set.size === 0) {
+				areaSubscribers.delete(key);
+				if (areaSubscribers.size === 0)
+					STORAGE_SUBSCRIBERS.delete(boundStorage);
+			}
 		}
+	};
+
+	const writeBinding = (val: T): boolean => {
+		if (!setStorage(key, val, {}, boundStorage))
+			return false;
+		sig.set(val);
+		notifyStorageSubscribers(boundStorage, key, val, binding);
+		return true;
 	};
 
 	const accessor = function (this: any, ...args: [T?]): any {
@@ -109,19 +132,15 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 			return sig();
 
 		const val = args[0] as T;
-		setStorage(key, val);
-		sig(val);
-		notifyStorageSubscribers(key, val, binding);
-		return val;
+		writeBinding(val);
+		return sig.get();
 	} as WritableSignal<T>;
 
 	Object.defineProperties(accessor, {
 		get: { value: () => sig.get(), writable: false, configurable: false },
 		set: {
 			value: (val: T) => {
-				setStorage(key, val);
-				sig.set(val);
-				notifyStorageSubscribers(key, val, binding);
+				writeBinding(val);
 			},
 			writable: false,
 			configurable: false,
@@ -129,9 +148,7 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 		value: {
 			get: () => sig.value,
 			set: (val: T) => {
-				setStorage(key, val);
-				sig.value = val;
-				notifyStorageSubscribers(key, val, binding);
+				writeBinding(val);
 			},
 			configurable: false,
 			enumerable: true,

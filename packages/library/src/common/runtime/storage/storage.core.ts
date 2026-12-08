@@ -104,15 +104,18 @@ export interface ServerStorageOptions {
 	static?: boolean;
 }
 
+/** Returns the currently active browser/memory Storage instance. @internal */
+export const getActiveStorage = (): Storage => storage;
+
 /**
- * Reads the raw string value from the active runtime storage backend.
+ * Reads the raw string value from the active runtime storage backend (or an explicit browser/memory Storage target).
  *
  * @internal
  */
-export function readRawStorage(key: string): string | undefined | null {
+export function readRawStorage(key: string, targetStorage: Storage = storage): string | undefined | null {
 	switch (context.type) {
 		case CONTEXT.Browser:
-			return storage.getItem(key);
+			return targetStorage.getItem(key);
 
 		case CONTEXT.NodeJS:
 			return nodeStorage.has(key) ? nodeStorage.get(key) : getEnvVar(key);
@@ -134,22 +137,24 @@ export function readRawStorage(key: string): string | undefined | null {
 
 /**
  * Writes or deletes a raw string value in the active runtime storage backend.
+ * Returns `false` if a browser Storage write/remove fails (e.g. quota exceeded).
  *
  * @internal
  */
-export function writeRawStorage(key: string, stash: string | undefined, options?: ServerStorageOptions): void {
+export function writeRawStorage(key: string, stash: string | undefined, options?: ServerStorageOptions, targetStorage: Storage = storage): boolean {
 	const set = isDefined(stash);
 
 	switch (context.type) {
 		case CONTEXT.Browser:
 			try {
 				set
-					? storage.setItem(key, stash)
-					: storage.removeItem(key);
+					? targetStorage.setItem(key, stash)
+					: targetStorage.removeItem(key);
+				return true;
 			} catch (e) {
 				console.warn(`[Storage] Failed to ${set ? 'setItem' : 'removeItem'} for key '${key}':`, e);
+				return false;
 			}
-			break;
 
 		case CONTEXT.NodeJS:
 			if (!set)
@@ -179,6 +184,7 @@ export function writeRawStorage(key: string, stash: string | undefined, options?
 		default:
 			throw new Error(`Cannot determine Javascript context: ${context.type}`);
 	}
+	return true;
 }
 
 /**
