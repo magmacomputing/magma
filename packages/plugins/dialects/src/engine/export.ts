@@ -1,6 +1,7 @@
 import { evaluate, deepFreeze, hasKey, isNullish } from 'tempo-kit/library';
 import { DIALECT, normalizeDialect, type Dialect } from '../constants.js';
-import { TEMPO_TO_LDML_MAP, RE_TEMPO_TRANSLATE } from '../compiler/tempo.compiler.js';
+import { TEMPO_TO_LDML_MAP, RE_TEMPO_TRANSLATE, translateTempoToLdml, type TempoToken } from '../compiler/tempo.compiler.js';
+import { LDML_TOKEN_REGEX } from '../compiler/ldml.compiler.js';
 import type { ExportedToken, ExportResult } from '../types.js';
 
 interface DialectTarget {
@@ -289,6 +290,18 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 		if (actual.length !== nextExpected.length) return false;
 		for (let i = 0; i < actual.length; i++) {
 			if (actual[i].token !== nextExpected[i].token || actual[i].index !== nextExpected[i].index)
+				return false;
+		}
+		const ldmlMask = translateTempoToLdml(candidateMask);
+		const expectedLdml = nextExpected.map(e => TEMPO_TO_LDML_MAP[e.token as TempoToken]);
+		const actualLdml: string[] = [];
+		for (const m of ldmlMask.matchAll(LDML_TOKEN_REGEX)) {
+			if (m[2] !== undefined)
+				actualLdml.push(m[2]);
+		}
+		if (actualLdml.length !== expectedLdml.length) return false;
+		for (let i = 0; i < actualLdml.length; i++) {
+			if (actualLdml[i] !== expectedLdml[i])
 				return false;
 		}
 		return true;

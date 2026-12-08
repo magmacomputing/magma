@@ -27,7 +27,8 @@ export const LDML_TOKENS = [
 
 export type LdmlToken = ValueOf<typeof LDML_TOKENS>
 
-const LDML_TOKEN_REGEX = new RegExp(`'(''|[^'])*'|(${LDML_TOKENS.join('|')})`, 'g');
+/** @internal */
+export const LDML_TOKEN_REGEX = new RegExp(`'(''|[^'])*'|(${LDML_TOKENS.join('|')})`, 'g');
 
 function getZdtIsoWeek(z: Temporal.ZonedDateTime) {
 	const plainDate = (z as any).withCalendar ? (z as any).withCalendar('iso8601').toPlainDate() : z.toPlainDate();
@@ -590,10 +591,20 @@ export function parseLdml(
 	const era_long = getGroup('era_long');
 	if (era || era_long) {
 		const e = (era || era_long)!.trim().toLowerCase();
-		if (e === 'bc' || e === 'before christ') {
-			year = 1 - year;
-		} else if (e !== 'ad' && e !== 'anno domini') {
-			return undefined;
+		if (options.isoEra) {
+			if (e === 'bc' || e === 'before christ') {
+				if (year > 0) return undefined;
+			} else if (e === 'ad' || e === 'anno domini') {
+				if (year <= 0) return undefined;
+			} else {
+				return undefined;
+			}
+		} else {
+			if (e === 'bc' || e === 'before christ') {
+				year = 1 - year;
+			} else if (e !== 'ad' && e !== 'anno domini') {
+				return undefined;
+			}
 		}
 	}
 

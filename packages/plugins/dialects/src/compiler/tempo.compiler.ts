@@ -41,6 +41,7 @@ export const TEMPO_TO_LDML_MAP: Readonly<Record<TempoToken, string>> = {
 
 /** @internal */
 export const RE_TEMPO_TRANSLATE = new RegExp(`'(''|[^'])*'|(${TEMPO_TOKENS.join('|')})`, 'g');
+const RE_ESCAPED_QUOTE = /''/g;
 
 /**
  * Translates an unbraced simple Tempo mask into an LDML format string.
@@ -56,12 +57,33 @@ export function translateTempoToLdml(mask: string, isoYearLiteral?: string): str
 
 /**
  * Formats a `Temporal.ZonedDateTime` using an unbraced simple Tempo mask.
+ * Evaluates each token individually to preserve boundaries (e.g. `msms`, `mmmmon`)
+ * and ISO calendar-year semantics (`0000`, `-0001`).
  */
 export function formatTempo(zdt: Temporal.ZonedDateTime, mask: string): string {
-	const isoYearLiteral = zdt.year <= 0
-		? (zdt.year < 0 ? `-${String(Math.abs(zdt.year)).padStart(4, '0')}` : '0000')
-		: undefined;
-	return formatLdml(zdt, translateTempoToLdml(mask, isoYearLiteral));
+	let out = '';
+	let lastIndex = 0;
+	for (const match of mask.matchAll(RE_TEMPO_TRANSLATE)) {
+		const index = match.index!;
+		if (index > lastIndex)
+			out += mask.slice(lastIndex, index);
+
+		const raw = match[0];
+		const token = match[2] as TempoToken | undefined;
+		if (token) {
+			if (token === 'yyyy' && zdt.year <= 0) {
+				out += zdt.year < 0 ? `-${String(Math.abs(zdt.year)).padStart(4, '0')}` : '0000';
+			} else {
+				out += formatLdml(zdt, TEMPO_TO_LDML_MAP[token]);
+			}
+		} else {
+			out += raw === "''" ? "'" : raw.slice(1, -1).replace(RE_ESCAPED_QUOTE, "'");
+		}
+		lastIndex = index + raw.length;
+	}
+	if (lastIndex < mask.length)
+		out += mask.slice(lastIndex);
+	return out;
 }
 
 /**
@@ -72,5 +94,5 @@ export function parseTempo(
 	mask: string,
 	options: DialectOptions = {},
 ): Temporal.ZonedDateTime | undefined {
-	return parseLdml(input, translateTempoToLdml(mask), options);
+	return parseLdml(input, translateTempoToLdml(mask), { ...options, isoEra: true });
 }

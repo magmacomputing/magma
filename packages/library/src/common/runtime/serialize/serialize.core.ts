@@ -128,24 +128,60 @@ export const regExpReviver = (_key: string, value: any) => {
 };
 
 /**
- * JSON.stringify replacer that preserves `RegExp` and `Symbol` values in JSON storage.
+ * JSON.stringify replacer that preserves `RegExp` and `Symbol` values (and symbol-keyed properties) in JSON storage.
  */
 export const storageReplacer = (key: string, value: any) => {
 	if (isSymbol(value)) {
 		const desc = value.description ?? '';
 		return isSymbolFor(value) ? `~y@@(${desc})` : `~y@(${desc})`;
 	}
+	if (isString(value) && value.startsWith('~'))
+		return `~${value}`;
+	if (isPlainObject(value)) {
+		const syms = Object.getOwnPropertySymbols(value);
+		if (syms.length > 0) {
+			const copy: Record<string, any> = { ...value };
+			let hasEnumerableSym = false;
+			for (const s of syms) {
+				if (Object.prototype.propertyIsEnumerable.call(value, s)) {
+					const desc = s.description ?? '';
+					copy[isSymbolFor(s) ? `~y@@(${desc})` : `~y@(${desc})`] = (value as any)[s];
+					hasEnumerableSym = true;
+				}
+			}
+			if (hasEnumerableSym)
+				return copy;
+		}
+	}
 	return regExpReplacer(key, value);
 };
 
 /**
- * JSON.parse reviver that restores `RegExp` and `Symbol` (`~y@(...)` / `~y@@(...)`) values from JSON storage.
+ * JSON.parse reviver that restores `RegExp` and `Symbol` (`~y@(...)` / `~y@@(...)`) values and keys from JSON storage.
  */
 export const storageReviver = (key: string, value: any) => {
 	if (isString(value)) {
 		const match = value.match(RE_STORED_SYM);
 		if (match)
 			return match[1] ? Symbol.for(match[2]) : Symbol(match[2]);
+		if (value.startsWith('~~'))
+			return value.slice(1);
+	}
+	if (isPlainObject(value)) {
+		const keys = Object.keys(value);
+		if (keys.some(k => RE_STORED_SYM.test(k))) {
+			const restored: Record<PropertyKey, any> = {};
+			for (const k of keys) {
+				const match = k.match(RE_STORED_SYM);
+				if (match) {
+					const symKey = match[1] ? Symbol.for(match[2]) : Symbol(match[2]);
+					restored[symKey] = value[k];
+				} else {
+					restored[k] = value[k];
+				}
+			}
+			return restored;
+		}
 	}
 	return regExpReviver(key, value);
 };

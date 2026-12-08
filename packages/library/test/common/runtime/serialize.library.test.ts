@@ -1,4 +1,4 @@
-import { stringify, objectify, cloneify, registerSerializable } from '#library/serialize.library.js';
+import { stringify, objectify, cloneify, registerSerializable, storageReplacer, storageReviver } from '#library/serialize.library.js';
 import { fastDigest } from '#library/cipher.library.js';
 import { isBigInt } from '#library/assertion.library.js';
 
@@ -521,6 +521,18 @@ describe('serialize.library', () => {
 			} finally {
 				warnSpy.mockRestore();
 			}
+		});
+
+		it('should preserve symbol-keyed plain objects and literal ~y@@(...) strings in storageReplacer/storageReviver', () => {
+			const sym = Symbol.for('custom');
+			const data = {
+				registry: { layouts: { [sym]: 'yyyy-mm-dd' } },
+				literalMarker: '~y@@(custom)',
+			};
+			const json = JSON.stringify(data, storageReplacer);
+			const restored = JSON.parse(json, storageReviver);
+			expect(restored.registry.layouts[sym]).toBe('yyyy-mm-dd');
+			expect(restored.literalMarker).toBe('~y@@(custom)');
 		});
 	});
 

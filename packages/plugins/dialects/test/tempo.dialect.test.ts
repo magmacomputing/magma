@@ -84,5 +84,14 @@ describe('Tempo Simple-Mask Dialect', () => {
 		const adjacent = exportDialect('{yy}{yy}', { dialect: 'tempo' });
 		expect(adjacent.unsupported).toContain('{yy}');
 		expect(adjacent.tokens.some((tok) => !tok.supported)).toBe(true);
+
+		const msZdt = Temporal.ZonedDateTime.from('2026-08-25T14:30:05.123456[UTC]');
+		expect(formatTempo(msZdt, 'msms')).toBe('123123');
+		expect(formatTempo(msZdt, 'mmmmon')).toBe('AugAugust');
+		expect(formatTempo(yearZero, "yyyy' year'")).toBe('0000 year');
+		expect(parseTempo('0000-08-25 BC', 'yyyy-mm-dd era')?.year).toBe(0);
+
+		const ldmlAdjacent = exportDialect('{mmm}{mmm}', { dialect: 'tempo' });
+		expect(ldmlAdjacent.unsupported).toContain('{mmm}');
 	});
 });

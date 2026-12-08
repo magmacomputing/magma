@@ -16,6 +16,20 @@ describe('Array Library', () => {
 			expect(grouped.present).toEqual([1, 4]);
 			expect(grouped.missing).toEqual([undefined, undefined]);
 		});
+
+		it('should preserve distinct grouping keys for null, Set, Map, and RegExp fields', () => {
+			const nullEmpty = byKey([{ k: null }, { k: '' }], 'k');
+			expect(Object.keys(nullEmpty)).toHaveLength(2);
+
+			const sets = byKey([{ tag: new Set(['a']) }, { tag: new Set(['b']) }], 'tag');
+			expect(Object.keys(sets)).toHaveLength(2);
+
+			const maps = byKey([{ tag: new Map([['k', 1]]) }, { tag: new Map([['k', 2]]) }], 'tag');
+			expect(Object.keys(maps)).toHaveLength(2);
+
+			const regexps = byKey([{ tag: /a/i }, { tag: /b/g }], 'tag');
+			expect(Object.keys(regexps)).toHaveLength(2);
+		});
 	});
 
 	describe('sortKey', () => {

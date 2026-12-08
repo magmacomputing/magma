@@ -746,6 +746,13 @@ export class Tempo {
 					const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
 					pending.push(...asArray(installable));
 				} else {
+					const items = asArray(installable);
+					const pending = getRuntime().modules['$pendingAutoInstalls'];
+					if (Array.isArray(pending) && pending.length > 0) {
+						getRuntime().modules['$pendingAutoInstalls'] = pending.filter(
+							(p: any) => !items.some((it: any) => it === p || (Array.isArray(it) && Array.isArray(p) && it[0] === p[0])),
+						);
+					}
 					this.use(installable);
 				}
 			}

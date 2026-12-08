@@ -155,7 +155,8 @@ describe('Tempo Core', () => {
 		const hasDist = existsSync(new URL('../../dist/core.index.js', import.meta.url));
 		describe.skipIf(!hasDist)('fresh-import pre-seeded discovery', () => {
 			const runFreshImport = (entry: string, script: string, cwd?: string) => {
-				const out = execFileSync(process.execPath, ['--input-type=module', '-e', script.replace('__ENTRY__', entry)], {
+				const fullScript = `if (!globalThis.Temporal) { await import('@js-temporal/polyfill'); }\n${script.replace('__ENTRY__', entry)}`;
+				const out = execFileSync(process.execPath, ['--input-type=module', '-e', fullScript], {
 					encoding: 'utf8',
 					cwd,
 					env: { ...process.env, TZ: 'UTC' },
@@ -226,6 +227,23 @@ describe('Tempo Core', () => {
 					expect(res).toEqual({ locale: 'fr-FR', sphere: 'south', lat: -33.869 });
 				} finally {
 					rmSync(dir, { recursive: true, force: true });
+				}
+			});
+
+			it('hydrates string discovery key and installs [plugin, opts] tuples only once', () => {
+				for (const entry of ['tempo-kit', 'tempo-kit/core']) {
+					const res = runFreshImport(entry, `
+						let installs = 0;
+						const P = { name: 'SingleInstallPlugin', install() { installs++; } };
+						globalThis[Symbol.for('$Tempo')] = {
+							options: { discovery: '$Tempo', geo: { lat: -33.8688, lng: 151.2093 } },
+							plugins: [[P, { enabled: true }]],
+						};
+						const mod = await import('__ENTRY__');
+						const t = new mod.Tempo('2026-09-02');
+						console.log(JSON.stringify({ sphere: t.sphere, lat: t.geo.latitude, installs }));
+					`);
+					expect(res).toEqual({ sphere: 'south', lat: -33.869, installs: 1 });
 				}
 			});
 		});
