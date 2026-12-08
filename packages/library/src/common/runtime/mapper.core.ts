@@ -2,6 +2,9 @@ import { isNullish, isNumber, isString, isSafeKey, isObject, isReference, isPrim
 import { hasKey } from '#library/primitive.library.js';
 import { getJsonStorage, setJsonStorage } from '#library/runtime/storage/storage.core.js';
 import { evaluate } from '#library/evaluation.library.js';
+import { CONTEXT, getContext } from '#library/utility.library.js';
+
+const context = getContext();
 
 /**
  * Supported hemisphere zones including the equatorial band.
@@ -343,7 +346,9 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 	const cacheKey = resolveCacheKey(keyOrOpts);
 	try {
 		const raw = getJsonStorage<any>(cacheKey) ??
-			(hasKey((globalThis as any)?.localStorage, 'getItem', isCallable) ? (globalThis as any).localStorage.getItem(cacheKey) : undefined);
+			(context.type === CONTEXT.Browser && hasKey((globalThis as any)?.localStorage, 'getItem', isCallable)
+				? (globalThis as any).localStorage.getItem(cacheKey)
+				: undefined);
 		if (!raw) return undefined;
 
 		const parsed = isString(raw) && (raw.startsWith('{') || raw.startsWith('['))
@@ -412,7 +417,7 @@ export const clearStashedGeo = (keyOrOpts?: string | Record<string, any>): void 
 	const cacheKey = resolveCacheKey(keyOrOpts);
 	setJsonStorage(cacheKey, undefined);
 	try {
-		if (hasKey((globalThis as any)?.localStorage, 'removeItem', isCallable))
+		if (context.type === CONTEXT.Browser && hasKey((globalThis as any)?.localStorage, 'removeItem', isCallable))
 			(globalThis as any).localStorage.removeItem(cacheKey);
 	} catch {
 		// ignore storage access errors
