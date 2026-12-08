@@ -23,5 +23,6 @@ describe('Tempo.duration() (Full)', () => {
 		expect(Object.isFrozen(d)).toBe(true);
 		expect(Object.isFrozen(d.scale(2))).toBe(true);
 		expect(Object.isFrozen(new Tempo('2026-01-01').until('2026-02-01'))).toBe(true);
+		expect(new Tempo('2026-01-01').until({ value: '2026-02-01', unit: null } as any).unit).toBeUndefined();
 	});
 });

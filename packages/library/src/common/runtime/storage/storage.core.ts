@@ -179,7 +179,7 @@ export function writeRawStorage(key: string, stash: string | undefined, options?
 
 		case CONTEXT.WebWorker:
 		case CONTEXT.Unknown:
-			break;
+			return false;
 
 		default:
 			throw new Error(`Cannot determine Javascript context: ${context.type}`);
@@ -226,11 +226,15 @@ export interface JsonStorageOptions extends ServerStorageOptions {
  * @param val - The value to store (if undefined, the key is deleted)
  * @param options - Optional cache control and replacer options
  */
-export function setJsonStorage<T>(key: string, val?: T): void;
-export function setJsonStorage<T>(key: string, val: T | undefined, options: JsonStorageOptions): void;
-export function setJsonStorage<T>(key: string, val?: T, options?: JsonStorageOptions): void {
-	const stash = isDefined(val) ? JSON.stringify(val, options?.replacer) : undefined;
-	writeRawStorage(key, stash, options);
+export function setJsonStorage<T>(key: string, val?: T): boolean;
+export function setJsonStorage<T>(key: string, val: T | undefined, options: JsonStorageOptions): boolean;
+export function setJsonStorage<T>(key: string, val?: T, options?: JsonStorageOptions): boolean {
+	if (isUndefined(val))
+		return writeRawStorage(key, undefined, options);
+	const stash = JSON.stringify(val, options?.replacer);
+	if (!isString(stash))
+		return false;
+	return writeRawStorage(key, stash, options);
 }
 
 /**

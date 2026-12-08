@@ -1,4 +1,4 @@
-import { getStorage, setStorage, clearStorage, nodeStorage, createMemoryStorage, toSignal } from '#library/storage.library.js';
+import { getStorage, setStorage, clearStorage, selStorage, nodeStorage, createMemoryStorage, toSignal } from '#library/storage.library.js';
 
 describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
   const envKey = 'TEST_ENV_FALLBACK_KEY';
@@ -239,8 +239,17 @@ describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
 
     it('should not delete an existing value when setStorage receives a non-stringable value', () => {
       expect(setStorage('fn.guard', 'keep_me')).toBe(true);
-      expect(setStorage('fn.guard', (() => {}) as any)).toBe(false);
+      expect(() => setStorage('fn.guard', (() => {}) as any)).toThrow(TypeError);
       expect(getStorage<string>('fn.guard')).toBe('keep_me');
+    });
+
+    it('should keep Node signals synchronized across selStorage() calls', () => {
+      const sigA = toSignal<string>('node.shared', 'a');
+      selStorage('session');
+      const sigB = toSignal<string>('node.shared');
+      sigB('b');
+      expect(sigA()).toBe('b');
+      selStorage('local');
     });
   });
 });

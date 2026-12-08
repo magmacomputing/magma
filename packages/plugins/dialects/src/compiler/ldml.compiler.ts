@@ -14,6 +14,7 @@ import {
 
 const FORMAT_CACHE = new WeakCache<string, FormatterFn>();
 const PARSE_REGEX_CACHE = new WeakCache<string, RegExp>();
+const TEMPO_PARSE_REGEX_CACHE = new WeakCache<string, RegExp>();
 
 export const LDML_TOKENS = [
 	'ZZZZZ', 'yyyy', 'YYYY', 'MMMM', 'LLLL', 'EEEE', 'cccc', 'GGGG', 'ZZZZ', 'zzzz',
@@ -303,8 +304,8 @@ export interface LdmlSegment {
  * Compiles an LDML mask into a parsing RegExp with named capture groups.
  */
 export function compileLdmlParser(mask: string, segments?: readonly LdmlSegment[]): RegExp {
-	const cacheKey = segments ? `__tempo__${mask}` : mask;
-	let cached = PARSE_REGEX_CACHE.get(cacheKey);
+	const cache = segments ? TEMPO_PARSE_REGEX_CACHE : PARSE_REGEX_CACHE;
+	let cached = cache.get(mask);
 	if (cached) return cached;
 
 	const groupCounts: Record<string, number> = {};
@@ -539,7 +540,7 @@ export function compileLdmlParser(mask: string, segments?: readonly LdmlSegment[
 	}
 
 	const rx = new RegExp(`^${pattern}$`, 'i');
-	PARSE_REGEX_CACHE.set(cacheKey, rx);
+	cache.set(mask, rx);
 	return rx;
 }
 

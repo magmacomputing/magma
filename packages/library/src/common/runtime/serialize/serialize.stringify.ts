@@ -78,6 +78,8 @@ export function stringify<T>(obj: T, options?: StringifyOptions): string {
 	activeCompact = options?.compact !== false;
 	try {
 		const str = stringize(obj, false);
+		if (!isString(str))
+			throw new TypeError('stringify: unsupported root value type');
 		if (options?.signed) {
 			if (!isString(options.secret) || !options.secret)
 				throw new TypeError('stringify: signed serialization requires an explicit secret string');
@@ -139,9 +141,16 @@ function stringize<T>(obj: T, recurse = true): string {
 				: one(stringize(arg.value.toJSON()));
 
 		case 'Object': {
+			const seenKeys = new Set<string>();
 			const obj = ownEntries(arg.value)
 				.filter(([, val]) => isStringable(val))
-				.map(([key, val]) => `${fromSymbol(key)}: ${stringize(val)}`)
+				.map(([key, val]) => {
+					const encodedKey = fromSymbol(key);
+					if (seenKeys.has(encodedKey))
+						throw new Error(`stringify: duplicate encoded property key ${encodedKey}`);
+					seenKeys.add(encodedKey);
+					return `${encodedKey}: ${stringize(val)}`;
+				})
 				.join(',');
 			return `{${obj}}`;
 		}

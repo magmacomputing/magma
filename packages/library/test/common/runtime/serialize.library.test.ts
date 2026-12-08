@@ -539,6 +539,9 @@ describe('serialize.library', () => {
 			const dupA = Symbol('x');
 			const dupB = Symbol('x');
 			expect(() => JSON.stringify({ [dupA]: 1, [dupB]: 2 }, storageReplacer)).toThrow(/duplicate local symbol key/);
+			expect(() => stringify({ [dupA]: 1, [dupB]: 2 })).toThrow(/duplicate encoded property key/);
+			expect(() => stringify(new WeakMap())).toThrow(TypeError);
+			expect(() => objectify({}, { requireSigned: true, throwOnError: true })).toThrow(/non-string input rejected/);
 		});
 	});
 

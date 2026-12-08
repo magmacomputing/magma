@@ -57,7 +57,7 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 				iso: dur.toString(),
 				sign: dur.sign,
 				blank: dur.blank,
-				unit: ctx.unit,
+				unit: ctx.unit ?? undefined,
 			} as Tempo.Duration);
 
 	defineProp(edo, 'balance', function (opts: any = {}) {

@@ -1,4 +1,4 @@
-import { byKey, sortKey } from '#library/array.library.js';
+import { byKey, byLkp, sortKey } from '#library/array.library.js';
 
 describe('Array Library', () => {
 	describe('byKey', () => {
@@ -29,6 +29,14 @@ describe('Array Library', () => {
 
 			const regexps = byKey([{ tag: /a/i }, { tag: /b/g }], 'tag');
 			expect(Object.keys(regexps)).toHaveLength(2);
+
+			const symA = Symbol('x');
+			const symB = Symbol('x');
+			const syms = byKey([{ tag: symA }, { tag: symB }], 'tag');
+			expect(Object.keys(syms)).toHaveLength(2);
+
+			const lkp = byLkp([{ id: 42, name: 'Ada' }], 'id');
+			expect(lkp[42]?.name).toBe('Ada');
 		});
 	});
 

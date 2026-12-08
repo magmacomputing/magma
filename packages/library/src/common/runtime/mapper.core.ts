@@ -316,11 +316,11 @@ const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
 	if (keyOrOpts && isObject(keyOrOpts)) {
 		const provider = keyOrOpts.provider ?? activeGeoProvider;
 		const providerPrefix = provider && isText(provider.name)
-			? `provider:${provider.name}`
+			? `provider:${encodeURIComponent(provider.name)}`
 			: undefined;
 		const k = keyOrOpts.key ?? keyOrOpts.ip ?? keyOrOpts.query;
 		if (isText(k)) {
-			const trimmedKey = k.trim();
+			const trimmedKey = encodeURIComponent(k.trim());
 			return providerPrefix
 				? `${MAP_KEY}:${providerPrefix}:${trimmedKey}`
 				: `${MAP_KEY}:${trimmedKey}`;
@@ -328,7 +328,7 @@ const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
 		if (providerPrefix)
 			return `${MAP_KEY}:${providerPrefix}`;
 	} else if (activeGeoProvider && isText(activeGeoProvider.name)) {
-		return `${MAP_KEY}:provider:${activeGeoProvider.name}`;
+		return `${MAP_KEY}:provider:${encodeURIComponent(activeGeoProvider.name)}`;
 	}
 	return MAP_KEY;
 };
@@ -411,4 +411,10 @@ export const stashGeo = (
 export const clearStashedGeo = (keyOrOpts?: string | Record<string, any>): void => {
 	const cacheKey = resolveCacheKey(keyOrOpts);
 	setJsonStorage(cacheKey, undefined);
+	try {
+		if (hasKey((globalThis as any)?.localStorage, 'removeItem', isCallable))
+			(globalThis as any).localStorage.removeItem(cacheKey);
+	} catch {
+		// ignore storage access errors
+	}
 };

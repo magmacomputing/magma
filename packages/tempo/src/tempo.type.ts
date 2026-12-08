@@ -318,13 +318,17 @@ export type woy = IntRange<1, 53>
 export type wy = woy;
 export type wkd = IntRange<1, 7>
 
-export type Duration = NonOptional<Temporal.DurationLikeObject> & Record<"iso", string> & Record<"sign", number> & Record<"blank", boolean> & Record<"unit", string | undefined> & {
+export type Duration = Readonly<NonOptional<Temporal.DurationLikeObject>> & {
+	readonly iso: string;
+	readonly sign: number;
+	readonly blank: boolean;
+	readonly unit: string | undefined;
 	balance(opts?: { nominal?: boolean; relativeTo?: any; largestUnit?: Unit | string }): Duration;
 	format(opts?: Intl.NumberFormatOptions & { locales?: string | string[] }): string;
 	scale(factor: number, opts?: { relativeTo?: any }): Duration;
 	multiply(factor: number, opts?: { relativeTo?: any }): Duration;
 	divide(divisor: number, opts?: { relativeTo?: any }): Duration;
-}
+};
 
 /** mapping of format names to instance-resolutions (string) */
 export type Formats = enums.Formats;

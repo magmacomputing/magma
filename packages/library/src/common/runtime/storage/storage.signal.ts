@@ -8,7 +8,7 @@ import { CONTEXT, getContext } from '#library/utility.library.js';
 import { isDefined, isUndefined, isCallable } from '#library/assertion.library.js';
 import { Finalizer } from '../finalizer.class.js';
 import { signify, type WritableSignal } from '../signify.library.js';
-import { getActiveStorage } from './storage.core.js';
+import { getActiveStorage, nodeStorage } from './storage.core.js';
 import { getStorage, setStorage } from './storage.object.js';
 
 const context = getContext();
@@ -76,7 +76,7 @@ function notifyStorageSubscribers(area: Storage, key: string, val: any, exclude?
  */
 export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	ensureStorageListener();
-	const boundStorage = getActiveStorage();
+	const boundStorage: any = context.type === CONTEXT.Browser ? getActiveStorage() : nodeStorage;
 
 	let initial = getStorage<T>(key, undefined as any, boundStorage);
 	if (isUndefined(initial) && isDefined(defaultValue)) {
@@ -119,11 +119,14 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 		}
 	};
 
+	let writeSeq = 0;
 	const writeBinding = (val: T): boolean => {
+		const mySeq = ++writeSeq;
 		if (!setStorage(key, val, {}, boundStorage))
 			return false;
 		sig.set(val);
-		notifyStorageSubscribers(boundStorage, key, val, binding);
+		if (writeSeq === mySeq)
+			notifyStorageSubscribers(boundStorage, key, val, binding);
 		return true;
 	};
 

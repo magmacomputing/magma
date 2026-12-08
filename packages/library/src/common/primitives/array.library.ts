@@ -1,6 +1,6 @@
 import { asString, nullishToValue } from '#library/coercion.library.js';
 import { extract, ownEntries } from '#library/primitive.library.js';
-import { isNumber, isDate, isObject, isNotNullish, isUndefined, isNull, isRegExp, isFunction, isCallable } from '#library/assertion.library.js';
+import { isNumber, isDate, isObject, isNotNullish, isUndefined, isNull, isBoolean, isBigInt, isSymbol, isRegExp, isFunction, isCallable } from '#library/assertion.library.js';
 import type { Property } from '#library/type.library.js';
 
 // adapted from https://jsbin.com/insert/4/edit?js,output
@@ -125,17 +125,38 @@ const groupByImpl = <T>(arr: T[], fn: (itm: T, idx?: number) => PropertyKey): Re
 
 type GroupFn<T> = (value: T, index?: number) => PropertyKey;
 
+const LOCAL_SYM_IDS = new WeakMap<symbol, number>();
+let _nextSymId = 0;
+
+function getSymbolGroupId(sym: symbol): string {
+	const globalKey = Symbol.keyFor(sym);
+	if (!isUndefined(globalKey))
+		return `\0gsym:${globalKey}`;
+	let id = LOCAL_SYM_IDS.get(sym);
+	if (isUndefined(id)) {
+		id = ++_nextSymId;
+		LOCAL_SYM_IDS.set(sym, id);
+	}
+	return `\0lsym:${id}`;
+}
+
 function groupKeyPart(val: unknown): string {
 	if (isUndefined(val))
 		return '';
 	if (isNull(val))
 		return '\0null';
+	if (isBoolean(val))
+		return `\0bool:${val}`;
+	if (isBigInt(val))
+		return `\0bigint:${val}`;
+	if (isSymbol(val))
+		return getSymbolGroupId(val);
 	if (val instanceof Set)
-		return `Set(${asString(Array.from(val))})`;
+		return `\0set:${asString(Array.from(val))}`;
 	if (val instanceof Map)
-		return `Map(${asString(Array.from(val.entries()))})`;
+		return `\0map:${asString(Array.from(val.entries()))}`;
 	if (isRegExp(val))
-		return val.toString();
+		return `\0re:${val.toString()}`;
 	return asString(val);
 }
 

@@ -78,13 +78,7 @@ function toSymbolKey(value: PropertyKey): PropertyKey {
  * ```
  */
 export function cloneify<T>(obj: T, sentinel?: Function): T {
-	try {
-		return objectify(stringify(obj), sentinel) as T;
-	} catch (error) {
-		console.warn('Could not cloneify object: ', obj);
-		console.warn('stack: ', (error as Error).stack);
-		return obj;
-	}
+	return objectify(stringify(obj), sentinel) as T;
 }
 
 /**
@@ -125,12 +119,18 @@ export interface ObjectifyOptions {
  * @returns The deserialized object or original string if parsing fails
  */
 export function objectify<T>(str: any, optionsOrSentinel?: Function | ObjectifyOptions): T {
-	if (!isString(str))
-		return str;
-
 	const options: ObjectifyOptions = isFunction(optionsOrSentinel)
 		? { sentinel: optionsOrSentinel }
 		: (optionsOrSentinel ?? {});
+
+	if (!isString(str)) {
+		if (options.requireSigned) {
+			console.warn('objectify: non-string input rejected by requireSigned policy');
+			if (options.throwOnError)
+				throw new Error('objectify: non-string input rejected by requireSigned policy');
+		}
+		return str;
+	}
 
 	if (str.startsWith('$sig:')) {
 		const secondColon = str.indexOf(':', 5);
