@@ -4,6 +4,16 @@ import { getJsonStorage, setJsonStorage } from '#library/runtime/storage/storage
 import { evaluate } from '#library/evaluation.library.js';
 import { CONTEXT, getContext } from '#library/utility.library.js';
 
+const RE_SURROGATE = /[\uD800-\uDFFF]/g;
+
+const safeEncodeKey = (val: string): string => {
+	try {
+		return encodeURIComponent(val);
+	} catch {
+		return encodeURIComponent((val as any).toWellFormed ? (val as any).toWellFormed() : val.replace(RE_SURROGATE, '\uFFFD'));
+	}
+};
+
 const hasBrowserStorage = (): boolean =>
 	getContext().type === CONTEXT.Browser || Boolean((globalThis as any).window?.document);
 
@@ -315,16 +325,16 @@ const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
 		const trimmed = keyOrOpts.trim();
 		return (trimmed.startsWith(MAP_KEY))
 			? trimmed
-			: `${MAP_KEY}:${encodeURIComponent(trimmed)}`;
+			: `${MAP_KEY}:${safeEncodeKey(trimmed)}`;
 	}
 	if (keyOrOpts && isObject(keyOrOpts)) {
 		const provider = keyOrOpts.provider ?? activeGeoProvider;
 		const providerPrefix = provider && isText(provider.name)
-			? `provider:${encodeURIComponent(provider.name)}`
+			? `provider:${safeEncodeKey(provider.name)}`
 			: undefined;
 		const k = keyOrOpts.key ?? keyOrOpts.ip ?? keyOrOpts.query;
 		if (isText(k)) {
-			const trimmedKey = encodeURIComponent(k.trim());
+			const trimmedKey = safeEncodeKey(k.trim());
 			return providerPrefix
 				? `${MAP_KEY}:${providerPrefix}:${trimmedKey}`
 				: `${MAP_KEY}:${trimmedKey}`;
@@ -332,7 +342,7 @@ const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
 		if (providerPrefix)
 			return `${MAP_KEY}:${providerPrefix}`;
 	} else if (activeGeoProvider && isText(activeGeoProvider.name)) {
-		return `${MAP_KEY}:provider:${encodeURIComponent(activeGeoProvider.name)}`;
+		return `${MAP_KEY}:provider:${safeEncodeKey(activeGeoProvider.name)}`;
 	}
 	return MAP_KEY;
 };

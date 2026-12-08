@@ -19,7 +19,23 @@ interface StorageSignalBinding {
 }
 
 const STORAGE_SUBSCRIBERS = new Map<Storage, Map<string, Set<StorageSignalBinding>>>();
+const STORAGE_WRITE_SEQ = new WeakMap<object, Map<string, number>>();
 let storageListenerRegistered = false;
+
+function bumpWriteSeq(area: object, key: string): number {
+	let seqMap = STORAGE_WRITE_SEQ.get(area);
+	if (!seqMap) {
+		seqMap = new Map();
+		STORAGE_WRITE_SEQ.set(area, seqMap);
+	}
+	const next = (seqMap.get(key) ?? 0) + 1;
+	seqMap.set(key, next);
+	return next;
+}
+
+function getWriteSeq(area: object, key: string): number {
+	return STORAGE_WRITE_SEQ.get(area)?.get(key) ?? 0;
+}
 
 function ensureStorageListener(): void {
 	if (storageListenerRegistered) return;
@@ -119,13 +135,12 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 		}
 	};
 
-	let writeSeq = 0;
 	const writeBinding = (val: T): boolean => {
 		if (!setStorage(key, val, {}, boundStorage))
 			return false;
-		const mySeq = ++writeSeq;
+		const mySeq = bumpWriteSeq(boundStorage, key);
 		sig.set(val);
-		if (writeSeq === mySeq)
+		if (getWriteSeq(boundStorage, key) === mySeq)
 			notifyStorageSubscribers(boundStorage, key, val, binding);
 		return true;
 	};

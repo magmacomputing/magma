@@ -618,7 +618,8 @@ export function parseLdml(
 		if (options.isoEra) {
 			if (isBc) {
 				if (!yyyy && yyVal) {
-					year = 1 - parseInt(yyVal, 10);
+					const yyNum = parseInt(yyVal, 10);
+					year = 1 - (yyNum === 0 ? 100 : yyNum);
 				} else if (year > 0) {
 					year = 1 - year;
 				}

@@ -251,5 +251,21 @@ describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
       expect(sigA()).toBe('b');
       selStorage('local');
     });
+
+    it('should not overwrite a nested peer write with a stale outer value', () => {
+      const sigA = toSignal<number>('nested.seq', 0);
+      const sigB = toSignal<number>('nested.seq', 0);
+      const consumer = {
+        notifyDirty() {
+          if (sigA.get() === 1)
+            sigB(2);
+        },
+        notifyCheckDirty() {},
+      };
+      sigA.addConsumer(consumer);
+      sigA(1);
+      expect(sigA()).toBe(2);
+      expect(sigB()).toBe(2);
+    });
   });
 });
