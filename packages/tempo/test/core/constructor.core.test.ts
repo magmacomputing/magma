@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { Tempo } from '#tempo/core';
 import { FormatModule } from '#tempo/format';
@@ -154,8 +156,9 @@ describe('Tempo Core', () => {
 
 		const hasDist = existsSync(new URL('../../dist/core.index.js', import.meta.url));
 		describe.skipIf(!hasDist)('fresh-import pre-seeded discovery', () => {
+			const polyfillUrl = pathToFileURL(createRequire(import.meta.url).resolve('@js-temporal/polyfill')).href;
 			const runFreshImport = (entry: string, script: string, cwd?: string) => {
-				const fullScript = `if (!globalThis.Temporal) { await import('@js-temporal/polyfill'); }\n${script.replace('__ENTRY__', entry)}`;
+				const fullScript = `if (!globalThis.Temporal) { await import(${JSON.stringify(polyfillUrl)}); }\n${script.replace('__ENTRY__', entry)}`;
 				const out = execFileSync(process.execPath, ['--input-type=module', '-e', fullScript], {
 					encoding: 'utf8',
 					cwd,

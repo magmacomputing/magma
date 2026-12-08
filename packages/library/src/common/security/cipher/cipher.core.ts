@@ -14,10 +14,42 @@ const SHA256_K = new Uint32Array([
 	0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
 	0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
-const UTF8_ENCODER = new TextEncoder();
-const RUNTIME_SALT = globalThis.crypto?.randomUUID
-	? globalThis.crypto.randomUUID().split('-')[0]
-	: Math.random().toString(36).slice(2, 10);
+let _utf8Encoder: TextEncoder | undefined;
+let _defaultSecret: string | undefined;
+
+function encodeUtf8(str: string): Uint8Array {
+	if (typeof TextEncoder !== 'undefined')
+		return (_utf8Encoder ??= new TextEncoder()).encode(str);
+
+	const bytes: number[] = [];
+	for (let i = 0; i < str.length; i++) {
+		let code = str.charCodeAt(i);
+		if (code < 0x80) {
+			bytes.push(code);
+		} else if (code < 0x800) {
+			bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+		} else if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
+			const next = str.charCodeAt(++i);
+			code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+			bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 0x3f), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+		} else {
+			bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+		}
+	}
+	return new Uint8Array(bytes);
+}
+
+function getDefaultSecret(): string {
+	if (_defaultSecret !== undefined)
+		return _defaultSecret;
+	if (!globalThis.crypto?.getRandomValues)
+		throw new TypeError('hmacSha256Hex: an explicit secret is required when crypto.getRandomValues is unavailable');
+	const bytes = globalThis.crypto.getRandomValues(new Uint8Array(32));
+	let hex = '';
+	for (let i = 0; i < bytes.length; i++)
+		hex += bytes[i].toString(16).padStart(2, '0');
+	return (_defaultSecret = hex);
+}
 
 /**
  * Computes a synchronous SHA-256 digest of raw bytes (FIPS 180-4).
@@ -78,8 +110,8 @@ export function sha256Bytes(data: Uint8Array): Uint8Array {
  * @param secret - Secret key (defaults to an ephemeral runtime salt, deterministic only within the current process lifetime)
  * @returns A 64-character lowercase hex string MAC
  */
-export function hmacSha256Hex(str: string, secret = RUNTIME_SALT): string {
-	let key: Uint8Array = UTF8_ENCODER.encode(secret);
+export function hmacSha256Hex(str: string, secret?: string): string {
+	let key: Uint8Array = encodeUtf8(secret ?? getDefaultSecret());
 	if (key.length > 64)
 		key = sha256Bytes(key);
 
@@ -91,7 +123,7 @@ export function hmacSha256Hex(str: string, secret = RUNTIME_SALT): string {
 		opad[i] = k ^ 0x5c;
 	}
 
-	const msg = UTF8_ENCODER.encode(str);
+	const msg = encodeUtf8(str);
 	const inner = new Uint8Array(64 + msg.length);
 	inner.set(ipad);
 	inner.set(msg, 64);

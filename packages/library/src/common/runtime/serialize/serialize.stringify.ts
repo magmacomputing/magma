@@ -37,9 +37,10 @@ function oneKey(type: Type, value: string) {
 }
 
 function fromSymbol(key: PropertyKey) {
-	return JSON.stringify(isSymbol(key)
-		? `${isSymbolFor(key) ? '@' : ''}@(${key.description ?? ''})`
-		: String(key));
+	if (isSymbol(key))
+		return JSON.stringify(`~y${isSymbolFor(key) ? '@' : ''}@(${key.description ?? ''})`);
+	const strKey = String(key);
+	return JSON.stringify(strKey.startsWith('~') ? `~${strKey}` : strKey);
 }
 
 /**

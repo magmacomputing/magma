@@ -22,8 +22,8 @@ import { readRawStorage, writeRawStorage, type ServerStorageOptions } from './st
  * ```
  */
 export function getStorage<T>(): T;
-export function getStorage<T>(key: string): T | undefined;
-export function getStorage<T>(key: string | undefined, dflt?: T): T;
+export function getStorage<T>(key: string | undefined): T | undefined;
+export function getStorage<T>(key: string | undefined, dflt: T): T;
 export function getStorage<T>(key?: string, dflt?: T): T | undefined {
 	if (isUndefined(key))
 		return dflt ?? {} as T;

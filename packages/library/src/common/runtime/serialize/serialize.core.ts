@@ -8,7 +8,8 @@ import { cleanify } from '#library/json.library.js';
 import { isString, isUndefined, isPlainObject, isRegExp, isSymbol, isSymbolFor } from '#library/assertion.library.js';
 import { sym } from '#library/symbol.library.js';
 
-const RE_STORED_SYM = /^~y@(@)?\(([\s\S]*)\)$/;
+/** @internal */
+export const RE_STORED_SYM = /^~y@(@)?\(([\s\S]*)\)$/;
 
 /**
  * Global registry mapping class names to their constructors for serialization/deserialization.
@@ -139,18 +140,23 @@ export const storageReplacer = (key: string, value: any) => {
 		return `~${value}`;
 	if (isPlainObject(value)) {
 		const syms = Object.getOwnPropertySymbols(value);
-		if (syms.length > 0) {
-			const copy: Record<string, any> = { ...value };
-			let hasEnumerableSym = false;
+		const keys = Object.keys(value);
+		const hasEnumerableSym = syms.some(s => Object.prototype.propertyIsEnumerable.call(value, s));
+		const hasTildeKey = keys.some(k => k.startsWith('~'));
+		if (hasEnumerableSym || hasTildeKey) {
+			const copy: Record<string, any> = {};
+			for (const k of keys) {
+				const outKey = k.startsWith('~') ? `~${k}` : k;
+				Object.defineProperty(copy, outKey, { value: (value as any)[k], enumerable: true, writable: true, configurable: true });
+			}
 			for (const s of syms) {
 				if (Object.prototype.propertyIsEnumerable.call(value, s)) {
 					const desc = s.description ?? '';
-					copy[isSymbolFor(s) ? `~y@@(${desc})` : `~y@(${desc})`] = (value as any)[s];
-					hasEnumerableSym = true;
+					const outKey = isSymbolFor(s) ? `~y@@(${desc})` : `~y@(${desc})`;
+					Object.defineProperty(copy, outKey, { value: (value as any)[s], enumerable: true, writable: true, configurable: true });
 				}
 			}
-			if (hasEnumerableSym)
-				return copy;
+			return copy;
 		}
 	}
 	return regExpReplacer(key, value);
@@ -169,16 +175,19 @@ export const storageReviver = (key: string, value: any) => {
 	}
 	if (isPlainObject(value)) {
 		const keys = Object.keys(value);
-		if (keys.some(k => RE_STORED_SYM.test(k))) {
+		if (keys.some(k => RE_STORED_SYM.test(k) || k.startsWith('~~'))) {
 			const restored: Record<PropertyKey, any> = {};
 			for (const k of keys) {
 				const match = k.match(RE_STORED_SYM);
-				if (match) {
-					const symKey = match[1] ? Symbol.for(match[2]) : Symbol(match[2]);
-					restored[symKey] = value[k];
-				} else {
-					restored[k] = value[k];
-				}
+				const propKey: PropertyKey = match
+					? (match[1] ? Symbol.for(match[2]) : Symbol(match[2]))
+					: (k.startsWith('~~') ? k.slice(1) : k);
+				Object.defineProperty(restored, propKey, {
+					value: (value as any)[k],
+					enumerable: true,
+					writable: true,
+					configurable: true,
+				});
 			}
 			return restored;
 		}

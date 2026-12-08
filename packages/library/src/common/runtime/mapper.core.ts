@@ -242,6 +242,10 @@ export const extractCustomProperties = (
 			if (isSafeKey(key) && !excludedKeys.includes(key))
 				custom[key] = source[key];
 		}
+		for (const symKey of Object.getOwnPropertySymbols(source)) {
+			if (Object.prototype.propertyIsEnumerable.call(source, symKey))
+				(custom as Record<PropertyKey, any>)[symKey] = source[symKey];
+		}
 	}
 	return custom;
 };

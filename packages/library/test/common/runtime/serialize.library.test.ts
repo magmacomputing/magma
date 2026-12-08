@@ -506,7 +506,7 @@ describe('serialize.library', () => {
 			expect(objectify(stringify(Symbol.for('a)b')))).toBe(Symbol.for('a)b'));
 			expect(objectify(stringify(Symbol.for('line1\nline2')))).toBe(Symbol.for('line1\nline2'));
 
-			const obj = { café: 1, '~field': 2 };
+			const obj = { café: 1, '~field': 2, '@(tenant)': 3 };
 			expect(objectify(stringify(obj))).toEqual(obj);
 		});
 
@@ -526,12 +526,13 @@ describe('serialize.library', () => {
 		it('should preserve symbol-keyed plain objects and literal ~y@@(...) strings in storageReplacer/storageReviver', () => {
 			const sym = Symbol.for('custom');
 			const data = {
-				registry: { layouts: { [sym]: 'yyyy-mm-dd' } },
+				registry: { layouts: { [sym]: 'yyyy-mm-dd', '~y@(tenant)': 1 } },
 				literalMarker: '~y@@(custom)',
 			};
 			const json = JSON.stringify(data, storageReplacer);
 			const restored = JSON.parse(json, storageReviver);
 			expect(restored.registry.layouts[sym]).toBe('yyyy-mm-dd');
+			expect(restored.registry.layouts['~y@(tenant)']).toBe(1);
 			expect(restored.literalMarker).toBe('~y@@(custom)');
 		});
 	});

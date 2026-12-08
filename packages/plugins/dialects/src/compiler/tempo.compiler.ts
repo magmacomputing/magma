@@ -42,17 +42,38 @@ export const TEMPO_TO_LDML_MAP: Readonly<Record<TempoToken, string>> = {
 /** @internal */
 export const RE_TEMPO_TRANSLATE = new RegExp(`'(''|[^'])*'|(${TEMPO_TOKENS.join('|')})`, 'g');
 const RE_ESCAPED_QUOTE = /''/g;
+const RE_SINGLE_QUOTE = /'/g;
+const RE_ASCII_ALPHA = /[A-Za-z]/;
+
+function escapeUnmatchedLdmlLiteral(text: string): string {
+	if (!RE_ASCII_ALPHA.test(text))
+		return text;
+	return `'${text.replace(RE_SINGLE_QUOTE, "''")}'`;
+}
 
 /**
  * Translates an unbraced simple Tempo mask into an LDML format string.
- * Single-quoted literals (`'...'`) are preserved verbatim.
+ * Single-quoted literals (`'...'`) are preserved verbatim, and unmatched
+ * ASCII-letter literals are quoted so LDML does not interpret them as tokens.
  */
 export function translateTempoToLdml(mask: string, isoYearLiteral?: string): string {
-	return mask.replace(RE_TEMPO_TRANSLATE, (match, _quoted, token: TempoToken | undefined) =>
-		token
+	let out = '';
+	let lastIndex = 0;
+	for (const match of mask.matchAll(RE_TEMPO_TRANSLATE)) {
+		const index = match.index!;
+		if (index > lastIndex)
+			out += escapeUnmatchedLdmlLiteral(mask.slice(lastIndex, index));
+
+		const raw = match[0];
+		const token = match[2] as TempoToken | undefined;
+		out += token
 			? (token === 'yyyy' && isoYearLiteral !== undefined ? `'${isoYearLiteral}'` : TEMPO_TO_LDML_MAP[token])
-			: match,
-	);
+			: raw;
+		lastIndex = index + raw.length;
+	}
+	if (lastIndex < mask.length)
+		out += escapeUnmatchedLdmlLiteral(mask.slice(lastIndex));
+	return out;
 }
 
 /**

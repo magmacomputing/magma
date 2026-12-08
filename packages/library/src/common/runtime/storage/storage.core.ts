@@ -190,8 +190,8 @@ export function writeRawStorage(key: string, stash: string | undefined, options?
  * @returns The parsed value, or the default value
  */
 export function getJsonStorage<T>(): T;
-export function getJsonStorage<T>(key: string): T | undefined;
-export function getJsonStorage<T>(key: string | undefined, dflt?: T, reviver?: (key: string, value: any) => any): T;
+export function getJsonStorage<T>(key: string | undefined, dflt?: undefined, reviver?: (key: string, value: any) => any): T | undefined;
+export function getJsonStorage<T>(key: string | undefined, dflt: T, reviver?: (key: string, value: any) => any): T;
 export function getJsonStorage<T>(key?: string, dflt?: T, reviver?: (key: string, value: any) => any): T | undefined {
 	if (isUndefined(key))
 		return dflt ?? {} as T;
@@ -258,10 +258,18 @@ export function clearStorage(): void {
  *
  * @returns True if running in a test suite or CI environment
  */
+const safeReadTestFlag = <T>(key: string, dflt: T): T => {
+	try {
+		return getJsonStorage<T>(key, dflt);
+	} catch {
+		return dflt;
+	}
+};
+
 export const isTestEnvironment = (): boolean => Boolean(
 	context.global.VITEST ||
 	context.global.__VITEST_ENVIRONMENT__ ||
-	getJsonStorage<boolean>('TEMPO_TESTING', false) ||
-	getJsonStorage<string>('NODE_ENV', '') === 'test' ||
-	getJsonStorage<boolean>('CI', false),
+	safeReadTestFlag<boolean>('TEMPO_TESTING', false) ||
+	safeReadTestFlag<string>('NODE_ENV', '') === 'test' ||
+	safeReadTestFlag<boolean>('CI', false),
 );

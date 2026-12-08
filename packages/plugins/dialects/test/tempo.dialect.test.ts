@@ -93,5 +93,8 @@ describe('Tempo Simple-Mask Dialect', () => {
 
 		const ldmlAdjacent = exportDialect('{mmm}{mmm}', { dialect: 'tempo' });
 		expect(ldmlAdjacent.unsupported).toContain('{mmm}');
+
+		const literalAt = parseTempo('2026-08-25 at 14:30', 'yyyy-mm-dd at hh:mi');
+		expect(literalAt?.toString()).toContain('2026-08-25T14:30:00');
 	});
 });

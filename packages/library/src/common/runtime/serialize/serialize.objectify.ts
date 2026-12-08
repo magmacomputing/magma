@@ -8,7 +8,7 @@ import { ownKeys, ownValues, ownEntries } from '#library/primitive.library.js';
 import { isNotNullish, isUndefined, isNullish, isString, isObject, isArray, isFunction, isSymbol, isSafeKey, isNumeric } from '#library/assertion.library.js';
 import type { Obj, Type } from '#library/type.library.js';
 
-import { Registry, constantTimeEqual } from './serialize.core.js';
+import { Registry, constantTimeEqual, RE_STORED_SYM } from './serialize.core.js';
 import { fastDigest } from '../../security/cipher/cipher.core.js';
 import { stringify } from './serialize.stringify.js';
 
@@ -48,6 +48,18 @@ function toSymbol(value: PropertyKey) {
 		default:
 			return Symbol(desc);
 	}
+}
+
+function toSymbolKey(value: PropertyKey): PropertyKey {
+	if (isSymbol(value))
+		return value;
+	const str = value.toString();
+	const match = str.match(RE_STORED_SYM);
+	if (match)
+		return match[1] ? Symbol.for(match[2]) : Symbol(match[2]);
+	if (str.startsWith('~~'))
+		return str.slice(1);
+	return value;
 }
 
 /**
@@ -178,7 +190,7 @@ function traverse(obj: Obj, options: ObjectifyOptions, depth = 0): any {
 	if (isObject(obj)) {
 		return typeify(ownEntries(obj)
 			.filter(([key]) => isSafeKey(key))
-			.reduce((acc, [key, val]) => Object.assign(acc, { [toSymbol(key)]: traverse(val, options, depth + 1) }), {}), options);
+			.reduce((acc, [key, val]) => Object.assign(acc, { [toSymbolKey(key)]: traverse(val, options, depth + 1) }), {}), options);
 	}
 
 	if (isArray(obj)) {
