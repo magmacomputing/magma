@@ -4,7 +4,8 @@ import { getJsonStorage, setJsonStorage } from '#library/runtime/storage/storage
 import { evaluate } from '#library/evaluation.library.js';
 import { CONTEXT, getContext } from '#library/utility.library.js';
 
-const context = getContext();
+const hasBrowserStorage = (): boolean =>
+	getContext().type === CONTEXT.Browser || Boolean((globalThis as any).window?.document);
 
 /**
  * Supported hemisphere zones including the equatorial band.
@@ -346,7 +347,7 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 	const cacheKey = resolveCacheKey(keyOrOpts);
 	try {
 		const raw = getJsonStorage<any>(cacheKey) ??
-			(context.type === CONTEXT.Browser && hasKey((globalThis as any)?.localStorage, 'getItem', isCallable)
+			(hasBrowserStorage() && hasKey((globalThis as any)?.localStorage, 'getItem', isCallable)
 				? (globalThis as any).localStorage.getItem(cacheKey)
 				: undefined);
 		if (!raw) return undefined;
@@ -417,7 +418,7 @@ export const clearStashedGeo = (keyOrOpts?: string | Record<string, any>): void 
 	const cacheKey = resolveCacheKey(keyOrOpts);
 	setJsonStorage(cacheKey, undefined);
 	try {
-		if (context.type === CONTEXT.Browser && hasKey((globalThis as any)?.localStorage, 'removeItem', isCallable))
+		if (hasBrowserStorage() && hasKey((globalThis as any)?.localStorage, 'removeItem', isCallable))
 			(globalThis as any).localStorage.removeItem(cacheKey);
 	} catch {
 		// ignore storage access errors
