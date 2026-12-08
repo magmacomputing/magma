@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { Tempo } from '#tempo/core';
 import { FormatModule } from '#tempo/format';
 import '#tempo/parse';
@@ -151,9 +154,10 @@ describe('Tempo Core', () => {
 
 		const hasDist = existsSync(new URL('../../dist/core.index.js', import.meta.url));
 		describe.skipIf(!hasDist)('fresh-import pre-seeded discovery', () => {
-			const runFreshImport = (entry: string, script: string) => {
+			const runFreshImport = (entry: string, script: string, cwd?: string) => {
 				const out = execFileSync(process.execPath, ['--input-type=module', '-e', script.replace('__ENTRY__', entry)], {
 					encoding: 'utf8',
+					cwd,
 					env: { ...process.env, TZ: 'UTC' },
 				});
 				return JSON.parse(out.trim());
@@ -204,6 +208,25 @@ describe('Tempo Core', () => {
 					console.log(JSON.stringify({ sphere: t.sphere, lat: t.geo.latitude, cfgLat: T.config.geo?.latitude }));
 				`);
 				expect(fnRes).toEqual({ sphere: 'south', lat: -33.869, cfgLat: -33.869 });
+			});
+
+			it('preserves synchronous tempo.config.json options when discovery supplies geo coordinates on fresh import', () => {
+				const dir = mkdtempSync(join(tmpdir(), 'tempo-geo-sync-'));
+				try {
+					writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({ locale: 'fr-FR' }));
+					const coreUrl = new URL('../../dist/core.index.js', import.meta.url).href;
+					const res = runFreshImport(coreUrl, `
+						import { createRequire } from 'node:module';
+						globalThis.require = createRequire(import.meta.url);
+						globalThis[Symbol.for('$Tempo')] = { options: { geo: { lat: -33.8688, lng: 151.2093 } } };
+						const { Tempo: T } = await import('__ENTRY__');
+						const t = new T('2026-09-02');
+						console.log(JSON.stringify({ locale: t.locale, sphere: t.sphere, lat: t.geo.latitude }));
+					`, dir);
+					expect(res).toEqual({ locale: 'fr-FR', sphere: 'south', lat: -33.869 });
+				} finally {
+					rmSync(dir, { recursive: true, force: true });
+				}
 			});
 		});
 	});

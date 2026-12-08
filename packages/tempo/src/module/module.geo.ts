@@ -16,7 +16,9 @@ export const GeoModule = defineModule({
 		getRuntime().modules['GeoModule'] = { coerceGeo, getStashedGeo };
 		const state = (TempoClass as any)[$Internal]?.();
 		const disc = state?.config?.discovery ? (globalThis as any)[state.config.discovery] : undefined;
-		if (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(evaluate(disc.options))))
-			TempoClass.init({});
+		if (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(evaluate(disc.options)))) {
+			const cfgMod = getRuntime().modules['ConfigModule'] as { resolveConfigSync?: () => Record<string, any> | undefined } | undefined;
+			TempoClass.init(cfgMod?.resolveConfigSync?.() ?? {});
+		}
 	},
 });
