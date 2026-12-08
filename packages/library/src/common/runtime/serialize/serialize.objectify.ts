@@ -57,8 +57,11 @@ function toSymbolKey(value: PropertyKey): PropertyKey {
 	const match = str.match(RE_STORED_SYM);
 	if (match)
 		return match[1] ? Symbol.for(match[2]) : Symbol(match[2]);
-	if (str.startsWith('~~'))
+	if (str.startsWith('~~') || str.startsWith('~@'))
 		return str.slice(1);
+	const legacyMatch = str.match(RE_SYM_KEY);
+	if (legacyMatch)
+		return legacyMatch[1] ? Symbol.for(legacyMatch[2]) : Symbol(legacyMatch[2]);
 	return value;
 }
 

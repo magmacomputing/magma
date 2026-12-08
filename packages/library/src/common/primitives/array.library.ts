@@ -129,7 +129,7 @@ function groupKeyPart(val: unknown): string {
 	if (isUndefined(val))
 		return '';
 	if (isNull(val))
-		return 'null';
+		return '\0null';
 	if (val instanceof Set)
 		return `Set(${asString(Array.from(val))})`;
 	if (val instanceof Map)

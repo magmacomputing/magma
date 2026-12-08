@@ -293,11 +293,18 @@ export function formatLdml(zdt: Temporal.ZonedDateTime, mask: string): string {
 	return formatter(zdt);
 }
 
+/** @internal */
+export interface LdmlSegment {
+	readonly token?: string;
+	readonly literal?: string;
+}
+
 /**
  * Compiles an LDML mask into a parsing RegExp with named capture groups.
  */
-export function compileLdmlParser(mask: string): RegExp {
-	let cached = PARSE_REGEX_CACHE.get(mask);
+export function compileLdmlParser(mask: string, segments?: readonly LdmlSegment[]): RegExp {
+	const cacheKey = segments ? `__tempo__${mask}` : mask;
+	let cached = PARSE_REGEX_CACHE.get(cacheKey);
 	if (cached) return cached;
 
 	const groupCounts: Record<string, number> = {};
@@ -308,23 +315,8 @@ export function compileLdmlParser(mask: string): RegExp {
 	};
 
 	let pattern = '';
-	let lastIndex = 0;
-
-	for (const match of mask.matchAll(LDML_TOKEN_REGEX)) {
-		const index = match.index!;
-		if (index > lastIndex) {
-			const literal = mask.slice(lastIndex, index);
-			pattern += escapeRegex(literal);
-		}
-
-		const token = match[0];
-		if (token.startsWith("'")) {
-			const unquoted = token.length === 2 && token === "''"
-				? "'"
-				: token.slice(1, -1).replace(/''/g, "'");
-			pattern += escapeRegex(unquoted);
-		} else {
-			switch (token) {
+	const appendToken = (token: string) => {
+		switch (token) {
 				case 'yyyy':
 					pattern += group('yyyy', '[+-]?\\d{4,6}|\\d{4}');
 					break;
@@ -508,19 +500,46 @@ export function compileLdmlParser(mask: string): RegExp {
 				default:
 					pattern += escapeRegex(token);
 					break;
+		}
+	};
+
+	if (segments) {
+		for (const seg of segments) {
+			if (seg.literal !== undefined)
+				pattern += escapeRegex(seg.literal);
+			else if (seg.token)
+				appendToken(seg.token);
+		}
+	} else {
+		let lastIndex = 0;
+		for (const match of mask.matchAll(LDML_TOKEN_REGEX)) {
+			const index = match.index!;
+			if (index > lastIndex) {
+				const literal = mask.slice(lastIndex, index);
+				pattern += escapeRegex(literal);
 			}
+
+			const token = match[0];
+			if (token.startsWith("'")) {
+				const unquoted = token.length === 2 && token === "''"
+					? "'"
+					: token.slice(1, -1).replace(/''/g, "'");
+				pattern += escapeRegex(unquoted);
+			} else {
+				appendToken(token);
+			}
+
+			lastIndex = index + token.length;
 		}
 
-		lastIndex = index + token.length;
-	}
-
-	if (lastIndex < mask.length) {
-		const trailing = mask.slice(lastIndex);
-		pattern += escapeRegex(trailing);
+		if (lastIndex < mask.length) {
+			const trailing = mask.slice(lastIndex);
+			pattern += escapeRegex(trailing);
+		}
 	}
 
 	const rx = new RegExp(`^${pattern}$`, 'i');
-	PARSE_REGEX_CACHE.set(mask, rx);
+	PARSE_REGEX_CACHE.set(cacheKey, rx);
 	return rx;
 }
 
@@ -540,7 +559,7 @@ export function parseLdml(
 	mask: string,
 	options: DialectOptions = {}
 ): Temporal.ZonedDateTime | undefined {
-	const rx = compileLdmlParser(mask);
+	const rx = compileLdmlParser(mask, options._ldmlSegments);
 	const match = rx.exec(input.trim());
 	if (!match || !match.groups) return undefined;
 

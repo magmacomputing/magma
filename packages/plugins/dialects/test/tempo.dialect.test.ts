@@ -96,5 +96,8 @@ describe('Tempo Simple-Mask Dialect', () => {
 
 		const literalAt = parseTempo('2026-08-25 at 14:30', 'yyyy-mm-dd at hh:mi');
 		expect(literalAt?.toString()).toContain('2026-08-25T14:30:00');
+		expect(parseTempo('123123', 'msms')?.millisecond).toBe(123);
+		expect(parseTempo('Aug-August', 'mmm-mon')?.month).toBe(8);
+		expect(parseTempo('2026 x label', "yyyy x' label'")?.year).toBe(2026);
 	});
 });

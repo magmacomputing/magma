@@ -40,7 +40,7 @@ function fromSymbol(key: PropertyKey) {
 	if (isSymbol(key))
 		return JSON.stringify(`~y${isSymbolFor(key) ? '@' : ''}@(${key.description ?? ''})`);
 	const strKey = String(key);
-	return JSON.stringify(strKey.startsWith('~') ? `~${strKey}` : strKey);
+	return JSON.stringify(strKey.startsWith('~') || strKey.startsWith('@') ? `~${strKey}` : strKey);
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { ValueOf } from 'tempo-kit/plugin/sdk';
-import { formatLdml, parseLdml } from './ldml.compiler.js';
+import { formatLdml, parseLdml, type LdmlSegment } from './ldml.compiler.js';
 import type { DialectOptions } from './shared.compiler.js';
 
 /**
@@ -45,35 +45,98 @@ const RE_ESCAPED_QUOTE = /''/g;
 const RE_SINGLE_QUOTE = /'/g;
 const RE_ASCII_ALPHA = /[A-Za-z]/;
 
-function escapeUnmatchedLdmlLiteral(text: string): string {
-	if (!RE_ASCII_ALPHA.test(text))
+function formatLdmlLiteralRun(text: string, hadQuoted: boolean): string {
+	if (text.length === 0)
+		return '';
+	if (text === "'")
+		return "''";
+	if (!hadQuoted && !RE_ASCII_ALPHA.test(text) && !text.includes("'"))
 		return text;
 	return `'${text.replace(RE_SINGLE_QUOTE, "''")}'`;
 }
 
 /**
  * Translates an unbraced simple Tempo mask into an LDML format string.
- * Single-quoted literals (`'...'`) are preserved verbatim, and unmatched
- * ASCII-letter literals are quoted so LDML does not interpret them as tokens.
+ * Adjacent literal runs (quoted and unquoted) are combined before LDML quoting,
+ * and unmatched ASCII-letter literals are quoted so LDML does not interpret them as tokens.
  */
 export function translateTempoToLdml(mask: string, isoYearLiteral?: string): string {
 	let out = '';
 	let lastIndex = 0;
+	let pendingLiteral = '';
+	let hadQuoted = false;
+
+	const flushLiteral = () => {
+		if (pendingLiteral.length > 0) {
+			out += formatLdmlLiteralRun(pendingLiteral, hadQuoted);
+			pendingLiteral = '';
+			hadQuoted = false;
+		}
+	};
+
+	const pushUnquoted = (slice: string) => {
+		if (slice.length === 0) return;
+		if (RE_ASCII_ALPHA.test(slice) || slice.includes("'")) {
+			pendingLiteral += slice;
+		} else {
+			flushLiteral();
+			out += slice;
+		}
+	};
+
 	for (const match of mask.matchAll(RE_TEMPO_TRANSLATE)) {
 		const index = match.index!;
 		if (index > lastIndex)
-			out += escapeUnmatchedLdmlLiteral(mask.slice(lastIndex, index));
+			pushUnquoted(mask.slice(lastIndex, index));
 
 		const raw = match[0];
 		const token = match[2] as TempoToken | undefined;
-		out += token
-			? (token === 'yyyy' && isoYearLiteral !== undefined ? `'${isoYearLiteral}'` : TEMPO_TO_LDML_MAP[token])
-			: raw;
+		if (token) {
+			flushLiteral();
+			out += token === 'yyyy' && isoYearLiteral !== undefined ? `'${isoYearLiteral}'` : TEMPO_TO_LDML_MAP[token];
+		} else {
+			pendingLiteral += raw === "''" ? "'" : raw.slice(1, -1).replace(RE_ESCAPED_QUOTE, "'");
+			hadQuoted = true;
+		}
 		lastIndex = index + raw.length;
 	}
 	if (lastIndex < mask.length)
-		out += escapeUnmatchedLdmlLiteral(mask.slice(lastIndex));
+		pushUnquoted(mask.slice(lastIndex));
+	flushLiteral();
 	return out;
+}
+
+function buildTempoLdmlSegments(mask: string): LdmlSegment[] {
+	const segments: LdmlSegment[] = [];
+	let lastIndex = 0;
+	let pendingLiteral = '';
+
+	const flushLiteral = () => {
+		if (pendingLiteral.length > 0) {
+			segments.push({ literal: pendingLiteral });
+			pendingLiteral = '';
+		}
+	};
+
+	for (const match of mask.matchAll(RE_TEMPO_TRANSLATE)) {
+		const index = match.index!;
+		if (index > lastIndex)
+			pendingLiteral += mask.slice(lastIndex, index);
+
+		const raw = match[0];
+		const token = match[2] as TempoToken | undefined;
+		if (token) {
+			flushLiteral();
+			segments.push({ token: TEMPO_TO_LDML_MAP[token] });
+		} else {
+			pendingLiteral += raw === "''" ? "'" : raw.slice(1, -1).replace(RE_ESCAPED_QUOTE, "'");
+		}
+		lastIndex = index + raw.length;
+	}
+	if (lastIndex < mask.length)
+		pendingLiteral += mask.slice(lastIndex);
+	flushLiteral();
+	return segments;
 }
 
 /**
@@ -115,5 +178,5 @@ export function parseTempo(
 	mask: string,
 	options: DialectOptions = {},
 ): Temporal.ZonedDateTime | undefined {
-	return parseLdml(input, translateTempoToLdml(mask), { ...options, isoEra: true });
+	return parseLdml(input, mask, { ...options, isoEra: true, _ldmlSegments: buildTempoLdmlSegments(mask) });
 }

@@ -534,6 +534,11 @@ describe('serialize.library', () => {
 			expect(restored.registry.layouts[sym]).toBe('yyyy-mm-dd');
 			expect(restored.registry.layouts['~y@(tenant)']).toBe(1);
 			expect(restored.literalMarker).toBe('~y@@(custom)');
+
+			expect(objectify<any>('{"@@(custom)":1}')[Symbol.for('custom')]).toBe(1);
+			const dupA = Symbol('x');
+			const dupB = Symbol('x');
+			expect(() => JSON.stringify({ [dupA]: 1, [dupB]: 2 }, storageReplacer)).toThrow(/duplicate local symbol key/);
 		});
 	});
 

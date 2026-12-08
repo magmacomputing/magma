@@ -153,6 +153,8 @@ export const storageReplacer = (key: string, value: any) => {
 				if (Object.prototype.propertyIsEnumerable.call(value, s)) {
 					const desc = s.description ?? '';
 					const outKey = isSymbolFor(s) ? `~y@@(${desc})` : `~y@(${desc})`;
+					if (!isSymbolFor(s) && Object.hasOwn(copy, outKey))
+						throw new Error(`storageReplacer: duplicate local symbol key '${desc}' cannot be represented losslessly in JSON`);
 					Object.defineProperty(copy, outKey, { value: (value as any)[s], enumerable: true, writable: true, configurable: true });
 				}
 			}

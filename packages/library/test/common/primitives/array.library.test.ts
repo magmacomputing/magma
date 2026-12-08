@@ -18,8 +18,8 @@ describe('Array Library', () => {
 		});
 
 		it('should preserve distinct grouping keys for null, Set, Map, and RegExp fields', () => {
-			const nullEmpty = byKey([{ k: null }, { k: '' }], 'k');
-			expect(Object.keys(nullEmpty)).toHaveLength(2);
+			const nullEmpty = byKey([{ k: null }, { k: '' }, { k: 'null' }], 'k');
+			expect(Object.keys(nullEmpty)).toHaveLength(3);
 
 			const sets = byKey([{ tag: new Set(['a']) }, { tag: new Set(['b']) }], 'tag');
 			expect(Object.keys(sets)).toHaveLength(2);
