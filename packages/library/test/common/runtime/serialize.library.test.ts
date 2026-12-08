@@ -541,7 +541,12 @@ describe('serialize.library', () => {
 			expect(() => JSON.stringify({ [dupA]: 1, [dupB]: 2 }, storageReplacer)).toThrow(/duplicate local symbol key/);
 			expect(() => stringify({ [dupA]: 1, [dupB]: 2 })).toThrow(/duplicate encoded property key/);
 			expect(() => stringify(new WeakMap())).toThrow(TypeError);
-			expect(() => objectify({}, { requireSigned: true, throwOnError: true })).toThrow(/non-string input rejected/);
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				expect(() => objectify({}, { requireSigned: true, throwOnError: true })).toThrow(/non-string input rejected/);
+			} finally {
+				warnSpy.mockRestore();
+			}
 		});
 	});
 

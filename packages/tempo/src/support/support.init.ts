@@ -484,7 +484,8 @@ export function extendState(state: t.Internal.State, options: t.Options): boolea
 			case 'long': {
 				const geoMod = getRuntime().modules['GeoModule'] as { coerceGeo: typeof coerceGeo } | undefined;
 				if (!geoMod?.coerceGeo) {
-					logWarn(`Geo option '${optKey}' ignored because GeoModule is not registered. Register it via Tempo.use(GeoModule).`, state.config);
+					if (getRuntime().modules['Tempo'])
+						logWarn(`Geo option '${optKey}' ignored because GeoModule is not registered. Register it via Tempo.use(GeoModule).`, state.config);
 					break;
 				}
 				const geoConfig = geoMod.coerceGeo(options);
