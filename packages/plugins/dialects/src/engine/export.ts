@@ -1,5 +1,6 @@
 import { evaluate, deepFreeze, hasKey, isNullish } from 'tempo-kit/library';
 import { DIALECT, normalizeDialect, type Dialect } from '../constants.js';
+import { TEMPO_TO_LDML_MAP } from '../compiler/tempo.compiler.js';
 import type { ExportedToken, ExportResult } from '../types.js';
 
 interface DialectTarget {
@@ -224,6 +225,7 @@ function quoteLiteral(str: string, dialect: Dialect): string {
 	if (!str) return '';
 	switch (dialect) {
 		case DIALECT.Ldml:
+		case DIALECT.Tempo:
 			return RE_LDML_LITERAL.test(str) ? `'${str.replace(RE_SINGLE_QUOTE, "''")}'` : str;
 
 		case DIALECT.Moment:
@@ -315,7 +317,9 @@ export function exportDialect(tempoMask: string, dialectOrOptions?: any): Export
 				};
 			}
 
-			const targetToken = info?.[dialect as keyof DialectTarget];
+			const targetToken = dialect === DIALECT.Tempo
+				? (Object.hasOwn(TEMPO_TO_LDML_MAP, canonLower) ? canonLower : undefined)
+				: info?.[dialect as keyof DialectTarget];
 			if (!isNullish(info) && !isNullish(targetToken)) {
 				if (targetToken.startsWith('.')) {
 					if (pattern.endsWith('.')) {

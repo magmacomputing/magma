@@ -33,7 +33,7 @@ It is important to understand the trade-offs when using the lightweight `parse()
 | **Fluent API** | ❌ Native Temporal methods only | ✅ `.add()`, `.set()`, `.format()`, etc. |
 | **Validation** | ❌ No `.isValid` property | ✅ Track success via `.isValid` |
 | **State** | ❌ One-off (Stateless) | ✅ Persistent instance configuration |
-| **Plugins** | ❌ Bypasses class-level plugins | ✅ Full support for `.ticker()`, etc. |
+| **Plugins** | ⚠️ No instance plugin methods (returned `ZonedDateTime` still works with standalone plugin / `tempo-fns` APIs) | ✅ Full support for `.ticker()`, `.term`, etc. |
 | **Global Config** | ❌ Configuration per call only | ✅ Configure once via `Tempo.init()` |
 
 ::: tip

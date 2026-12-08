@@ -32,7 +32,7 @@ export function attachDialectShims(TempoClass: any): void {
 				return formatWithDialect(zdt, mask, {
 					...this.config,
 					...options,
-					dialect: (options as any)?.dialect ?? DIALECT.Ldml,
+					dialect: (options as any)?.dialect ?? this.config?.dialect ?? DIALECT.Ldml,
 				});
 			},
 			writable: false,
@@ -48,7 +48,7 @@ export function attachDialectShims(TempoClass: any): void {
 				return (TempoClass as any).from(input, {
 					...options,
 					format: mask,
-					dialect: options.dialect ?? DIALECT.Ldml,
+					dialect: options.dialect ?? TempoClass.config?.dialect ?? DIALECT.Ldml,
 				});
 			},
 			writable: false,

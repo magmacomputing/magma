@@ -12,6 +12,7 @@ import { formatGo, parseGo } from './compiler/go.compiler.js';
 import { formatMysql, parseMysql, MYSQL_SPECIFIERS, type MysqlSpecifier } from './compiler/mysql.compiler.js';
 import { formatDotNet, parseDotNet, DOTNET_TOKENS, type DotNetSpecifier } from './compiler/dotnet.compiler.js';
 import { formatSheet, parseSheet, SHEET_TOKENS, type SheetSpecifier } from './compiler/sheet.compiler.js';
+import { formatTempo, parseTempo, translateTempoToLdml, TEMPO_TOKENS, TEMPO_TO_LDML_MAP, type TempoToken } from './compiler/tempo.compiler.js';
 import { validateResolvedDateFields, type ExtractedDateMetadata } from './compiler/shared.compiler.js';
 import { MOMENT_TOKENS, MOMENT_TO_LDML_MAP, type MomentToken } from './engine/dialect.registry.js';
 import { explain } from './engine/explain.js';
@@ -51,6 +52,11 @@ export {
 	formatSheet,
 	parseSheet,
 	SHEET_TOKENS,
+	formatTempo,
+	parseTempo,
+	translateTempoToLdml,
+	TEMPO_TOKENS,
+	TEMPO_TO_LDML_MAP,
 	validateResolvedDateFields,
 	MOMENT_TOKENS,
 	MOMENT_TO_LDML_MAP,
@@ -81,6 +87,7 @@ export type {
 	MysqlSpecifier,
 	DotNetSpecifier,
 	SheetSpecifier,
+	TempoToken,
 };
 
 /**
@@ -166,6 +173,7 @@ export const DialectsPlugin: TempoPlugin = definePlugin({
 						mysql: (mask: string) => format(mask, DIALECT.Mysql),
 						dotnet: (mask: string) => format(mask, DIALECT.DotNet),
 						sheet: (mask: string) => format(mask, DIALECT.Sheet),
+						tempo: (mask: string) => format(mask, DIALECT.Tempo),
 						format,
 						explain: (mask: string, dialectOrOptions?: DialectInput | ExplainOptions): ExplainResult => explain(mask, dialectOrOptions),
 						export: (mask: string, dialectOrOptions?: DialectInput | ExportOptions): ExportResult => exportDialect(mask, dialectOrOptions),

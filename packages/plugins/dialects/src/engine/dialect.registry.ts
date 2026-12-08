@@ -8,6 +8,7 @@ import { formatGo, parseGo } from '../compiler/go.compiler.js';
 import { formatMysql, parseMysql } from '../compiler/mysql.compiler.js';
 import { formatDotNet, parseDotNet } from '../compiler/dotnet.compiler.js';
 import { formatSheet, parseSheet } from '../compiler/sheet.compiler.js';
+import { formatTempo, parseTempo } from '../compiler/tempo.compiler.js';
 
 import type { DialectOptions } from '../compiler/shared.compiler.js';
 
@@ -133,6 +134,8 @@ export function formatWithDialect(
 			return formatDotNet(zdt, mask);
 		case DIALECT.Sheet:
 			return formatSheet(zdt, mask);
+		case DIALECT.Tempo:
+			return formatTempo(zdt, mask);
 		case DIALECT.Ldml:
 		default:
 			return formatLdml(zdt, mask);
@@ -174,6 +177,8 @@ export function parseWithDialect(
 			return parseDotNet(input, mask, options);
 		case DIALECT.Sheet:
 			return parseSheet(input, mask, options);
+		case DIALECT.Tempo:
+			return parseTempo(input, mask, options);
 		case DIALECT.Ldml:
 		default:
 			return parseLdml(input, mask, options);
