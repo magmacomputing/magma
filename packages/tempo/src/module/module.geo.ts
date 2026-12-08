@@ -20,9 +20,10 @@ export const GeoModule = defineModule({
 		const disc = discKey
 			? ((globalThis as any)[isString(discKey) ? Symbol.for(discKey) : discKey] ?? (globalThis as any)[discKey])
 			: undefined;
+		const discGeo = disc ? (coerceGeo(disc) ?? coerceGeo(evaluate(disc.options))) : undefined;
 		const storedRaw = !state?.config?.geo ? (TempoClass as any).readStore?.(state?.config?.store) : undefined;
 		const storedGeo = storedRaw ? coerceGeo(storedRaw) : undefined;
-		if (storedGeo || (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(evaluate(disc.options))))) {
+		if (storedGeo || (disc && !state?.config?.geo && discGeo)) {
 			const cfgMod = getRuntime().modules['ConfigModule'] as { resolveConfigSync?: () => Record<string, any> | undefined } | undefined;
 			const preserved: Record<string, any> = {};
 			for (const k of state?.userProvidedKeys ?? []) {
@@ -32,7 +33,7 @@ export const GeoModule = defineModule({
 			TempoClass.init({
 				...preserved,
 				...(cfgMod?.resolveConfigSync?.() ?? {}),
-				...(storedGeo ? { geo: storedGeo } : {}),
+				...(storedGeo && !discGeo ? { geo: storedGeo } : {}),
 			});
 		}
 	},

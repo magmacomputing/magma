@@ -131,6 +131,7 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 				areaSubscribers.delete(key);
 				if (areaSubscribers.size === 0)
 					STORAGE_SUBSCRIBERS.delete(boundStorage);
+				STORAGE_WRITE_SEQ.get(boundStorage)?.delete(key);
 			}
 		}
 	};

@@ -619,7 +619,13 @@ export function parseLdml(
 			if (isBc) {
 				if (!yyyy && yyVal) {
 					const yyNum = parseInt(yyVal, 10);
-					year = 1 - (yyNum === 0 ? 100 : yyNum);
+					if (ctx.today.year <= 0) {
+						const refBcYear = 1 - ctx.today.year;
+						const resolvedBcYear = resolveTwoDigitYear(yyNum, ctx.pivot, ctx.today.with({ year: refBcYear }));
+						year = 1 - resolvedBcYear;
+					} else {
+						year = 1 - (yyNum === 0 ? 100 : yyNum);
+					}
 				} else if (year > 0) {
 					year = 1 - year;
 				}

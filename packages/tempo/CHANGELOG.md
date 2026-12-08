@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`.with()` Mutation Alias (`tempo.class.ts`, `module.mutate.ts`, `engine.normalizer.ts`)**: Added `.with()` as a `@hidden` ergonomic alias for `.set()`, aligning with `Temporal.ZonedDateTime.prototype.with()` and existing `.plus()` / `.minus()` / `.sub()` aliases across `Tempo` instances and `AliasContext`.
+- **Standalone Sandbox Subpath (`tempo-kit/sandbox`)**: Exported `SandboxModule` on the `tempo-kit/sandbox` subpath so `tempo-kit/core` users can opt into `Tempo.extend()` explicitly.
 
 ### Changed
 - **Immutable `Tempo.Duration` (`module.duration.ts`, `tempo.type.ts`)**: Duration objects returned by `Tempo.duration()`, `t.until()`, `.balance()`, `.scale()`, `.multiply()`, and `.divide()` are now frozen via `Object.freeze()`, with `Tempo.Duration` properties marked `readonly`. Callers that previously mutated fields (e.g., `dur.iso = ...` or `dur.unit = ...`) should treat `Tempo.Duration` as immutable.
+- **Stored & Discovery Geolocation Hydration (`module.geo.ts`)**: `GeoModule.install()` now replays configuration when discovery options or stored `$Tempo` configuration supply geolocation coordinates before `GeoModule` registers, preserving `discovery` precedence over stored defaults.
 
 ## [5.1.1] - 2026-12-05
 
