@@ -121,9 +121,9 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 
 	let writeSeq = 0;
 	const writeBinding = (val: T): boolean => {
-		const mySeq = ++writeSeq;
 		if (!setStorage(key, val, {}, boundStorage))
 			return false;
+		const mySeq = ++writeSeq;
 		sig.set(val);
 		if (writeSeq === mySeq)
 			notifyStorageSubscribers(boundStorage, key, val, binding);

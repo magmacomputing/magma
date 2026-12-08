@@ -611,20 +611,22 @@ export function parseLdml(
 	const era_long = getGroup('era_long');
 	if (era || era_long) {
 		const e = (era || era_long)!.trim().toLowerCase();
+		const isBc = e === 'bc' || e === 'bce' || e === 'before christ';
+		const isAd = e === 'ad' || e === 'ce' || e === 'anno domini';
+		if (!isBc && !isAd) return undefined;
+
 		if (options.isoEra) {
-			if (e === 'bc' || e === 'before christ') {
-				if (year > 0) return undefined;
-			} else if (e === 'ad' || e === 'anno domini') {
-				if (year <= 0) return undefined;
-			} else {
+			if (isBc) {
+				if (!yyyy && yyVal) {
+					year = 1 - parseInt(yyVal, 10);
+				} else if (year > 0) {
+					year = 1 - year;
+				}
+			} else if (year <= 0) {
 				return undefined;
 			}
-		} else {
-			if (e === 'bc' || e === 'before christ') {
-				year = 1 - year;
-			} else if (e !== 'ad' && e !== 'anno domini') {
-				return undefined;
-			}
+		} else if (isBc) {
+			year = 1 - year;
 		}
 	}
 

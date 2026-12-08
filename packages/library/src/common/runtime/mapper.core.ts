@@ -315,7 +315,7 @@ const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
 		const trimmed = keyOrOpts.trim();
 		return (trimmed.startsWith(MAP_KEY))
 			? trimmed
-			: `${MAP_KEY}:${trimmed}`;
+			: `${MAP_KEY}:${encodeURIComponent(trimmed)}`;
 	}
 	if (keyOrOpts && isObject(keyOrOpts)) {
 		const provider = keyOrOpts.provider ?? activeGeoProvider;

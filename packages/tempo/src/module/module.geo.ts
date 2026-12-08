@@ -20,7 +20,8 @@ export const GeoModule = defineModule({
 		const disc = discKey
 			? ((globalThis as any)[isString(discKey) ? Symbol.for(discKey) : discKey] ?? (globalThis as any)[discKey])
 			: undefined;
-		if (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(evaluate(disc.options)))) {
+		const hasStoredGeo = !state?.config?.geo && Boolean(coerceGeo((TempoClass as any).readStore?.()));
+		if (hasStoredGeo || (disc && !state?.config?.geo && (coerceGeo(disc) || coerceGeo(evaluate(disc.options))))) {
 			const cfgMod = getRuntime().modules['ConfigModule'] as { resolveConfigSync?: () => Record<string, any> | undefined } | undefined;
 			TempoClass.init(cfgMod?.resolveConfigSync?.() ?? {});
 		}
