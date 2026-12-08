@@ -303,7 +303,7 @@ export const coerceGeo = (input?: any): GeoConfig | undefined => {
 	const customKeys = extractCustomProperties(explicitGeo);
 	Object.assign(result, customKeys);
 
-	return Object.keys(result).length > 0 ? result : undefined;
+	return Reflect.ownKeys(result).length > 0 ? result : undefined;
 };
 
 const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
@@ -366,13 +366,16 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 			const coords = normalizeCoords(lat, lng);
 			if (coords) {
 				const elevation = parsed.elevation ?? rawCoords.elevation;
-				return assembleGeoConfig(coords, {
+				const config = assembleGeoConfig(coords, {
 					elevation,
 					sphere: parsed.sphere,
 					country: parsed.country,
 					city: parsed.city,
 					timezone: parsed.timezone,
 				});
+				const custom = extractCustomProperties(parsed);
+				delete custom._expires;
+				return Object.assign(config, custom);
 			}
 		}
 	} catch {

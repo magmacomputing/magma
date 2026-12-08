@@ -172,9 +172,10 @@ export function objectify<T>(str: any, optionsOrSentinel?: Function | ObjectifyO
 		else return objectify(`"${str}"`, options.requireSigned ? { ...options, requireSigned: false } : options);
 	}
 
+	const trimmed = str.trim();
 	switch (true) {
-		case str.startsWith('{') && str.endsWith('}'):
-		case str.startsWith('[') && str.endsWith(']'):
+		case trimmed.startsWith('{') && trimmed.endsWith('}'):
+		case trimmed.startsWith('[') && trimmed.endsWith(']'):
 			return traverse(parse, options, 0);
 
 		default:

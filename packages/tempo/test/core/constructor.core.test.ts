@@ -158,7 +158,7 @@ describe('Tempo Core', () => {
 		describe.skipIf(!hasDist)('fresh-import pre-seeded discovery', () => {
 			const polyfillUrl = pathToFileURL(createRequire(import.meta.url).resolve('@js-temporal/polyfill')).href;
 			const runFreshImport = (entry: string, script: string, cwd?: string) => {
-				const fullScript = `if (!globalThis.Temporal) { await import(${JSON.stringify(polyfillUrl)}); }\n${script.replace('__ENTRY__', entry)}`;
+				const fullScript = `if (!globalThis.Temporal) { const { Temporal } = await import(${JSON.stringify(polyfillUrl)}); globalThis.Temporal = Temporal; }\n${script.replace('__ENTRY__', entry)}`;
 				const out = execFileSync(process.execPath, ['--input-type=module', '-e', fullScript], {
 					encoding: 'utf8',
 					cwd,

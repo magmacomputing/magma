@@ -11,7 +11,7 @@ import {
 
 describe('Tempo Simple-Mask Dialect', () => {
 	beforeEach(() => {
-		Tempo.init();
+		Tempo.init({ timeZone: 'UTC' });
 		Tempo.use(DialectsPlugin);
 	});
 
@@ -44,7 +44,7 @@ describe('Tempo Simple-Mask Dialect', () => {
 	});
 
 	it('supports global Tempo.init({ dialect: "tempo" }) for format and fromFormat', () => {
-		Tempo.init({ dialect: 'tempo' });
+		Tempo.init({ dialect: 'tempo', timeZone: 'UTC' });
 		Tempo.use(DialectsPlugin);
 
 		const t = Tempo.fromFormat('2026-08-25 09:15', 'yyyy-mm-dd hh:mi');
