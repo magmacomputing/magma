@@ -321,12 +321,8 @@ export const coerceGeo = (input?: any): GeoConfig | undefined => {
 };
 
 const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
-	if (isText(keyOrOpts)) {
-		const trimmed = keyOrOpts.trim();
-		return (trimmed.startsWith(MAP_KEY))
-			? trimmed
-			: `${MAP_KEY}:${safeEncodeKey(trimmed)}`;
-	}
+	if (isText(keyOrOpts))
+		return `${MAP_KEY}:${safeEncodeKey(keyOrOpts.trim())}`;
 	if (keyOrOpts && isObject(keyOrOpts)) {
 		const provider = keyOrOpts.provider ?? activeGeoProvider;
 		const providerPrefix = provider && isText(provider.name)
@@ -356,7 +352,8 @@ const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
 export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConfig | undefined => {
 	const cacheKey = resolveCacheKey(keyOrOpts);
 	try {
-		const raw = getJsonStorage<any>(cacheKey) ??
+		const fromJsonStorage = getJsonStorage<any>(cacheKey);
+		const raw = fromJsonStorage ??
 			(hasBrowserStorage() && hasKey((globalThis as any)?.localStorage, 'getItem', isCallable)
 				? (globalThis as any).localStorage.getItem(cacheKey)
 				: undefined);
@@ -367,7 +364,11 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 			: raw;
 
 		if (isObject(parsed) && isNumber(parsed._expires) && Date.now() > parsed._expires) {
-			clearStashedGeo(keyOrOpts);
+			if (fromJsonStorage !== undefined) {
+				setJsonStorage(cacheKey, undefined);
+			} else if (hasBrowserStorage() && hasKey((globalThis as any)?.localStorage, 'removeItem', isCallable)) {
+				(globalThis as any).localStorage.removeItem(cacheKey);
+			}
 			return undefined;
 		}
 

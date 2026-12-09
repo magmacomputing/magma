@@ -165,7 +165,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		const stashPayload = assembleGeoConfig(coords, res);
 		try {
 			const ttl = isNumber(opts.ttl) ? opts.ttl : DEFAULT_GEO_TTL;
-			stashGeo(stashPayload, ttl, opts);
+			stashGeo(stashPayload, ttl, { ...opts, provider });
 		} catch {
 			// ignore storage errors
 		}

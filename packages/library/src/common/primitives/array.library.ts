@@ -196,10 +196,12 @@ export function byKey<T>(arr: T[], fnKey: GroupFn<T> | any, ...keys: any[]) {
 		.flat();																								// flatten Array-of-Array
 
 	return groupByImpl(arr, (itm: any) =>											// group an array into an object with named keys
-		keyed
-			.map(key => groupKeyPart(itm[key]))
-			.join('.')
-	)
+		keyed.length === 1
+			? groupKeyPart(itm[keyed[0]])
+			: keyed
+				.map(key => groupKeyPart(itm[key]).replace(/\\/g, '\\\\').replace(/\./g, '\\.'))
+				.join('.'),
+	);
 }
 
 /**

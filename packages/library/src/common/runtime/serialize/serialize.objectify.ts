@@ -8,13 +8,12 @@ import { ownKeys, ownValues, ownEntries } from '#library/primitive.library.js';
 import { isNotNullish, isUndefined, isNullish, isString, isObject, isArray, isFunction, isSymbol, isSafeKey, isNumeric } from '#library/assertion.library.js';
 import type { Obj, Type } from '#library/type.library.js';
 
-import { Registry, constantTimeEqual, RE_STORED_SYM } from './serialize.core.js';
+import { Registry, constantTimeEqual, RE_STORED_SYM, MAX_REGEXP_SOURCE_LENGTH } from './serialize.core.js';
 import { fastDigest } from '../../security/cipher/cipher.core.js';
 import { stringify } from './serialize.stringify.js';
 
 const RE_SYM_KEY = /^@(@)?\(([\s\S]*)\)$/;
 const MAX_TRAVERSE_DEPTH = 64;
-const MAX_REGEXP_SOURCE_LENGTH = 512;
 
 function decode(val: string) {
 	if (isString(val)) {
@@ -128,6 +127,7 @@ export function objectify<T>(str: any, optionsOrSentinel?: Function | ObjectifyO
 			console.warn('objectify: non-string input rejected by requireSigned policy');
 			if (options.throwOnError)
 				throw new Error('objectify: non-string input rejected by requireSigned policy');
+			return undefined as unknown as T;
 		}
 		return str;
 	}

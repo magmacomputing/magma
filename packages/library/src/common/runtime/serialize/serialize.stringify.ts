@@ -10,6 +10,7 @@ import { asObject } from '#library/object.library.js';
 import { asType } from '#library/type.library.js';
 import { isType, isEmpty, isString, isFunction, isSymbolFor, isSymbol, isReference } from '#library/assertion.library.js';
 import { fastDigest } from '../../security/cipher/cipher.core.js';
+import { MAX_REGEXP_SOURCE_LENGTH } from './serialize.core.js';
 import type { Type } from '#library/type.library.js';
 
 const SAFE_URI_MAP: Record<string, string> = {
@@ -141,9 +142,9 @@ function stringize<T>(obj: T, recurse = true): string {
 				: one(stringize(arg.value.toJSON()));
 
 		case 'Object': {
+			const entries = ownEntries(arg.value).filter(([, val]) => isStringable(val));
 			const seenKeys = new Set<string>();
-			const obj = ownEntries(arg.value)
-				.filter(([, val]) => isStringable(val))
+			const obj = entries
 				.map(([key, val]) => {
 					const encodedKey = fromSymbol(key);
 					if (seenKeys.has(encodedKey))
@@ -152,7 +153,10 @@ function stringize<T>(obj: T, recurse = true): string {
 					return `${encodedKey}: ${stringize(val)}`;
 				})
 				.join(',');
-			return `{${obj}}`;
+			const serialized = `{${obj}}`;
+			if (entries.length === 1 && isString(entries[0][0]) && entries[0][0].startsWith('$'))
+				return `{"$Object": ${serialized}}`;
+			return serialized;
 		}
 
 		case 'Array': {
@@ -187,6 +191,8 @@ function stringize<T>(obj: T, recurse = true): string {
 		}
 
 		case 'RegExp':
+			if (arg.value.source.length > MAX_REGEXP_SOURCE_LENGTH)
+				throw new RangeError(`stringify: RegExp source exceeds maximum length (${MAX_REGEXP_SOURCE_LENGTH})`);
 			return one(stringize({ source: arg.value.source, flags: arg.value.flags }));
 
 		case 'Class':

@@ -87,11 +87,19 @@ function ensureStorageListener(): void {
 	}
 }
 
-function notifyStorageSubscribers(area: Storage, key: string, val: any, exclude?: StorageSignalBinding): void {
+function notifyStorageSubscribers(
+	area: Storage,
+	key: string,
+	val: any,
+	exclude?: StorageSignalBinding,
+	seqGuard?: { entry: WriteSeqEntry; seq: number },
+): void {
 	const bindings = STORAGE_SUBSCRIBERS.get(area)?.get(key);
 	if (!bindings) return;
 
 	for (const binding of bindings) {
+		if (seqGuard && seqGuard.entry.seq !== seqGuard.seq)
+			return;
 		if (binding !== exclude)
 			binding.update(val);
 	}
@@ -117,7 +125,8 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	if (isUndefined(initial) && isDefined(defaultValue)) {
 		if (setStorage(key, defaultValue, {}, boundStorage) || !hasPersistentBackend) {
 			notifyStorageSubscribers(boundStorage, key, defaultValue);
-			initial = defaultValue;
+			const refreshed = getStorage<T>(key, undefined as any, boundStorage);
+			initial = isDefined(refreshed) ? refreshed : defaultValue;
 		}
 	}
 	const sig = signify<T>((isDefined(initial) ? initial : defaultValue) as T);
@@ -166,7 +175,7 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 		try {
 			sig.set(val);
 			if (entry.seq === mySeq)
-				notifyStorageSubscribers(boundStorage, key, val, binding);
+				notifyStorageSubscribers(boundStorage, key, val, binding, { entry, seq: mySeq });
 		} finally {
 			entry.inFlight -= 1;
 			cleanupWriteSeq(boundStorage, key);
