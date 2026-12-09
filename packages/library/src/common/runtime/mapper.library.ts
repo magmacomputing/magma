@@ -76,7 +76,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 			const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 			if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
 				try {
-					const reversed = await reverseGeocode(cachedRes, opts);
+					const reversed = await reverseGeocode(cachedRes, provider ? { ...opts, provider } : opts);
 					if (reversed) {
 						if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
 						if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
@@ -128,7 +128,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 				const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 				if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
 					try {
-						const reverseOpts = (({ provider: _ignored, ...other }) => other)(opts);
+						const reverseOpts = { ...opts, provider: undefined };
 						const reversed = await reverseGeocode(cachedRes, reverseOpts);
 						if (reversed) {
 							if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
@@ -184,7 +184,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		if (shouldReverse && (!res.city || !res.country)) {
 			try {
 				const reverseOpts = usedFallback
-					? (({ provider: _ignored, ...rest }) => rest)(opts)
+					? { ...opts, provider: undefined }
 					: (provider ? { ...opts, provider } : opts);
 				const reversed = await reverseGeocode(res, reverseOpts);
 				if (reversed) {

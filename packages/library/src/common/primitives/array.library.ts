@@ -143,7 +143,8 @@ function getSymbolGroupId(sym: symbol): string {
 	return `\0lsym:${id}`;
 }
 
-function groupKeyPart(val: unknown): string {
+/** @internal */
+export function groupKeyPart(val: unknown): string {
 	if (isUndefined(val))
 		return '';
 	if (isNull(val))

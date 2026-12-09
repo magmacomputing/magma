@@ -8,7 +8,7 @@ import { CONTEXT, getContext } from '#library/utility.library.js';
 import { isDefined, isUndefined, isCallable } from '#library/assertion.library.js';
 import { Finalizer } from '../finalizer.class.js';
 import { signify, type WritableSignal } from '../signify.library.js';
-import { getActiveStorage, nodeStorage } from './storage.core.js';
+import { getActiveStorage, nodeStorage, readRawStorage } from './storage.core.js';
 import { getStorage, setStorage } from './storage.object.js';
 
 const context = getContext();
@@ -124,11 +124,12 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	let initial = getStorage<T>(key, undefined as any, boundStorage);
 	if (isUndefined(initial) && isDefined(defaultValue)) {
 		if (setStorage(key, defaultValue, {}, boundStorage) || !hasPersistentBackend) {
+			const rawBefore = readRawStorage(key, boundStorage);
 			const entry = acquireWriteSeq(boundStorage, key);
 			const mySeq = entry.seq;
 			try {
 				notifyStorageSubscribers(boundStorage, key, defaultValue, undefined, { entry, seq: mySeq });
-				if (entry.seq !== mySeq) {
+				if (entry.seq !== mySeq || readRawStorage(key, boundStorage) !== rawBefore) {
 					const refreshed = getStorage<T>(key, undefined as any, boundStorage);
 					initial = isDefined(refreshed) ? refreshed : defaultValue;
 				} else {

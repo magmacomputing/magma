@@ -696,11 +696,10 @@ export class Tempo {
 			getRuntime().termMap.clear();													// clear term lookup map
 			registryReset();																			// purge formats and numbers
 
-			const discSource = isString(normalizedDiscovery) ? normalizedDiscovery : (normalizedDiscovery ? String(normalizedDiscovery) : '$Tempo');
 			const rtModules = getRuntime().modules;
-			if (rtModules['$pendingAutoInstallsSource'] && rtModules['$pendingAutoInstallsSource'] !== discSource)
+			if (rtModules['$pendingAutoInstallsSource'] && rtModules['$pendingAutoInstallsSource'] !== normalizedDiscovery)
 				rtModules['$pendingAutoInstalls'] = [];
-			rtModules['$pendingAutoInstallsSource'] = discSource;
+			rtModules['$pendingAutoInstallsSource'] = normalizedDiscovery;
 
 			// 3. Apply configuration via unified setters (non-destructive merge)
 			this[$setConfig](state, {
