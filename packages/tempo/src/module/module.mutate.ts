@@ -4,7 +4,7 @@ import { asArray, ifNumeric } from '#library/coercion.library.js';
 import { singular } from '#library/string.library.js';
 import { normaliseFractionalDurations, getISOWeekOfYear } from '#library/temporal.library.js';
 
-import { sym, enums, Enum, logError, Match } from '#tempo/support';
+import { sym, enums, Enum, logError, Match, applyMeridiem } from '#tempo/support';
 import { SLICK_KEYS } from '#tempo/support/support.default.js';
 import { resolveTermMutation } from '../engine/engine.term.js';
 import { defineInterpreterModule, type TempoModule } from '../plugin/plugin.util.js';
@@ -28,8 +28,6 @@ const SLICK_UNIT_MAP = {
 	hh: 'hours', mi: 'minutes', ss: 'seconds',
 	ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds',
 } as const satisfies Record<string, string>;
-
-const RE_MERIDIEM = /^\s*(a|p)(?:\.?m\.?)?\s*$/i;
 
 /**
  * Adjusts a ZonedDateTime to the specified target ISO week-numbering year
@@ -109,10 +107,9 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 				const payload = { ...args };												// Clone to avoid mutating the user's object directly
 				normaliseFractionalDurations(payload);
 
-				const hasMeridiem = type === 'set' && (Object.hasOwn(payload, 'meridiem') || Object.hasOwn(payload, 'mer'));
-				const rawMeridiem = Object.hasOwn(payload, 'meridiem') ? payload.meridiem : payload.mer;
-				const merMatch = hasMeridiem && isString(rawMeridiem) ? rawMeridiem.match(RE_MERIDIEM) : null;
-				if (hasMeridiem && !merMatch) {
+				const merInfo = type === 'set' ? applyMeridiem(payload) : { hasMeridiem: false, valid: true, applied: false };
+				if (merInfo.hasMeridiem && !merInfo.valid) {
+					const rawMeridiem = Object.hasOwn(payload, 'meridiem') ? payload.meridiem : payload.mer;
 					logError(`Invalid meridiem value '${String(rawMeridiem)}'. Expected 'am' or 'pm'.`, this.config);
 					state.errored = true;
 				}
@@ -259,9 +256,10 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 										const isStandard = ['period', 'event', 'time', 'date', 'dow', 'wkd'].includes(key as string);
 										const isIsoYear = key === 'isoYear' || key === 'isoyear' || key === 'yw' || key === 'yow';
 										const isIsoWeek = key === 'isoWeek' || key === 'isoweek' || key === 'wy' || key === 'woy';
+										const isNumericTarget = !isTerm && !isStandard && !isTermPlugin;
 										return {
 											mutate: 'set',
-											offset: ifNumeric(adjust),
+											offset: isNumericTarget ? ifNumeric(adjust) : adjust,
 											single: isTerm || (isTermPlugin && !isStandard) ? 'term' : (isIsoYear ? 'yw' : (isIsoWeek ? 'isoweek' : singular(key as string))),
 											term: isTerm ? (key as string) : (isTermPlugin ? key : undefined)
 										};
@@ -446,11 +444,10 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 						}
 					}, zdt);
 
-				if (!state.errored && merMatch) {
-					const isPm = merMatch[1].toLowerCase() === 'p';
-					if (isPm && zdt.hour < 12)
+				if (!state.errored && merInfo.hasMeridiem && merInfo.valid && !merInfo.applied && merInfo.isPm !== undefined) {
+					if (merInfo.isPm && zdt.hour < 12)
 						zdt = zdt.with({ hour: zdt.hour + 12 });
-					else if (!isPm && zdt.hour >= 12)
+					else if (!merInfo.isPm && zdt.hour >= 12)
 						zdt = zdt.with({ hour: zdt.hour - 12 });
 				}
 			}

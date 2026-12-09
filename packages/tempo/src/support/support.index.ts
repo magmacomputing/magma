@@ -43,7 +43,7 @@ export { registryUpdate, registryReset, onRegistryReset, onConfigChange, notifyC
 export { getRuntime, resetRuntime, TempoRuntime, _lifecycle, ClassStates } from './support.runtime.js';
 export { usePlugin } from './support.plugin.js';
 export { Match, Snippet, Layout, Event, Period, Ignore, Guard, Default } from './support.default.js';
-export { SCHEMA, getLargestUnit, isCompareUnit, resolveCompareUnit, logError, logWarn, logDebug, logTrace, setLogLevel, logTempo, hasNativeFormatBraces, MOMENT_DIALECTS, LDML_DIALECTS, raise } from './support.util.js';
+export { SCHEMA, getLargestUnit, isCompareUnit, resolveCompareUnit, logError, logWarn, logDebug, logTrace, setLogLevel, logTempo, hasNativeFormatBraces, applyMeridiem, MOMENT_DIALECTS, LDML_DIALECTS, raise } from './support.util.js';
 export { setPatterns } from '../engine/engine.pattern.js';
 export { init, extendState } from './support.init.js';
 export { TempoError } from './support.error.js';

@@ -180,6 +180,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		res.longitude = coords.lng;
 		res.sphere = sphere;
 
+		const baseFallbackPayload = usedFallback ? assembleGeoConfig(coords, res) : undefined;
 		const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 		if (shouldReverse && (!res.city || !res.country)) {
 			try {
@@ -194,7 +195,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 			}
 		}
 
-		const stashPayload = assembleGeoConfig(coords, res);
+		const stashPayload = usedFallback ? baseFallbackPayload! : assembleGeoConfig(coords, res);
 		try {
 			const ttl = isNumber(opts.ttl) ? opts.ttl : DEFAULT_GEO_TTL;
 			const stashOpts = usedFallback ? { ...opts, provider: undefined } : { ...opts, provider };

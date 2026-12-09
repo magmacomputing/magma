@@ -5,8 +5,9 @@ import { raise as boundaryRaise } from '#library/boundary.library.js';
 import { sym, Token } from './support.symbol.js';
 import { asType, getType } from '#library/type.library.js';
 import { asArray, asError } from '#library/coercion.library.js';
-import { isSymbol, isUndefined, isNotNullish, isString, isObject, isPlainObject, RE_COMBINING_MARKS, RE_HEX_8 } from '#library/assertion.library.js';
+import { isSymbol, isUndefined, isNotNullish, isString, isNumber, isNumeric, isObject, isPlainObject, RE_COMBINING_MARKS, RE_HEX_8 } from '#library/assertion.library.js';
 import { ownEntries, unwrap, defineProp } from '#library/primitive.library.js';
+import { ifNumeric } from '#library/coercion.library.js';
 import { singular } from '#library/string.library.js';
 import { memoizeFunction } from '#library/function.library.js';
 import { getDTF, getLC } from '#library/international.library.js';
@@ -404,6 +405,7 @@ export const MOMENT_DIALECTS = ['moment', 'dayjs'] as const;
 export const LDML_DIALECTS = ['ldml', 'luxon', 'datefns', 'cldr'] as const;
 
 const RE_COMPLETE_BRACED_TOKEN = /\{[^}]+\}/;
+const RE_MERIDIEM = /^\s*(a|p)(?:\.?m\.?)?\s*$/i;
 
 /**
  * @internal Checks whether a format mask contains unescaped native Tempo braced tokens (`{token}`).
@@ -423,4 +425,43 @@ export function hasNativeFormatBraces(fmt: unknown, dialect?: unknown): boolean 
 	}
 
 	return RE_COMPLETE_BRACED_TOKEN.test(clean);
+}
+
+/**
+ * @internal Resolves `mer` / `meridiem` on a mutation payload, normalizing `hour` / `hh` in place to 24-hour time.
+ */
+export function applyMeridiem(payload: Record<string, any>, fallbackHour?: number): {
+	hasMeridiem: boolean;
+	valid: boolean;
+	applied: boolean;
+	isPm?: boolean;
+} {
+	const hasMeridiem = Object.hasOwn(payload, 'meridiem') || Object.hasOwn(payload, 'mer');
+	if (!hasMeridiem)
+		return { hasMeridiem: false, valid: true, applied: false };
+
+	const raw = Object.hasOwn(payload, 'meridiem') ? payload.meridiem : payload.mer;
+	const match = isString(raw) ? raw.match(RE_MERIDIEM) : null;
+	if (!match)
+		return { hasMeridiem: true, valid: false, applied: false };
+
+	const isPm = match[1].toLowerCase() === 'p';
+	const convertHour = (h: number): number => (isPm ? (h < 12 ? h + 12 : h) : (h >= 12 ? h - 12 : h));
+
+	let applied = false;
+	for (const key of ['hour', 'hh'] as const) {
+		if (!Object.hasOwn(payload, key)) continue;
+		const val = isString(payload[key]) && isNumeric(payload[key]) ? ifNumeric(payload[key]) : payload[key];
+		if (isNumber(val)) {
+			payload[key] = convertHour(val);
+			applied = true;
+		}
+	}
+
+	if (!applied && isNumber(fallbackHour)) {
+		payload.hour = convertHour(fallbackHour);
+		applied = true;
+	}
+
+	return { hasMeridiem: true, valid: true, applied, isPm };
 }

@@ -172,8 +172,12 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
  * @param keys - Range properties used as grouping keys
  * @returns A secured collection of grouped ranges
  */
+const $DefinedRange = Symbol.for('tempo-kit/definedRange');
+
 export function defineRange<T extends Range>(ranges: T[], ...keys: (keyof T)[]) {
-	return secure(byKey(ranges, ...keys));
+	const grouped = byKey(ranges, ...keys);
+	Object.defineProperty(grouped, $DefinedRange, { value: true, enumerable: false });
+	return secure(grouped);
 }
 
 /**
@@ -775,9 +779,13 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 		const groupKey = targetParts.length === 1
 			? targetParts[0]
 			: targetParts.map(escapeGroupKey).join('.');
-		const legacyKey = rawParts.map(String).join('.');
-
-		list = (template as any)[groupKey] ?? (legacyKey !== groupKey ? (template as any)[legacyKey] : undefined) ?? [];
+		list = (template as any)[groupKey];
+		if (!list && !(template as any)[$DefinedRange]) {
+			const legacyKey = rawParts.map(String).join('.');
+			if (legacyKey !== groupKey)
+				list = (template as any)[legacyKey];
+		}
+		list ??= [];
 		if (list.length === 0 && groupBy.includes('sphere')) {
 			const sphereIdx = groupBy.indexOf('sphere');
 			const targetSphere = (targetParts[sphereIdx] ?? '').toLowerCase();
