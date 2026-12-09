@@ -620,10 +620,12 @@ export function parseLdml(
 				if (!yyyy && yyVal) {
 					const yyNum = parseInt(yyVal, 10);
 					if (ctx.today.year <= 0) {
+						if (ctx.pivot < 0 || ctx.pivot >= 100)
+							return undefined;
 						const refBcYear = 1 - ctx.today.year;
 						let resolvedBcYear = resolveTwoDigitYear(yyNum, ctx.pivot, ctx.today.with({ year: refBcYear }));
-						while (resolvedBcYear <= 0)
-							resolvedBcYear += 100;
+						if (resolvedBcYear <= 0)
+							resolvedBcYear += Math.ceil((1 - resolvedBcYear) / 100) * 100;
 						year = 1 - resolvedBcYear;
 					} else {
 						year = 1 - (yyNum === 0 ? 100 : yyNum);

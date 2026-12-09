@@ -105,6 +105,7 @@ describe('Tempo Simple-Mask Dialect', () => {
 		expect(parseTempo('00-08-25 BC', 'yy-mm-dd era', { today: Temporal.ZonedDateTime.from('-000199-01-01T00:00:00[UTC]') })?.year).toBe(-199);
 		expect(parseTempo('26-08-25 BC', 'yy-mm-dd era', { today: yearZero })?.year).toBe(-25);
 		expect(parseTempo('00-08-25 BC', 'yy-mm-dd era', { today: yearZero })?.year).toBe(-99);
+		expect(parseTempo('26-08-25 BC', 'yy-mm-dd era', { today: yearZero, pivot: 1e20 })).toBeUndefined();
 		expect(parseTempo('2026 CE', 'yyyy era')?.year).toBe(2026);
 		expect(parseTempo('0200 BCE', 'yyyy era')?.year).toBe(-199);
 	});

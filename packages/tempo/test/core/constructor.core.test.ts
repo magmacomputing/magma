@@ -271,8 +271,13 @@ describe('Tempo Core', () => {
 				}
 			});
 
-			it('preserves custom terms registered with Tempo.use() when GeoModule hydrates stored geo', () => {
-				const res = runFreshImport('tempo-kit/core', `
+			it('preserves custom terms and plugin options registered with Tempo.use() when GeoModule hydrates stored geo', () => {
+				const tempoClassUrl = new URL('../../dist/tempo.class.js', import.meta.url).href;
+				const sdkUrl = new URL('../../dist/plugin/plugin.sdk.js', import.meta.url).href;
+				const termUrl = new URL('../../dist/module/module.term.js', import.meta.url).href;
+				const geoUrl = new URL('../../dist/module/module.geo.js', import.meta.url).href;
+				const symUrl = new URL('../../dist/support/support.symbol.js', import.meta.url).href;
+				const res = runFreshImport(tempoClassUrl, `
 					const store = { '$Tempo': JSON.stringify({ geo: { lat: -33.8688, lng: 151.2093 } }) };
 					globalThis.window = { document: {} };
 					globalThis.localStorage = {
@@ -283,26 +288,45 @@ describe('Tempo Core', () => {
 						removeItem(k) { delete store[k]; },
 						clear() { for (const k of Object.keys(store)) delete store[k]; },
 					};
-					const mod = await import('__ENTRY__');
-					const sdkMod = await import('${pathToFileURL(join(process.cwd(), 'packages/tempo/dist/plugin/plugin.sdk.js')).href}');
+					const { Tempo: T } = await import('__ENTRY__');
+					const sdkMod = await import('${sdkUrl}');
+					const termMod = await import('${termUrl}');
+					const symMod = await import('${symUrl}');
+					T.use(termMod.TermModule);
 					const customTerm = sdkMod.defineTerm({
 						key: 'solsticeTest',
 						scope: 'solsticeTest',
 						define() {
-							return undefined;
+							return 'ok';
 						},
 					});
-					mod.Tempo.use(customTerm);
-					const geoMod = await import('${pathToFileURL(join(process.cwd(), 'packages/tempo/dist/module/module.geo.js')).href}');
-					mod.Tempo.use(geoMod.GeoModule);
-					const symMod = await import('${pathToFileURL(join(process.cwd(), 'packages/tempo/dist/support/support.symbol.js')).href}');
-					const terms = mod.Tempo[symMod.$Internal]().pluginsDb.terms;
+					const seenDuringInstall = [];
+					const optsPlugin = {
+						name: 'OptsReaderPlugin',
+						install(TempoClass, opts) {
+							const hasTerm = TempoClass[symMod.$Internal]().pluginsDb.terms.some((term) => term.key === 'solsticeTest');
+							seenDuringInstall.push({ enabled: opts?.enabled, hasTerm });
+						},
+					};
+					T.use(customTerm);
+					T.use([optsPlugin, { enabled: true }]);
+					const geoMod = await import('${geoUrl}');
+					T.use(geoMod.GeoModule);
+					const terms = T[symMod.$Internal]().pluginsDb.terms;
 					console.log(JSON.stringify({
 						hasTerm: terms.some((term) => term.key === 'solsticeTest'),
-						lat: mod.Tempo.config.geo?.latitude,
+						seenDuringInstall,
+						lat: T.config.geo?.latitude,
 					}));
 				`);
-				expect(res).toEqual({ hasTerm: true, lat: -33.869 });
+				expect(res).toEqual({
+					hasTerm: true,
+					seenDuringInstall: [
+						{ enabled: true, hasTerm: true },
+						{ enabled: true, hasTerm: true },
+					],
+					lat: -33.869,
+				});
 			});
 		});
 	});

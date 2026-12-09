@@ -30,7 +30,15 @@ export const GeoModule = defineModule({
 				if (state?.config && k in state.config)
 					preserved[k] = state.config[k];
 			}
-			const existingPlugins = [...(state?.pluginsDb?.plugins ?? [])];
+			const existingPluginOpts = state?.config?.pluginOptions ?? {};
+			const existingPlugins = [...(state?.pluginsDb?.plugins ?? [])]
+				.filter((p: any) => p && p.name !== 'GeoModule')
+				.map((p: any) => {
+					const opts = p.name && Object.hasOwn(existingPluginOpts, p.name)
+						? existingPluginOpts[p.name]
+						: undefined;
+					return opts !== undefined ? [p, opts] : p;
+				});
 			const existingTerms = [...(state?.pluginsDb?.terms ?? [])];
 			TempoClass.init({
 				...preserved,
@@ -38,17 +46,19 @@ export const GeoModule = defineModule({
 				...(storedGeo && !discGeo ? { geo: storedGeo } : {}),
 			});
 			const nextState = (TempoClass as any)[$Internal]?.();
-			const toReplay = [
-				...existingPlugins.filter((p: any) =>
-					p && p.name !== 'GeoModule' &&
-					!nextState?.pluginsDb?.plugins?.some((np: any) => np === p || (np?.name && np.name === p.name)),
-				),
-				...existingTerms.filter((t: any) =>
-					t && !nextState?.pluginsDb?.terms?.some((nt: any) => nt === t || (nt?.key && nt.key === t.key)),
-				),
-			];
-			if (toReplay.length > 0 && isFunction((TempoClass as any).use))
-				(TempoClass as any).use(toReplay);
+			const termsToReplay = existingTerms.filter((t: any) =>
+				t && !nextState?.pluginsDb?.terms?.some((nt: any) => nt === t || (nt?.key && nt.key === t.key)),
+			);
+			const pluginsToReplay = existingPlugins.filter((entry: any) => {
+				const p = Array.isArray(entry) ? entry[0] : entry;
+				return p && !nextState?.pluginsDb?.plugins?.some((np: any) => np === p || (np?.name && np.name === p.name));
+			});
+			if (isFunction((TempoClass as any).use)) {
+				if (termsToReplay.length > 0)
+					(TempoClass as any).use(termsToReplay);
+				if (pluginsToReplay.length > 0)
+					(TempoClass as any).use(pluginsToReplay);
+			}
 		}
 	},
 });
