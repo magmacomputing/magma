@@ -1,5 +1,5 @@
 import { toZonedDateTime, toInstant, getTemporalIds, instant } from '#library/temporal.library.js';
-import { isNotNullish, isFunction, isObject, isString, isUndefined, isNumber, isBoolean, isBigInt, isNull, isZonedDateTime, isPlainObject, isText, isSafeKey, isNullish } from '#library/assertion.library.js';
+import { isNotNullish, isFunction, isObject, isString, isUndefined, isDefined, isNumber, isBoolean, isBigInt, isNull, isZonedDateTime, isPlainObject, isText, isSafeKey, isNullish } from '#library/assertion.library.js';
 import { BoundedCache } from '#library/cache.class.js';
 import { secure } from '#library/proxy.library.js';
 import { sortKey, byKey, escapeGroupKey, splitGroupKey, groupKeyPart } from '#library/array.library.js';
@@ -764,13 +764,20 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 	}
 
 	if (!Array.isArray(template) && groupBy.length > 0) {
-		const targetParts = groupBy
-			.map(key => groupKeyPart(options[key] ?? anchor?.[key] ?? (t as any)[key] ?? t.config[key] ?? ''));
+		const rawParts = groupBy.map(key => {
+			if (isDefined((options as any)[key])) return (options as any)[key];
+			if (anchor && isDefined((anchor as any)[key])) return (anchor as any)[key];
+			if (isDefined((t as any)[key])) return (t as any)[key];
+			if (isDefined((t.config as any)[key])) return (t.config as any)[key];
+			return '';
+		});
+		const targetParts = rawParts.map(groupKeyPart);
 		const groupKey = targetParts.length === 1
 			? targetParts[0]
 			: targetParts.map(escapeGroupKey).join('.');
+		const legacyKey = rawParts.map(String).join('.');
 
-		list = (template as any)[groupKey] ?? [];
+		list = (template as any)[groupKey] ?? (legacyKey !== groupKey ? (template as any)[legacyKey] : undefined) ?? [];
 		if (list.length === 0 && groupBy.includes('sphere')) {
 			const sphereIdx = groupBy.indexOf('sphere');
 			const targetSphere = (targetParts[sphereIdx] ?? '').toLowerCase();
