@@ -1,5 +1,6 @@
 import { Tempo, TermHook } from '#tempo';
-import { defineTerm } from '#tempo/plugin/term/term.util.js';
+import { byKey } from '#library/array.library.js';
+import { defineTerm, resolveCycleWindow } from '#tempo/plugin/term/term.util.js';
 import { TimelineTerm } from '#tempo/terms';
 import { ZodiacTerm, EasternTerm } from '@tempo-kit/plugin-cultural';
 
@@ -527,6 +528,20 @@ describe('Term Plugin Lifecycle Hooks (Phase 1)', () => {
 		expect(t.set({ start: '#sprintbound' }).format('{dd}')).toBe('01');
 		expect(t.set({ mid: '#sprintbound' }).format('{dd}')).toBe('15');
 		expect(t.set({ end: '#sprintbound' }).format('{dd}')).toBe('28');
+	});
+
+	it('should resolve unmarked byKey-encoded boolean and null groups in resolveCycleWindow', () => {
+		const grouped = byKey([
+			{ name: 'active', flag: true, start: '01-01', end: '06-30' },
+			{ name: 'none', flag: null, start: '07-01', end: '12-31' },
+		], 'flag');
+		const base = new Tempo('2026-03-15T00:00:00Z');
+
+		const trueWindow = resolveCycleWindow(base, grouped, { groupBy: ['flag'], flag: true } as any);
+		expect(trueWindow.some(r => r.name === 'active')).toBe(true);
+
+		const nullWindow = resolveCycleWindow(base, grouped, { groupBy: ['flag'], flag: null } as any);
+		expect(nullWindow.some(r => r.name === 'none')).toBe(true);
 	});
 });
 

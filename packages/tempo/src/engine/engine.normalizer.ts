@@ -75,6 +75,7 @@ export function getAliasContext(ctx: NormalizerContext, dateTime: Temporal.Zoned
 			return this.subtract(val, opt);
 		},
 		set: (val: any, opt?: any) => {
+			const rootState = (state as any).$rootState ?? state;
 			let normVal = val;
 			if (isObject(val) && (Object.hasOwn(val, 'mer') || Object.hasOwn(val, 'meridiem'))) {
 				const clone: Record<string, any> = { ...val };
@@ -84,6 +85,7 @@ export function getAliasContext(ctx: NormalizerContext, dateTime: Temporal.Zoned
 				delete clone.meridiem;
 				if (!merInfo.valid) {
 					state.errored = true;
+					rootState.errored = true;
 					logError(`Invalid meridiem value '${String((val as any).meridiem ?? (val as any).mer)}'. Expected 'am' or 'pm'.`, state.config);
 					return getAliasContext(ctx, dateTime);
 				}
@@ -91,7 +93,7 @@ export function getAliasContext(ctx: NormalizerContext, dateTime: Temporal.Zoned
 			}
 			const res = conform(normVal, dateTime, resolvingKeys);
 			const nextZdt = isZonedDateTime(res.value) ? res.value : dateTime;
-			const nextCtx = opt ? { ...ctx, state: { ...state, config: { ...state.config, ...opt } } } : ctx;
+			const nextCtx = opt ? { ...ctx, state: { ...state, $rootState: rootState, config: { ...state.config, ...opt } } } : ctx;
 			return getAliasContext(nextCtx as any, nextZdt);
 		},
 		with: (val: any, opt?: any) => host.set(val, opt),

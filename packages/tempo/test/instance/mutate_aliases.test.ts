@@ -72,6 +72,11 @@ describe('Mutate Module Aliases (plus, minus, with)', () => {
 		const ctx = getAliasContext({ conform: (v: any, d: any) => ({ value: d.with(v) }), state: { config: {} }, options: {} } as any, t.toDateTime());
 		expect(ctx.with({ hour: 3, mer: 'pm' }).hh).toBe(15);
 		expect(ctx.set({ hour: 15, meridiem: 'am' }).hh).toBe(3);
+
+		const sharedState = { config: { catch: true }, errored: false };
+		const scopedCtx = getAliasContext({ conform: (v: any, d: any) => ({ value: d.with(v) }), state: sharedState, options: {} } as any, t.toDateTime());
+		scopedCtx.with({ hour: 9 }, { locale: 'en-US' }).with({ mer: 'noon' });
+		expect(sharedState.errored).toBe(true);
 	});
 
 	it('should support mer and meridiem in .set() and .with()', () => {

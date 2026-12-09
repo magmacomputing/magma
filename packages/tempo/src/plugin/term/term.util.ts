@@ -781,6 +781,13 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 			? targetParts.map(escapeGroupKey).join('.')
 			: targetParts.join('.');
 		list = (template as any)[groupKey] ?? [];
+		if (!isEncodedTemplate && list.length === 0 && rawParts.some(p => !isString(p))) {
+			const encodedParts = rawParts.map(groupKeyPart);
+			const encodedKey = encodedParts.length > 1
+				? encodedParts.map(escapeGroupKey).join('.')
+				: encodedParts.join('.');
+			list = (template as any)[encodedKey] ?? [];
+		}
 		if (list.length === 0 && groupBy.includes('sphere')) {
 			const sphereIdx = groupBy.indexOf('sphere');
 			const targetSphere = (targetParts[sphereIdx] ?? '').toLowerCase();
