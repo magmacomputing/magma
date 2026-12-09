@@ -7,6 +7,7 @@
  */
 import { Tempo } from './tempo.class.js';
 import { onRegistryReset, enums, getRuntime } from '#tempo/support';
+import './support/support.startup.js';
 
 import { ParseModule } from '#tempo/parse';
 import { FormatModule } from '#tempo/format';
@@ -47,10 +48,18 @@ const core = [ParseModule, FormatModule, MutateModule, DurationModule, TermModul
 getRuntime().modules['Tempo'] = Tempo;
 onRegistryReset(() => {
 	getRuntime().modules['Tempo'] = Tempo;
+	try {
 	Tempo.use(core);
+} finally {
+	getRuntime().modules['$startupHydrating'] = false;
+}
 });
 
-Tempo.use(core);
+try {
+	Tempo.use(core);
+} finally {
+	getRuntime().modules['$startupHydrating'] = false;
+}
 
 const pending = getRuntime().modules['$pendingAutoInstalls'];
 if (Array.isArray(pending) && pending.length > 0) {

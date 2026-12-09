@@ -124,9 +124,16 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	let initial = getStorage<T>(key, undefined as any, boundStorage);
 	if (isUndefined(initial) && isDefined(defaultValue)) {
 		if (setStorage(key, defaultValue, {}, boundStorage) || !hasPersistentBackend) {
-			notifyStorageSubscribers(boundStorage, key, defaultValue);
-			const refreshed = getStorage<T>(key, undefined as any, boundStorage);
-			initial = isDefined(refreshed) ? refreshed : defaultValue;
+			const entry = acquireWriteSeq(boundStorage, key);
+			const mySeq = entry.seq;
+			try {
+				notifyStorageSubscribers(boundStorage, key, defaultValue, undefined, { entry, seq: mySeq });
+				const refreshed = getStorage<T>(key, undefined as any, boundStorage);
+				initial = isDefined(refreshed) ? refreshed : defaultValue;
+			} finally {
+				entry.inFlight -= 1;
+				cleanupWriteSeq(boundStorage, key);
+			}
 		}
 	}
 	const sig = signify<T>((isDefined(initial) ? initial : defaultValue) as T);

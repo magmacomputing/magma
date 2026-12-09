@@ -170,7 +170,11 @@ function stringize<T>(obj: T, recurse = true): string {
 		case 'Map': {
 			const map = Array.from(arg.value.entries())
 				.filter(([, val]) => isStringable(val))
-				.map(([key, val]) => `[${stringize(key)}, ${stringize(val)}]`)
+				.map(([key, val]) => {
+					if (!isStringable(key))
+						throw new TypeError(`stringify: unsupported Map key of type ${typeof key}`);
+					return `[${stringize(key)}, ${stringize(val)}]`;
+				})
 				.join(',');
 			return one(`[${map}]`);
 		}

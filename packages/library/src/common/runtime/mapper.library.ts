@@ -62,7 +62,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 	const useCache = opts.refresh !== true;
 
 	if (useCache) {
-		const stashed = getStashedGeo(opts);
+		const stashed = getStashedGeo({ ...opts, provider });
 		if (stashed && isNumber(stashed.latitude) && isNumber(stashed.longitude)) {
 			const { latitude, longitude, ...rest } = stashed;
 			const cachedRes: GeoLookupResult = {
@@ -107,9 +107,12 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		}
 	}
 
+	let usedFallback = false;
 	if (!res || res.error) {
 		if (opts.fallback === false && (provider || res?.error))
 			return res && res.error ? res : { error: 'Geolocation resolution failed and fallback is disabled' };
+
+		usedFallback = Boolean(provider);
 
 		const { type } = getContext();
 		switch (type) {
@@ -152,7 +155,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 		if (shouldReverse && (!res.city || !res.country)) {
 			try {
-				const reversed = await reverseGeocode(res, opts);
+				const reversed = await reverseGeocode(res, { ...opts, provider });
 				if (reversed) {
 					if (!res.city && isText(reversed.city)) res.city = reversed.city;
 					if (!res.country && isText(reversed.country)) res.country = reversed.country;
@@ -165,7 +168,8 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		const stashPayload = assembleGeoConfig(coords, res);
 		try {
 			const ttl = isNumber(opts.ttl) ? opts.ttl : DEFAULT_GEO_TTL;
-			stashGeo(stashPayload, ttl, { ...opts, provider });
+			const stashOpts = usedFallback ? { ...opts, provider: undefined } : { ...opts, provider };
+			stashGeo(stashPayload, ttl, stashOpts);
 		} catch {
 			// ignore storage errors
 		}
@@ -441,7 +445,8 @@ export const resolveGeoCoordinates = async (
 		};
 	}
 
-	const stashed = effectiveOpts.refresh === true ? undefined : getStashedGeo(effectiveOpts);
+	const provider = effectiveOpts.provider ?? getGeoProvider();
+	const stashed = effectiveOpts.refresh === true ? undefined : getStashedGeo({ ...effectiveOpts, provider });
 	if (stashed && isNumber(stashed.latitude) && isNumber(stashed.longitude)) {
 		const shouldReverse = effectiveOpts.reverse === true || effectiveOpts.autoReverse === true;
 		if (shouldReverse && (!stashed.city || !stashed.country)) {

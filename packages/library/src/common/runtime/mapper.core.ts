@@ -4,13 +4,11 @@ import { getJsonStorage, setJsonStorage } from '#library/runtime/storage/storage
 import { evaluate } from '#library/evaluation.library.js';
 import { CONTEXT, getContext } from '#library/utility.library.js';
 
-const RE_SURROGATE = /[\uD800-\uDFFF]/g;
-
 const safeEncodeKey = (val: string): string => {
 	try {
 		return encodeURIComponent(val);
 	} catch {
-		return encodeURIComponent((val as any).toWellFormed ? (val as any).toWellFormed() : val.replace(RE_SURROGATE, '\uFFFD'));
+		return `~u16:${Array.from(val, ch => ch.charCodeAt(0).toString(16).padStart(4, '0')).join('')}`;
 	}
 };
 
@@ -321,10 +319,16 @@ export const coerceGeo = (input?: any): GeoConfig | undefined => {
 };
 
 const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
-	if (isText(keyOrOpts))
-		return `${MAP_KEY}:${safeEncodeKey(keyOrOpts.trim())}`;
+	if (isText(keyOrOpts)) {
+		const encodedKey = safeEncodeKey(keyOrOpts.trim());
+		return (activeGeoProvider && isText(activeGeoProvider.name))
+			? `${MAP_KEY}:provider:${safeEncodeKey(activeGeoProvider.name)}:${encodedKey}`
+			: `${MAP_KEY}:${encodedKey}`;
+	}
 	if (keyOrOpts && isObject(keyOrOpts)) {
-		const provider = keyOrOpts.provider ?? activeGeoProvider;
+		const provider = Object.hasOwn(keyOrOpts, 'provider')
+			? keyOrOpts.provider
+			: activeGeoProvider;
 		const providerPrefix = provider && isText(provider.name)
 			? `provider:${safeEncodeKey(provider.name)}`
 			: undefined;

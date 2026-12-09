@@ -39,6 +39,7 @@ export const registerSerializable = (name: string, cls: Function) => {
 
 		const isSameConstructor =
 			existingCls === cls ||
+			existingCls.toString() === cls.toString() ||
 			(Boolean((cls as any)[sym.$Identity]) && (existingCls as any)[sym.$Identity] === (cls as any)[sym.$Identity]) ||
 			(Boolean((cls as any)[sym.$Target]) && (existingCls as any)[sym.$Target] === (cls as any)[sym.$Target]);
 

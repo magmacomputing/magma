@@ -696,6 +696,12 @@ export class Tempo {
 			getRuntime().termMap.clear();													// clear term lookup map
 			registryReset();																			// purge formats and numbers
 
+			const discSource = isString(normalizedDiscovery) ? normalizedDiscovery : (normalizedDiscovery ? String(normalizedDiscovery) : '$Tempo');
+			const rtModules = getRuntime().modules;
+			if (rtModules['$pendingAutoInstallsSource'] && rtModules['$pendingAutoInstallsSource'] !== discSource)
+				rtModules['$pendingAutoInstalls'] = [];
+			rtModules['$pendingAutoInstallsSource'] = discSource;
+
 			// 3. Apply configuration via unified setters (non-destructive merge)
 			this[$setConfig](state, {
 				calendar,
@@ -742,15 +748,18 @@ export class Tempo {
 
 			if (userDiscovery?.plugins && isInstallable(userDiscovery.plugins)) {
 				const installable = extractConfigDicts(userDiscovery.plugins);
-				if (!getRuntime().modules['SandboxModule'] && !getRuntime().modules['Tempo']) {
-					const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
-					pending.push(...asArray(installable));
+				if (rtModules['$startupHydrating'] || (!rtModules['SandboxModule'] && !rtModules['Tempo'])) {
+					const pending = rtModules['$pendingAutoInstalls'] ??= [];
+					for (const item of asArray(installable)) {
+						if (!pending.some((p: any) => p === item))
+							pending.push(item);
+					}
 				} else {
 					const items = asArray(installable);
-					const pending = getRuntime().modules['$pendingAutoInstalls'];
+					const pending = rtModules['$pendingAutoInstalls'];
 					if (Array.isArray(pending) && pending.length > 0) {
-						getRuntime().modules['$pendingAutoInstalls'] = pending.filter(
-							(p: any) => !items.some((it: any) => it === p || (Array.isArray(it) && Array.isArray(p) && it[0] === p[0])),
+						rtModules['$pendingAutoInstalls'] = pending.filter(
+							(p: any) => !items.some((it: any) => it === p),
 						);
 					}
 					this.use(installable);

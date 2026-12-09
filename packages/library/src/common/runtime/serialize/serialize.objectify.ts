@@ -192,6 +192,11 @@ function traverse(obj: Obj, options: ObjectifyOptions, depth = 0): any {
 		return obj;
 
 	if (isObject(obj)) {
+		if (ownKeys(obj).length === 1 && Object.hasOwn(obj, '$Object') && isObject((obj as any).$Object)) {
+			return ownEntries((obj as any).$Object)
+				.filter(([key]) => isSafeKey(key))
+				.reduce((acc, [key, val]) => Object.assign(acc, { [toSymbolKey(key)]: traverse(val, options, depth + 1) }), {});
+		}
 		return typeify(ownEntries(obj)
 			.filter(([key]) => isSafeKey(key))
 			.reduce((acc, [key, val]) => Object.assign(acc, { [toSymbolKey(key)]: traverse(val, options, depth + 1) }), {}), options);
