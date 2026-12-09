@@ -309,7 +309,7 @@
     "build:resolve": "tsx bin/resolve-types.ts",
     "build:version": "node bin/update-version.mjs",
     "prebuild": "npm run build:version",
-    "clean": "node bin/clean.mjs",
+    "clean": "tempo-cli rm dist",
     "prepublishOnly": "tempo-cli prepublish",
     "docs:api": "typedoc && typedoc --options typedoc.library.json && node bin/expand-typedoc.mjs",
     "docs:dev": "npm run build && tempo-cli build-plugins && npm run docs:api && node bin/build-catalog.mjs && node bin/harvest-plugins.mjs && node bin/generate-llms-txt.mjs && vitepress dev",

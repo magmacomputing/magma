@@ -128,8 +128,12 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 			const mySeq = entry.seq;
 			try {
 				notifyStorageSubscribers(boundStorage, key, defaultValue, undefined, { entry, seq: mySeq });
-				const refreshed = getStorage<T>(key, undefined as any, boundStorage);
-				initial = isDefined(refreshed) ? refreshed : defaultValue;
+				if (entry.seq !== mySeq) {
+					const refreshed = getStorage<T>(key, undefined as any, boundStorage);
+					initial = isDefined(refreshed) ? refreshed : defaultValue;
+				} else {
+					initial = defaultValue;
+				}
 			} finally {
 				entry.inFlight -= 1;
 				cleanupWriteSeq(boundStorage, key);

@@ -113,6 +113,34 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 			return res && res.error ? res : { error: 'Geolocation resolution failed and fallback is disabled' };
 
 		usedFallback = Boolean(provider);
+		if (usedFallback && useCache) {
+			const fallbackStashed = getStashedGeo({ ...opts, provider: undefined });
+			if (fallbackStashed && isNumber(fallbackStashed.latitude) && isNumber(fallbackStashed.longitude)) {
+				const { latitude, longitude, ...rest } = fallbackStashed;
+				const cachedRes: GeoLookupResult = {
+					...rest,
+					status: 'cached',
+					lat: latitude,
+					lng: longitude,
+					latitude,
+					longitude,
+				};
+				const shouldReverse = opts.reverse === true || opts.autoReverse === true;
+				if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
+					try {
+						const reverseOpts = (({ provider: _ignored, ...other }) => other)(opts);
+						const reversed = await reverseGeocode(cachedRes, reverseOpts);
+						if (reversed) {
+							if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
+							if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
+						}
+					} catch (err: any) {
+						(cachedRes as any).reverseError = err?.message ?? String(err);
+					}
+				}
+				return cachedRes;
+			}
+		}
 
 		const { type } = getContext();
 		switch (type) {
@@ -155,7 +183,10 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 		if (shouldReverse && (!res.city || !res.country)) {
 			try {
-				const reversed = await reverseGeocode(res, { ...opts, provider });
+				const reverseOpts = usedFallback
+					? (({ provider: _ignored, ...rest }) => rest)(opts)
+					: (provider ? { ...opts, provider } : opts);
+				const reversed = await reverseGeocode(res, reverseOpts);
 				if (reversed) {
 					if (!res.city && isText(reversed.city)) res.city = reversed.city;
 					if (!res.country && isText(reversed.country)) res.country = reversed.country;

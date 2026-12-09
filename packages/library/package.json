@@ -285,7 +285,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "npm run clean && tempo-cli tsc -b",
-    "clean": "node bin/clean.mjs",
+    "clean": "tempo-cli rm dist",
     "prepublishOnly": "tempo-cli prepublish"
   },
   "dependencies": {

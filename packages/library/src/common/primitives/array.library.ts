@@ -3,6 +3,9 @@ import { extract, ownEntries } from '#library/primitive.library.js';
 import { isNumber, isDate, isObject, isNotNullish, isUndefined, isNull, isBoolean, isBigInt, isSymbol, isRegExp, isFunction, isCallable } from '#library/assertion.library.js';
 import type { Property } from '#library/type.library.js';
 
+const RE_ESCAPE_BACKSLASH = /\\/g;
+const RE_ESCAPE_DOT = /\./g;
+
 // adapted from https://jsbin.com/insert/4/edit?js,output
 /**
  * Inserts a value into an array at its sorted position using binary search.
@@ -160,6 +163,30 @@ function groupKeyPart(val: unknown): string {
 	return asString(val);
 }
 
+/** @internal */
+export function escapeGroupKey(part: string): string {
+	return part.replace(RE_ESCAPE_BACKSLASH, '\\\\').replace(RE_ESCAPE_DOT, '\\.');
+}
+
+/** @internal */
+export function splitGroupKey(key: string): string[] {
+	const parts: string[] = [];
+	let current = '';
+	for (let i = 0; i < key.length; i++) {
+		const ch = key[i];
+		if (ch === '\\' && i + 1 < key.length) {
+			current += key[++i];
+		} else if (ch === '.') {
+			parts.push(current);
+			current = '';
+		} else {
+			current += ch;
+		}
+	}
+	parts.push(current);
+	return parts;
+}
+
 /**
  * Groups an array by the return value of a callback function.
  * 
@@ -199,7 +226,7 @@ export function byKey<T>(arr: T[], fnKey: GroupFn<T> | any, ...keys: any[]) {
 		keyed.length === 1
 			? groupKeyPart(itm[keyed[0]])
 			: keyed
-				.map(key => groupKeyPart(itm[key]).replace(/\\/g, '\\\\').replace(/\./g, '\\.'))
+				.map(key => escapeGroupKey(groupKeyPart(itm[key])))
 				.join('.'),
 	);
 }

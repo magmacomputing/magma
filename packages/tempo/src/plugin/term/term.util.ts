@@ -2,7 +2,7 @@ import { toZonedDateTime, toInstant, getTemporalIds, instant } from '#library/te
 import { isNotNullish, isFunction, isObject, isString, isUndefined, isNumber, isBoolean, isBigInt, isNull, isZonedDateTime, isPlainObject, isText, isSafeKey, isNullish } from '#library/assertion.library.js';
 import { BoundedCache } from '#library/cache.class.js';
 import { secure } from '#library/proxy.library.js';
-import { sortKey, byKey } from '#library/array.library.js';
+import { sortKey, byKey, escapeGroupKey, splitGroupKey } from '#library/array.library.js';
 import { compare } from '#library/number.library.js';
 import { asArray, asError } from '#library/coercion.library.js';
 import { deepFreeze } from '#library/utility.library.js';
@@ -764,21 +764,22 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 	}
 
 	if (!Array.isArray(template) && groupBy.length > 0) {
-		const groupKey = groupBy
-			.map(key => options[key] ?? anchor?.[key] ?? (t as any)[key] ?? t.config[key] ?? '')
-			.join('.');
+		const targetParts = groupBy
+			.map(key => String(options[key] ?? anchor?.[key] ?? (t as any)[key] ?? t.config[key] ?? ''));
+		const groupKey = targetParts.length === 1
+			? targetParts[0]
+			: targetParts.map(escapeGroupKey).join('.');
 
 		list = (template as any)[groupKey] ?? [];
 		if (list.length === 0 && groupBy.includes('sphere')) {
 			const sphereIdx = groupBy.indexOf('sphere');
-			const targetParts = groupKey.split('.');
-			const targetSphere = (targetParts.length > sphereIdx ? targetParts[sphereIdx] : '').toLowerCase();
+			const targetSphere = (targetParts[sphereIdx] ?? '').toLowerCase();
 
 			let bestKey: string | undefined;
 			let bestSphereLength = -1;
 
 			for (const k of Object.keys(template)) {
-				const kParts = k.split('.');
+				const kParts = targetParts.length === 1 ? [k] : splitGroupKey(k);
 				if (kParts.length !== targetParts.length) continue;
 
 				const sphereSegment = (kParts[sphereIdx] ?? '').trim();
