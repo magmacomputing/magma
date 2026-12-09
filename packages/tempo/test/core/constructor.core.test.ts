@@ -270,6 +270,40 @@ describe('Tempo Core', () => {
 					expect(res).toEqual({ sphere: 'south', lat: -33.869, cfgLat: -33.869 });
 				}
 			});
+
+			it('preserves custom terms registered with Tempo.use() when GeoModule hydrates stored geo', () => {
+				const res = runFreshImport('tempo-kit/core', `
+					const store = { '$Tempo': JSON.stringify({ geo: { lat: -33.8688, lng: 151.2093 } }) };
+					globalThis.window = { document: {} };
+					globalThis.localStorage = {
+						get length() { return Object.keys(store).length; },
+						key(i) { return Object.keys(store)[i] ?? null; },
+						getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+						setItem(k, v) { store[k] = String(v); },
+						removeItem(k) { delete store[k]; },
+						clear() { for (const k of Object.keys(store)) delete store[k]; },
+					};
+					const mod = await import('__ENTRY__');
+					const sdkMod = await import('${pathToFileURL(join(process.cwd(), 'packages/tempo/dist/plugin/plugin.sdk.js')).href}');
+					const customTerm = sdkMod.defineTerm({
+						key: 'solsticeTest',
+						scope: 'solsticeTest',
+						define() {
+							return undefined;
+						},
+					});
+					mod.Tempo.use(customTerm);
+					const geoMod = await import('${pathToFileURL(join(process.cwd(), 'packages/tempo/dist/module/module.geo.js')).href}');
+					mod.Tempo.use(geoMod.GeoModule);
+					const symMod = await import('${pathToFileURL(join(process.cwd(), 'packages/tempo/dist/support/support.symbol.js')).href}');
+					const terms = mod.Tempo[symMod.$Internal]().pluginsDb.terms;
+					console.log(JSON.stringify({
+						hasTerm: terms.some((term) => term.key === 'solsticeTest'),
+						lat: mod.Tempo.config.geo?.latitude,
+					}));
+				`);
+				expect(res).toEqual({ hasTerm: true, lat: -33.869 });
+			});
 		});
 	});
 });

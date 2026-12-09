@@ -94,9 +94,10 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	ensureStorageListener();
 	const boundStorage: any = context.type === CONTEXT.Browser ? getActiveStorage() : nodeStorage;
 
+	const hasPersistentBackend = context.type !== CONTEXT.WebWorker && context.type !== CONTEXT.Unknown;
 	let initial = getStorage<T>(key, undefined as any, boundStorage);
 	if (isUndefined(initial) && isDefined(defaultValue)) {
-		if (setStorage(key, defaultValue, {}, boundStorage)) {
+		if (setStorage(key, defaultValue, {}, boundStorage) || !hasPersistentBackend) {
 			notifyStorageSubscribers(boundStorage, key, defaultValue);
 			initial = defaultValue;
 		}
@@ -137,13 +138,14 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 	};
 
 	const writeBinding = (val: T): boolean => {
-		if (!setStorage(key, val, {}, boundStorage))
+		const persisted = setStorage(key, val, {}, boundStorage);
+		if (!persisted && hasPersistentBackend)
 			return false;
 		const mySeq = bumpWriteSeq(boundStorage, key);
 		sig.set(val);
 		if (getWriteSeq(boundStorage, key) === mySeq)
 			notifyStorageSubscribers(boundStorage, key, val, binding);
-		return true;
+		return persisted;
 	};
 
 	const accessor = function (this: any, ...args: [T?]): any {

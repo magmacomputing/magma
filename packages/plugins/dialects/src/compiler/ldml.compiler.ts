@@ -621,7 +621,9 @@ export function parseLdml(
 					const yyNum = parseInt(yyVal, 10);
 					if (ctx.today.year <= 0) {
 						const refBcYear = 1 - ctx.today.year;
-						const resolvedBcYear = resolveTwoDigitYear(yyNum, ctx.pivot, ctx.today.with({ year: refBcYear }));
+						let resolvedBcYear = resolveTwoDigitYear(yyNum, ctx.pivot, ctx.today.with({ year: refBcYear }));
+						while (resolvedBcYear <= 0)
+							resolvedBcYear += 100;
 						year = 1 - resolvedBcYear;
 					} else {
 						year = 1 - (yyNum === 0 ? 100 : yyNum);
