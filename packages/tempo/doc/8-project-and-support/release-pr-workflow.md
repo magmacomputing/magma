@@ -15,7 +15,7 @@ This guide documents the branch and PR promotion workflow used to keep individua
 
 ---
 
-## Step-by-Step Checklist (`v5.2.0` Example)
+## Step-by-Step Checklist (`v5.2.0` Example Steps)
 
 ### Phase 1: Land `feature/tempo-pipeline` (PR #134) & Open PR #135
 
