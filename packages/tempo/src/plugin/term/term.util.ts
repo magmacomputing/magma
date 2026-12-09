@@ -775,17 +775,12 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 			if (isDefined((t.config as any)[key])) return (t.config as any)[key];
 			return '';
 		});
-		const targetParts = rawParts.map(groupKeyPart);
-		const groupKey = targetParts.length === 1
-			? targetParts[0]
-			: targetParts.map(escapeGroupKey).join('.');
-		list = (template as any)[groupKey];
-		if (!list && !(template as any)[$DefinedRange]) {
-			const legacyKey = rawParts.map(String).join('.');
-			if (legacyKey !== groupKey)
-				list = (template as any)[legacyKey];
-		}
-		list ??= [];
+		const isEncodedTemplate = Boolean((template as any)[$DefinedRange]);
+		const targetParts = isEncodedTemplate ? rawParts.map(groupKeyPart) : rawParts.map(String);
+		const groupKey = isEncodedTemplate && targetParts.length > 1
+			? targetParts.map(escapeGroupKey).join('.')
+			: targetParts.join('.');
+		list = (template as any)[groupKey] ?? [];
 		if (list.length === 0 && groupBy.includes('sphere')) {
 			const sphereIdx = groupBy.indexOf('sphere');
 			const targetSphere = (targetParts[sphereIdx] ?? '').toLowerCase();
@@ -794,7 +789,7 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 			let bestSphereLength = -1;
 
 			for (const k of Object.keys(template)) {
-				const kParts = targetParts.length === 1 ? [k] : splitGroupKey(k);
+				const kParts = targetParts.length === 1 ? [k] : (isEncodedTemplate ? splitGroupKey(k) : k.split('.'));
 				if (kParts.length !== targetParts.length) continue;
 
 				const sphereSegment = (kParts[sphereIdx] ?? '').trim();

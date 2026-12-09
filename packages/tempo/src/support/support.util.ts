@@ -451,7 +451,7 @@ export function applyMeridiem(payload: Record<string, any>, fallbackHour?: numbe
 	let applied = false;
 	for (const key of ['hour', 'hh'] as const) {
 		if (!Object.hasOwn(payload, key)) continue;
-		const val = isString(payload[key]) && isNumeric(payload[key]) ? ifNumeric(payload[key]) : payload[key];
+		const val = isString(payload[key]) && isNumeric(payload[key]) ? ifNumeric(payload[key], true) : payload[key];
 		if (isNumber(val)) {
 			payload[key] = convertHour(val);
 			applied = true;

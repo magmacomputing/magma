@@ -78,10 +78,12 @@ export function getAliasContext(ctx: NormalizerContext, dateTime: Temporal.Zoned
 			let normVal = val;
 			if (isObject(val) && (Object.hasOwn(val, 'mer') || Object.hasOwn(val, 'meridiem'))) {
 				const clone: Record<string, any> = { ...val };
-				const merInfo = applyMeridiem(clone, dateTime.hour);
+				const anchorZdt = isNotNullish(clone.timeZone) ? dateTime.withTimeZone(clone.timeZone) : dateTime;
+				const merInfo = applyMeridiem(clone, anchorZdt.hour);
 				delete clone.mer;
 				delete clone.meridiem;
 				if (!merInfo.valid) {
+					state.errored = true;
 					logError(`Invalid meridiem value '${String((val as any).meridiem ?? (val as any).mer)}'. Expected 'am' or 'pm'.`, state.config);
 					return getAliasContext(ctx, dateTime);
 				}

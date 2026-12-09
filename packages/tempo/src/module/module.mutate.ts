@@ -259,7 +259,7 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 										const isNumericTarget = !isTerm && !isStandard && !isTermPlugin;
 										return {
 											mutate: 'set',
-											offset: isNumericTarget ? ifNumeric(adjust) : adjust,
+											offset: isNumericTarget ? ifNumeric(adjust, true) : adjust,
 											single: isTerm || (isTermPlugin && !isStandard) ? 'term' : (isIsoYear ? 'yw' : (isIsoWeek ? 'isoweek' : singular(key as string))),
 											term: isTerm ? (key as string) : (isTermPlugin ? key : undefined)
 										};
