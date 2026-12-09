@@ -381,12 +381,17 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 			return assembleGeoConfig(pair);
 
 		if (isObject(parsed)) {
-			const rawCoords = parsed.geolocation?.coords ?? parsed.coords ?? parsed;
-			const lat = rawCoords?.latitude ?? rawCoords?.lat;
-			const lng = rawCoords?.longitude ?? rawCoords?.lng ?? rawCoords?.lon ?? rawCoords?.long;
-			const coords = normalizeCoords(lat, lng);
+			const topCoords = normalizeCoords(
+				parsed.latitude ?? parsed.lat,
+				parsed.longitude ?? parsed.lng ?? parsed.lon ?? parsed.long,
+			);
+			const rawCoords = parsed.geolocation?.coords ?? parsed.coords;
+			const coords = topCoords ?? normalizeCoords(
+				rawCoords?.latitude ?? rawCoords?.lat,
+				rawCoords?.longitude ?? rawCoords?.lng ?? rawCoords?.lon ?? rawCoords?.long,
+			);
 			if (coords) {
-				const elevation = parsed.elevation ?? rawCoords.elevation;
+				const elevation = parsed.elevation ?? rawCoords?.elevation;
 				const config = assembleGeoConfig(coords, {
 					elevation,
 					sphere: parsed.sphere,
