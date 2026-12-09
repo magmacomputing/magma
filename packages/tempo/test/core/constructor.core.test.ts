@@ -273,7 +273,7 @@ describe('Tempo Core', () => {
 
 			it('preserves custom terms and plugin options registered with Tempo.use() when GeoModule hydrates stored geo', () => {
 				const tempoClassUrl = new URL('../../dist/tempo.class.js', import.meta.url).href;
-				const sdkUrl = new URL('../../dist/plugin/plugin.sdk.js', import.meta.url).href;
+				const termUtilUrl = new URL('../../dist/plugin/term/term.util.js', import.meta.url).href;
 				const termUrl = new URL('../../dist/module/module.term.js', import.meta.url).href;
 				const geoUrl = new URL('../../dist/module/module.geo.js', import.meta.url).href;
 				const symUrl = new URL('../../dist/support/support.symbol.js', import.meta.url).href;
@@ -289,11 +289,11 @@ describe('Tempo Core', () => {
 						clear() { for (const k of Object.keys(store)) delete store[k]; },
 					};
 					const { Tempo: T } = await import('__ENTRY__');
-					const sdkMod = await import('${sdkUrl}');
+					const termUtilMod = await import('${termUtilUrl}');
 					const termMod = await import('${termUrl}');
 					const symMod = await import('${symUrl}');
 					T.use(termMod.TermModule);
-					const customTerm = sdkMod.defineTerm({
+					const customTerm = termUtilMod.defineTerm({
 						key: 'solsticeTest',
 						scope: 'solsticeTest',
 						define() {
@@ -303,13 +303,14 @@ describe('Tempo Core', () => {
 					const seenDuringInstall = [];
 					const optsPlugin = {
 						name: 'OptsReaderPlugin',
+						options: { Logger: { enabled: false } },
 						install(TempoClass, opts) {
 							const hasTerm = TempoClass[symMod.$Internal]().pluginsDb.terms.some((term) => term.key === 'solsticeTest');
-							seenDuringInstall.push({ enabled: opts?.enabled, hasTerm });
+							seenDuringInstall.push({ opts, hasTerm });
 						},
 					};
 					T.use(customTerm);
-					T.use([optsPlugin, { enabled: true }]);
+					T.use(optsPlugin);
 					const geoMod = await import('${geoUrl}');
 					T.use(geoMod.GeoModule);
 					const terms = T[symMod.$Internal]().pluginsDb.terms;
@@ -322,8 +323,8 @@ describe('Tempo Core', () => {
 				expect(res).toEqual({
 					hasTerm: true,
 					seenDuringInstall: [
-						{ enabled: true, hasTerm: true },
-						{ enabled: true, hasTerm: true },
+						{ opts: { Logger: { enabled: false } }, hasTerm: true },
+						{ opts: { Logger: { enabled: false } }, hasTerm: true },
 					],
 					lat: -33.869,
 				});
