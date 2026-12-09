@@ -533,15 +533,37 @@ describe('Term Plugin Lifecycle Hooks (Phase 1)', () => {
 	it('should resolve unmarked byKey-encoded boolean and null groups in resolveCycleWindow', () => {
 		const grouped = byKey([
 			{ name: 'active', flag: true, start: '01-01', end: '06-30' },
+			{ name: 'strTrue', flag: 'true', start: '02-01', end: '05-31' },
 			{ name: 'none', flag: null, start: '07-01', end: '12-31' },
 		], 'flag');
 		const base = new Tempo('2026-03-15T00:00:00Z');
 
 		const trueWindow = resolveCycleWindow(base, grouped, { groupBy: ['flag'], flag: true } as any);
 		expect(trueWindow.some(r => r.name === 'active')).toBe(true);
+		expect(trueWindow.some(r => r.name === 'strTrue')).toBe(false);
+
+		const strWindow = resolveCycleWindow(base, grouped, { groupBy: ['flag'], flag: 'true' } as any);
+		expect(strWindow.some(r => r.name === 'strTrue')).toBe(true);
 
 		const nullWindow = resolveCycleWindow(base, grouped, { groupBy: ['flag'], flag: null } as any);
 		expect(nullWindow.some(r => r.name === 'none')).toBe(true);
+
+		const sphereBoolGrouped = byKey([
+			{ name: 'northBool', sphere: 'north', flag: true, start: '01-01', end: '06-30' },
+		], 'sphere', 'flag');
+		const sphereBoolWindow = resolveCycleWindow(base, sphereBoolGrouped, { groupBy: ['sphere', 'flag'], sphere: 'northern', flag: true } as any);
+		expect(sphereBoolWindow.some(r => r.name === 'northBool')).toBe(true);
+
+		const sphereDotGrouped = byKey([
+			{ name: 'northDot', sphere: 'north', tag: 'a.b', start: '01-01', end: '06-30' },
+		], 'sphere', 'tag');
+		const sphereDotWindow = resolveCycleWindow(base, sphereDotGrouped, { groupBy: ['sphere', 'tag'], sphere: 'northern', tag: 'a.b' } as any);
+		expect(sphereDotWindow.some(r => r.name === 'northDot')).toBe(true);
+
+		const cyclic: Record<string, any> = {};
+		cyclic.self = cyclic;
+		const catchBase = new Tempo('2026-03-15T00:00:00Z', { catch: true });
+		expect(resolveCycleWindow(catchBase, { plain: [{ name: 'ok', start: '01-01', end: '12-31' }] }, { groupBy: ['tag'], tag: cyclic } as any)).toEqual([]);
 	});
 });
 
