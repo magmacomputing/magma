@@ -68,4 +68,21 @@ describe('Mutate Module Aliases (plus, minus, with)', () => {
 		const t = new CustomTempo('2026-08-25T10:00:00Z');
 		expect(t.set('afternoon').hh).toBe(15);
 	});
+
+	it('should support mer and meridiem in .set() and .with()', () => {
+		const base = new Tempo('2026-05-20T00:00:00Z');
+		expect(base.set({ year: 1957, hour: 3, meridiem: 'pm' }).iso).toBe('1957-05-20T15:00:00Z');
+		expect(base.set({ year: 1957, hour: '3' as any, mer: 'pm' }).iso).toBe('1957-05-20T15:00:00Z');
+		expect(base.with({ mer: 'pm', hour: 3 }).iso).toBe('2026-05-20T15:00:00Z');
+		expect(base.set({ hour: 12, mer: 'am' }).hh).toBe(0);
+		expect(base.set({ hour: 12, mer: 'pm' }).hh).toBe(12);
+		expect(base.set({ hour: 15, mer: 'am' }).hh).toBe(3);
+		expect(new Tempo('2026-05-20T09:30:00Z').set({ mer: 'p.m.' }).iso).toBe('2026-05-20T21:30:00Z');
+		expect(new Tempo('2026-05-20T21:30:00Z').with({ meridiem: 'A' }).iso).toBe('2026-05-20T09:30:00Z');
+		const catchable = new Tempo('2026-05-20T00:00:00Z', { catch: true });
+		expect(() => base.set({ mer: 'noon' as any })).toThrow(/Invalid meridiem/);
+		expect(catchable.set({ mer: 'noon' as any }).isValid).toBe(false);
+		expect(() => base.add({ mer: 'pm' } as any)).toThrow();
+		expect(catchable.add({ mer: 'pm' } as any).isValid).toBe(false);
+	});
 });

@@ -93,9 +93,9 @@ export interface AliasContext {
 	/** @hidden */
 	minus(value: DateTime | string | Record<string, any>, options?: Options): AliasContext;
 	/** set the current state to a new value (alias, date, or Term) and return a new context */
-	set(value: DateTime | string | Partial<Temporal.ZonedDateTimeLike>, options?: Options): AliasContext;
+	set(value: DateTime | string | (Partial<Temporal.ZonedDateTimeLike> & { mer?: Meridiem; meridiem?: Meridiem }), options?: Options): AliasContext;
 	/** @hidden */
-	with(value: DateTime | string | Partial<Temporal.ZonedDateTimeLike>, options?: Options): AliasContext;
+	with(value: DateTime | string | (Partial<Temporal.ZonedDateTimeLike> & { mer?: Meridiem; meridiem?: Meridiem }), options?: Options): AliasContext;
 	/** reset the context to the current system time ('now') */
 	toNow(): AliasContext;
 	/** return the current state as a raw Temporal.ZonedDateTime */
@@ -294,9 +294,12 @@ export type MutateShorthand = {
 	wkd?: LooseUnion<wkd>;
 }
 
+export type Meridiem = LooseUnion<'am' | 'pm' | 'AM' | 'PM' | 'a' | 'p' | 'a.m.' | 'p.m.'>;
 export type MutateSet = SetFields & MutateShorthand & {
 	timeZone?: Temporal.TimeZoneLike;
 	calendar?: Temporal.CalendarLike;
+	mer?: Meridiem;
+	meridiem?: Meridiem;
 } & TermOffset | DateTime
 export type AddUnits = { [K in Unit]?: number };
 export type MutateAdd = AddUnits & { [K in Element | 'yow' | 'yw' | 'isoYear' | 'isoyear' | 'isoWeek' | 'isoweek']?: number } & TermOffset | DateTime

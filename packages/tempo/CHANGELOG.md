@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`.with()` Mutation Alias (`tempo.class.ts`, `module.mutate.ts`, `engine.normalizer.ts`)**: Added `.with()` as a `@hidden` ergonomic alias for `.set()`, aligning with `Temporal.ZonedDateTime.prototype.with()` and existing `.plus()` / `.minus()` / `.sub()` aliases across `Tempo` instances and `AliasContext`.
+- **`mer` / `meridiem` & Numeric-String Field Support in `.set()` / `.with()` (`module.mutate.ts`, `tempo.type.ts`)**: Added order-independent `mer` / `meridiem` (`am`, `pm`, `a`, `p`, `a.m.`, `p.m.`, case-insensitive) support to `.set()` and `.with()`, overriding 24-hour `hour` values (e.g., `{ hour: 15, mer: 'am' }` → `03:00`), and enabled `ifNumeric()` coercion for numeric string fields (e.g., `{ hour: '3', mer: 'pm' }` → `15:00`).
 - **Standalone Sandbox Subpath (`tempo-kit/sandbox`)**: Exported `SandboxModule` on the `tempo-kit/sandbox` subpath so `tempo-kit/core` users can opt into `Tempo.extend()` explicitly.
 
 ### Changed

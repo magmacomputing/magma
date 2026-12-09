@@ -1,5 +1,5 @@
 import { evaluate } from '#library/evaluation.library.js';
-import { isNotNullish, isNumber, isObject, isString, isUndefined, isZonedDateTime } from '#library/assertion.library.js';
+import { isNotNullish, isNumber, isNumeric, isObject, isString, isUndefined, isZonedDateTime } from '#library/assertion.library.js';
 import { asArray, ifNumeric } from '#library/coercion.library.js';
 import { singular } from '#library/string.library.js';
 import { normaliseFractionalDurations, getISOWeekOfYear } from '#library/temporal.library.js';
@@ -28,6 +28,8 @@ const SLICK_UNIT_MAP = {
 	hh: 'hours', mi: 'minutes', ss: 'seconds',
 	ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds',
 } as const satisfies Record<string, string>;
+
+const RE_MERIDIEM = /^\s*(a|p)(?:\.?m\.?)?\s*$/i;
 
 /**
  * Adjusts a ZonedDateTime to the specified target ISO week-numbering year
@@ -107,9 +109,18 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 				const payload = { ...args };												// Clone to avoid mutating the user's object directly
 				normaliseFractionalDurations(payload);
 
+				const hasMeridiem = type === 'set' && (Object.hasOwn(payload, 'meridiem') || Object.hasOwn(payload, 'mer'));
+				const rawMeridiem = Object.hasOwn(payload, 'meridiem') ? payload.meridiem : payload.mer;
+				const merMatch = hasMeridiem && isString(rawMeridiem) ? rawMeridiem.match(RE_MERIDIEM) : null;
+				if (hasMeridiem && !merMatch) {
+					logError(`Invalid meridiem value '${String(rawMeridiem)}'. Expected 'am' or 'pm'.`, this.config);
+					state.errored = true;
+				}
+
 				zdt = Object.entries(payload)
 					.reduce<Temporal.ZonedDateTime>((currZdt, [key, adjust]) => {
-						if (key === 'timeZone' || key === 'calendar' || key === 'sphere') return currZdt;
+						if (key === 'timeZone' || key === 'calendar' || key === 'sphere' || (type === 'set' && (key === 'mer' || key === 'meridiem')))
+							return currZdt;
 
 						try {
 							if (++state.mutateDepth > 100) {
@@ -118,7 +129,7 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 								return currZdt;
 							}
 
-							if (type === 'set' && isString(adjust) && adjust !== 'start' && adjust !== 'mid' && adjust !== 'end') {
+							if (type === 'set' && isString(adjust) && !isNumeric(adjust) && adjust !== 'start' && adjust !== 'mid' && adjust !== 'end') {
 								const mapped = (SLICK_VALID_MAP as Record<string, string>)[singular(key)];
 								if (mapped) {
 									logError(`For relative Slick math, use the '${mapped}' snippet key instead of '${key}'.`, this.config);
@@ -250,7 +261,7 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 										const isIsoWeek = key === 'isoWeek' || key === 'isoweek' || key === 'wy' || key === 'woy';
 										return {
 											mutate: 'set',
-											offset: adjust,
+											offset: ifNumeric(adjust),
 											single: isTerm || (isTermPlugin && !isStandard) ? 'term' : (isIsoYear ? 'yw' : (isIsoWeek ? 'isoweek' : singular(key as string))),
 											term: isTerm ? (key as string) : (isTermPlugin ? key : undefined)
 										};
@@ -434,6 +445,14 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 							state.mutateDepth--;
 						}
 					}, zdt);
+
+				if (!state.errored && merMatch) {
+					const isPm = merMatch[1].toLowerCase() === 'p';
+					if (isPm && zdt.hour < 12)
+						zdt = zdt.with({ hour: zdt.hour + 12 });
+					else if (!isPm && zdt.hour >= 12)
+						zdt = zdt.with({ hour: zdt.hour - 12 });
+				}
 			}
 			else {
 				// 3. Return a new instance with the final state
