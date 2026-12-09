@@ -267,5 +267,30 @@ describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
       expect(sigA()).toBe(2);
       expect(sigB()).toBe(2);
     });
+
+    it('should ignore writes after disposal', () => {
+      const sig = toSignal<string>('disposed.write', 'initial');
+      (sig as any).dispose();
+      expect(sig('updated')).toBe('initial');
+      expect(getStorage<string>('disposed.write')).toBe('initial');
+    });
+
+    it('should retain sequence tracking when disposed during an in-flight write', () => {
+      const sigA = toSignal<number>('disposed.inflight', 0);
+      let sigB: ReturnType<typeof toSignal<number>> | undefined;
+      const consumer = {
+        notifyDirty() {
+          if (sigA.get() === 1 && !sigB) {
+            (sigA as any).dispose();
+            sigB = toSignal<number>('disposed.inflight', 0);
+            sigB(2);
+          }
+        },
+        notifyCheckDirty() {},
+      };
+      sigA.addConsumer(consumer);
+      sigA(1);
+      expect(sigB?.()).toBe(2);
+    });
   });
 });

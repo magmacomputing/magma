@@ -18,23 +18,41 @@ interface StorageSignalBinding {
 	defaultValue: any;
 }
 
+interface WriteSeqEntry {
+	seq: number;
+	inFlight: number;
+}
+
 const STORAGE_SUBSCRIBERS = new Map<Storage, Map<string, Set<StorageSignalBinding>>>();
-const STORAGE_WRITE_SEQ = new WeakMap<object, Map<string, number>>();
+const STORAGE_WRITE_SEQ = new WeakMap<object, Map<string, WriteSeqEntry>>();
 let storageListenerRegistered = false;
 
-function bumpWriteSeq(area: object, key: string): number {
+function acquireWriteSeq(area: object, key: string): WriteSeqEntry {
 	let seqMap = STORAGE_WRITE_SEQ.get(area);
 	if (!seqMap) {
 		seqMap = new Map();
 		STORAGE_WRITE_SEQ.set(area, seqMap);
 	}
-	const next = (seqMap.get(key) ?? 0) + 1;
-	seqMap.set(key, next);
-	return next;
+	let entry = seqMap.get(key);
+	if (!entry) {
+		entry = { seq: 0, inFlight: 0 };
+		seqMap.set(key, entry);
+	}
+	entry.seq += 1;
+	entry.inFlight += 1;
+	return entry;
 }
 
-function getWriteSeq(area: object, key: string): number {
-	return STORAGE_WRITE_SEQ.get(area)?.get(key) ?? 0;
+function cleanupWriteSeq(area: object, key: string): void {
+	const seqMap = STORAGE_WRITE_SEQ.get(area);
+	const entry = seqMap?.get(key);
+	if (!entry || entry.inFlight > 0)
+		return;
+	if (STORAGE_SUBSCRIBERS.get(area as Storage)?.has(key))
+		return;
+	seqMap!.delete(key);
+	if (seqMap!.size === 0)
+		STORAGE_WRITE_SEQ.delete(area);
 }
 
 function ensureStorageListener(): void {
@@ -132,19 +150,27 @@ export function toSignal<T>(key: string, defaultValue?: T): WritableSignal<T> {
 				areaSubscribers.delete(key);
 				if (areaSubscribers.size === 0)
 					STORAGE_SUBSCRIBERS.delete(boundStorage);
-				STORAGE_WRITE_SEQ.get(boundStorage)?.delete(key);
+				cleanupWriteSeq(boundStorage, key);
 			}
 		}
 	};
 
 	const writeBinding = (val: T): boolean => {
+		if (isDisposed)
+			return false;
 		const persisted = setStorage(key, val, {}, boundStorage);
 		if (!persisted && hasPersistentBackend)
 			return false;
-		const mySeq = bumpWriteSeq(boundStorage, key);
-		sig.set(val);
-		if (getWriteSeq(boundStorage, key) === mySeq)
-			notifyStorageSubscribers(boundStorage, key, val, binding);
+		const entry = acquireWriteSeq(boundStorage, key);
+		const mySeq = entry.seq;
+		try {
+			sig.set(val);
+			if (entry.seq === mySeq)
+				notifyStorageSubscribers(boundStorage, key, val, binding);
+		} finally {
+			entry.inFlight -= 1;
+			cleanupWriteSeq(boundStorage, key);
+		}
 		return persisted;
 	};
 
