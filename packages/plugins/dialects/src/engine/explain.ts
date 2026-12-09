@@ -8,7 +8,10 @@ import { GO_TOKEN_REGEX } from '../compiler/go.compiler.js';
 import { MYSQL_SPECIFIERS } from '../compiler/mysql.compiler.js';
 import { DOTNET_TOKENS, normalizeDotNetMask, unescapeDotNetQuoted } from '../compiler/dotnet.compiler.js';
 import { tokenizeSheetMask } from '../compiler/sheet.compiler.js';
+import { TEMPO_TOKENS, TEMPO_TO_LDML_MAP } from '../compiler/tempo.compiler.js';
 import type { ExplainResult, ExplainedToken, ExplainOptions } from '../types.js';
+
+const RE_TEMPO_EXPLAIN = new RegExp(`'(''|[^'])*'|(${TEMPO_TOKENS.join('|')})`, 'g');
 
 export type { ExplainedToken, ExplainResult, ExplainOptions };
 
@@ -855,6 +858,33 @@ export function explain(mask: string, dialectOrOptions?: any): ExplainResult {
 				pattern += tempo || appendLiteral(raw);
 				tokens.push({ source: raw, tempo, desc });
 			}
+			break;
+		}
+
+		case DIALECT.Tempo: {
+			let lastIndex = 0;
+			for (const match of mask.matchAll(RE_TEMPO_EXPLAIN)) {
+				const index = match.index!;
+				if (index > lastIndex)
+					pattern += appendLiteral(mask.slice(lastIndex, index));
+
+				const raw = match[0];
+				const token = match[2];
+				if (token) {
+					const ldml = TEMPO_TO_LDML_MAP[token as keyof typeof TEMPO_TO_LDML_MAP];
+					const info = ldml ? LDML_EXPLAIN_MAP[ldml] : undefined;
+					const tempoTok = `{${token}}`;
+					const desc = token === 'tz' ? 'Time zone identifier (e.g. UTC, Australia/Sydney)' : (info?.desc ?? token);
+					pattern += tempoTok;
+					tokens.push({ source: token, tempo: tempoTok, desc });
+				} else {
+					const inner = raw.length === 2 && raw === "''" ? "'" : raw.slice(1, -1).replace(RE_LDML_ESCAPED_QUOTE, "'");
+					pattern += appendLiteral(inner);
+				}
+				lastIndex = index + raw.length;
+			}
+			if (lastIndex < mask.length)
+				pattern += appendLiteral(mask.slice(lastIndex));
 			break;
 		}
 

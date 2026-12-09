@@ -11,7 +11,7 @@ import { setPatterns } from '../engine/engine.pattern.js';
 import { logWarn, logDebug, logError } from './support.util.js';
 
 import { registerPlugin } from '../plugin/plugin.util.js';
-import { registerTerm } from '../plugin/term/term.util.js';
+import type { registerTerm } from '../plugin/term/term.util.js';
 import type { TermPlugin } from '../plugin/term/term.type.js';
 import type { Tempo } from '../tempo.class.js';
 
@@ -362,15 +362,27 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							}
 						};
 
+						const register = (term: TermPlugin, targetState: any) => {
+							const termMod = getRuntime().modules['TermModule'] as { registerTerm: typeof registerTerm } | undefined;
+							if (!isFunction(termMod?.registerTerm)) {
+								if (_lifecycle.initialising) {
+									const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
+									pending.push(term);
+									return;
+								}
+								throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
+							}
+							termMod.registerTerm(term, targetState);
+						};
 						const hasTermInState = state.pluginsDb?.terms?.some((t: TermPlugin) => t?.key === config.key) ?? false;
 						if (rt.termMap.get(config.key) === config) {
 							if (!isEmpty(resolvedOptions)) {
 								rt.termMap.set(config.key, termConfig);
 								if (config.scope) rt.termMap.set(config.scope, termConfig);
-								registerTerm(termConfig, state);
+								register(termConfig, state);
 								syncTermAliases();
 							} else if (!hasTermInState) {
-								registerTerm(termConfig, state);
+								register(termConfig, state);
 								syncTermAliases();
 							}
 							return;
@@ -383,10 +395,10 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 								if (!isEmpty(resolvedOptions)) {
 									rt.termMap.set(config.key, termConfig);
 									if (config.scope) rt.termMap.set(config.scope, termConfig);
-									registerTerm(termConfig, state);
+									register(termConfig, state);
 									syncTermAliases();
 								} else if (!hasTermInState) {
-									registerTerm(termConfig, state);
+									register(termConfig, state);
 									syncTermAliases();
 								}
 								return;
@@ -416,7 +428,7 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							rt.versions[`${name}Term`] = config.version;
 						}
 
-						registerTerm(termConfig, (TempoClass as any)[$Internal]());
+						register(termConfig, (TempoClass as any)[$Internal]());
 
 						// 1a. sync with alias engine
 						syncTermAliases();

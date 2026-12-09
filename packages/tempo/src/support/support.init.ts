@@ -11,12 +11,12 @@ import { ScopedSet } from '#library/scopedset.class.js';
 import { ownEntries, hasOwn, hasNoneOf, defineProp, flattenObject } from '#library/primitive.library.js';
 import { parseLogLevel } from '#library/logger.class.js';
 import { evaluate } from '#library/evaluation.library.js';
-import { coerceGeo } from '#library/mapper.library.js';
+import type { coerceGeo } from '#library/mapper.core.js';
 import { BoundedCache, isBoundedCache } from '#library/cache.class.js';
 import { WeakCache } from '#library/weakcache.class.js';
 
 import { getRuntime } from './support.runtime.js';
-import { setProperty, setProperties, create, collect, normalizeLayoutOrder, resolveMonthDay, logError, generateLocalizedSnippets } from './support.util.js';
+import { setProperty, setProperties, create, collect, normalizeLayoutOrder, resolveMonthDay, logError, logWarn, generateLocalizedSnippets } from './support.util.js';
 import { sym, Token } from './support.symbol.js';
 import { Match, Snippet, Layout, Event, Period, Ignore, Default } from './support.default.js';
 import { STATE } from './support.enum.js';
@@ -482,7 +482,13 @@ export function extendState(state: t.Internal.State, options: t.Options): boolea
 			case 'lng':
 			case 'lon':
 			case 'long': {
-				const geoConfig = coerceGeo(options);
+				const geoMod = getRuntime().modules['GeoModule'] as { coerceGeo: typeof coerceGeo } | undefined;
+				if (!geoMod?.coerceGeo) {
+					if (getRuntime().modules['Tempo'])
+						logWarn(`Geo option '${optKey}' ignored because GeoModule is not registered. Register it via Tempo.use(GeoModule).`, state.config);
+					break;
+				}
+				const geoConfig = geoMod.coerceGeo(options);
 				if (geoConfig)
 					setProperty(state.config, 'geo', geoConfig);
 

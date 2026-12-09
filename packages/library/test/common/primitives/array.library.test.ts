@@ -1,4 +1,4 @@
-import { byKey, sortKey } from '#library/array.library.js';
+import { byKey, byLkp, sortKey } from '#library/array.library.js';
 
 describe('Array Library', () => {
 	describe('byKey', () => {
@@ -15,6 +15,28 @@ describe('Array Library', () => {
 			const grouped = byKey(sparseArr, itm => (itm === undefined ? 'missing' : 'present'));
 			expect(grouped.present).toEqual([1, 4]);
 			expect(grouped.missing).toEqual([undefined, undefined]);
+		});
+
+		it('should preserve distinct grouping keys for null, Set, Map, and RegExp fields', () => {
+			const nullEmpty = byKey([{ k: null }, { k: '' }, { k: 'null' }], 'k');
+			expect(Object.keys(nullEmpty)).toHaveLength(3);
+
+			const sets = byKey([{ tag: new Set(['a']) }, { tag: new Set(['b']) }], 'tag');
+			expect(Object.keys(sets)).toHaveLength(2);
+
+			const maps = byKey([{ tag: new Map([['k', 1]]) }, { tag: new Map([['k', 2]]) }], 'tag');
+			expect(Object.keys(maps)).toHaveLength(2);
+
+			const regexps = byKey([{ tag: /a/i }, { tag: /b/g }], 'tag');
+			expect(Object.keys(regexps)).toHaveLength(2);
+
+			const symA = Symbol('x');
+			const symB = Symbol('x');
+			const syms = byKey([{ tag: symA }, { tag: symB }], 'tag');
+			expect(Object.keys(syms)).toHaveLength(2);
+
+			const lkp = byLkp([{ id: 42, name: 'Ada' }], 'id');
+			expect(lkp[42]?.name).toBe('Ada');
 		});
 	});
 

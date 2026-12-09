@@ -3,7 +3,7 @@ import { capitalize } from '#library/string.library.js';
 import { secure } from '#library/proxy.library.js';
 import { isReference, isUndefined, isString, isSymbol, isCallable, isSafeKey, isBranded } from '#library/assertion.library.js';
 import { hasOwn, hasKey } from '#library/primitive.library.js';
-import { registerSerializable } from '#library/serialize.library.js';
+import { registerSerializable } from '#library/runtime/serialize/serialize.core.js';
 import { registerType, getSafeTag } from '#library/type.library.js';
 import type { Constructor, Type } from '#library/type.library.js';
 

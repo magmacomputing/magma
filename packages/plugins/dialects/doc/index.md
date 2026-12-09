@@ -18,7 +18,7 @@ It provides transparent drop-in compatibility shims, multi-candidate fallback pa
 - **Multi-Candidate Fallback Parsing**: `Tempo.fromFormats(input, masks[])` tries candidates in order and returns on first successful match.
 - **Automated Dialect Ingestion**: `.explain(mask)` translates any legacy format mask into equivalent native Tempo `{token}` syntax with reasoning metadata.
 - **Bidirectional Transpilation**: `.convert(mask, from, to)` converts format strings directly between any two supported dialects.
-- **9 Supported Dialects**: LDML (Luxon/date-fns), strftime (POSIX/C/Python), Moment/Day.js, Oracle/SQL, PHP, Go, MySQL, .NET, and Spreadsheet (Excel/Sheets).
+- **10 Supported Dialects**: LDML (Luxon/date-fns), strftime (POSIX/C/Python), Moment/Day.js, Oracle/SQL, PHP, Go, MySQL, .NET, Spreadsheet (Excel/Sheets), and unbraced simple-mask Tempo (`'tempo'`).
 - **Lazy-Evaluated & Immutable**: Zero overhead until invoked; `Tempo.dialects` is recursively frozen against tampering.
 
 ---
@@ -74,10 +74,15 @@ console.log(t.toFormat('dd LLL yyyy')); // "24 Oct 2026"
 | `'mysql'` | `DIALECT.Mysql` | `'mariadb'` | `%Y-%m-%d %H:%i:%s` | MySQL, MariaDB (`DATE_FORMAT`) |
 | `'dotnet'` | `DIALECT.DotNet` | `'csharp'`, `'.net'`, `'c#'` | `yyyy-MM-dd HH:mm:ss.fff` | .NET, C#, PowerShell (`DateTime.ToString`) |
 | `'sheet'` | `DIALECT.Sheet` | `'spreadsheet'`, `'excel'`, `'sheets'` | `yyyy-mm-dd hh:mm:ss AM/PM` | Microsoft Excel, Google Sheets, LibreOffice Calc |
+| `'tempo'` | `DIALECT.Tempo` | — | `yyyy-mm-dd hh:mi:ss` | Unbraced simple Tempo masks (without `{...}` or `:modifiers`) |
+
+> [!NOTE]
+> **When to Use `dialect: 'tempo'`**
+> The `'tempo'` dialect is intended for **simple, brace-free masks** (e.g. `t.format('yyyy-mm-dd', { dialect: 'tempo' })` or `Tempo.fromFormat('25/08/2026', 'dd/mm/yyyy', { dialect: 'tempo' })`) where you want to stay on Tempo's token vocabulary (`mm` = month, `mi` = minute, `wkd` = weekday, `mon` = month name) while avoiding `{...}` keystrokes. Wrap any literal prose in single quotes (e.g. `"'Today is' wkd, dd mmm yyyy"`). Whenever you need **`:modifiers`** (`{mon:short}`), **unquoted prose**, **Term tokens** (`{#fiscal}`), or **`{intl.*}` / `{geo.*}`**, use Tempo's native `{token:modifier}` braced syntax.
 
 > [!TIP]
 > **Native Tempo Syntax is Optimal**
-> While the Dialects plugin provides seamless interoperability with legacy format masks, **native Tempo braced syntax (`{token}`) remains the most performant, lightweight, and expressive choice**. Native Tempo syntax runs in Core with zero plugin dependencies, and provides rich capabilities unavailable in external token systems—including custom Terms, dynamic dot namespaces (`{geo.city}`), localized modifiers (`{dow:locale}`, `{hh:locale:raw}`), and regional `{intl.*}` property interpolation.
+> While the Dialects plugin provides seamless interoperability with legacy format masks, **native Tempo braced syntax (`{token:modifier}`) remains the most performant, lightweight, and expressive choice**. Native Tempo syntax runs directly in `tempo-kit` (`FormatModule` / `ParseModule`) with zero third-party dialect plugin dependencies, and provides rich capabilities unavailable in external token systems—including custom Terms, dynamic dot namespaces (`{geo.city}`), localized modifiers (`{dow:locale}`, `{hh:locale:raw}`), and regional `{intl.*}` property interpolation.
 
 ---
 

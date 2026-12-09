@@ -99,6 +99,10 @@ export interface DialectsInstanceNamespace {
 	 */
 	sheet(mask: string): string;
 	/**
+	 * Formats this instance using unbraced simple Tempo masks (e.g. 'yyyy-mm-dd hh:mi:ss').
+	 */
+	tempo(mask: string): string;
+	/**
 	 * Formats this instance using a specified dialect mask.
 	 */
 	format(mask: string, dialect?: DialectInput): string;

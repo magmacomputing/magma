@@ -1,4 +1,5 @@
-import { stringify, objectify, cloneify, registerSerializable, fastDigest } from '#library/serialize.library.js';
+import { stringify, objectify, cloneify, registerSerializable, storageReplacer, storageReviver } from '#library/serialize.library.js';
+import { fastDigest } from '#library/cipher.library.js';
 import { isBigInt } from '#library/assertion.library.js';
 
 describe('serialize.library', () => {
@@ -477,6 +478,75 @@ describe('serialize.library', () => {
 			expect(restored.coords.latitude).toBe(-28.807);
 			expect(restored.coords.longitude).toBe(153.302);
 			expect(restored.timestamp).toBe(1773651260108);
+		});
+
+		it('should round-trip JSON-like strings (1e3, 1e400, [1]) without losing string type while keeping hello unquoted', () => {
+			expect(stringify('hello')).toBe('hello');
+			expect(objectify(stringify('hello'))).toBe('hello');
+
+			for (const sample of ['1e3', '1e400', '[1]', '{"a":1}', 'true', 'false', 'null', 'a"b', 'a\\b', 'line1\nline2']) {
+				expect(objectify(stringify(sample))).toBe(sample);
+			}
+		});
+
+		it('should decode nested escaped tilde strings only once in arrays and objects', () => {
+			expect(objectify(stringify(['~n42']))).toEqual(['~n42']);
+			expect(objectify(stringify({ tag: '~n42', real: 42n }))).toEqual({ tag: '~n42', real: 42n });
+		});
+
+		it('should preserve precision for non-safe-integer BigInts in non-compact mode while keeping 123n numeric', () => {
+			expect(stringify(123n, { compact: false })).toBe('{"$BigInt":123}');
+			expect(objectify(stringify(9007199254740993n, { compact: false }))).toBe(9007199254740993n);
+			expect(objectify(stringify(-9007199254740993n, { compact: false }))).toBe(-9007199254740993n);
+		});
+
+		it('should round-trip symbol descriptions with percent encodings, closing parens, newlines, and non-ASCII object keys', () => {
+			expect(objectify(stringify(Symbol.for('%20')))).toBe(Symbol.for('%20'));
+			expect(objectify(stringify(Symbol.for('%20'), { compact: false }))).toBe(Symbol.for('%20'));
+			expect(objectify(stringify(Symbol.for('a)b')))).toBe(Symbol.for('a)b'));
+			expect(objectify(stringify(Symbol.for('line1\nline2')))).toBe(Symbol.for('line1\nline2'));
+
+			const obj = { café: 1, '~field': 2, '@(tenant)': 3 };
+			expect(objectify(stringify(obj))).toEqual(obj);
+		});
+
+		it('should reject appended payloads on signed strings (cryptographic MAC)', () => {
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				const secret = 'mac-secret';
+				const signed = stringify('hello', { signed: true, secret });
+				const appended = `${signed}!`;
+				expect(objectify(appended, { secret })).toBe(appended);
+				expect(() => objectify(appended, { secret, throwOnError: true })).toThrow(/signature verification failed/);
+			} finally {
+				warnSpy.mockRestore();
+			}
+		});
+
+		it('should preserve symbol-keyed plain objects and literal ~y@@(...) strings in storageReplacer/storageReviver', () => {
+			const sym = Symbol.for('custom');
+			const data = {
+				registry: { layouts: { [sym]: 'yyyy-mm-dd', '~y@(tenant)': 1 } },
+				literalMarker: '~y@@(custom)',
+			};
+			const json = JSON.stringify(data, storageReplacer);
+			const restored = JSON.parse(json, storageReviver);
+			expect(restored.registry.layouts[sym]).toBe('yyyy-mm-dd');
+			expect(restored.registry.layouts['~y@(tenant)']).toBe(1);
+			expect(restored.literalMarker).toBe('~y@@(custom)');
+
+			expect(objectify<any>('{"@@(custom)":1}')[Symbol.for('custom')]).toBe(1);
+			const dupA = Symbol('x');
+			const dupB = Symbol('x');
+			expect(() => JSON.stringify({ [dupA]: 1, [dupB]: 2 }, storageReplacer)).toThrow(/duplicate local symbol key/);
+			expect(() => stringify({ [dupA]: 1, [dupB]: 2 })).toThrow(/duplicate encoded property key/);
+			expect(() => stringify(new WeakMap())).toThrow(TypeError);
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				expect(() => objectify({}, { requireSigned: true, throwOnError: true })).toThrow(/non-string input rejected/);
+			} finally {
+				warnSpy.mockRestore();
+			}
 		});
 	});
 

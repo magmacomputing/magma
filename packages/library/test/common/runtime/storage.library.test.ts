@@ -1,4 +1,4 @@
-import { getStorage, setStorage, clearStorage, nodeStorage, createMemoryStorage, toSignal } from '#library/storage.library.js';
+import { getStorage, setStorage, clearStorage, selStorage, nodeStorage, createMemoryStorage, toSignal } from '#library/storage.library.js';
 
 describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
   const envKey = 'TEST_ENV_FALLBACK_KEY';
@@ -235,6 +235,62 @@ describe('Storage Tombstone & BoundedCache Integration (NodeJS)', () => {
       const sig = toSignal<string | null>('nullable.key', 'fallback');
       expect(sig()).toBeNull();
       expect(getStorage('nullable.key')).toBeNull();
+    });
+
+    it('should not delete an existing value when setStorage receives a non-stringable value', () => {
+      expect(setStorage('fn.guard', 'keep_me')).toBe(true);
+      expect(() => setStorage('fn.guard', (() => {}) as any)).toThrow(TypeError);
+      expect(getStorage<string>('fn.guard')).toBe('keep_me');
+    });
+
+    it('should keep Node signals synchronized across selStorage() calls', () => {
+      const sigA = toSignal<string>('node.shared', 'a');
+      selStorage('session');
+      const sigB = toSignal<string>('node.shared');
+      sigB('b');
+      expect(sigA()).toBe('b');
+      selStorage('local');
+    });
+
+    it('should not overwrite a nested peer write with a stale outer value', () => {
+      const sigA = toSignal<number>('nested.seq', 0);
+      const sigB = toSignal<number>('nested.seq', 0);
+      const consumer = {
+        notifyDirty() {
+          if (sigA.get() === 1)
+            sigB(2);
+        },
+        notifyCheckDirty() {},
+      };
+      sigA.addConsumer(consumer);
+      sigA(1);
+      expect(sigA()).toBe(2);
+      expect(sigB()).toBe(2);
+    });
+
+    it('should ignore writes after disposal', () => {
+      const sig = toSignal<string>('disposed.write', 'initial');
+      (sig as any).dispose();
+      expect(sig('updated')).toBe('initial');
+      expect(getStorage<string>('disposed.write')).toBe('initial');
+    });
+
+    it('should retain sequence tracking when disposed during an in-flight write', () => {
+      const sigA = toSignal<number>('disposed.inflight', 0);
+      let sigB: ReturnType<typeof toSignal<number>> | undefined;
+      const consumer = {
+        notifyDirty() {
+          if (sigA.get() === 1 && !sigB) {
+            (sigA as any).dispose();
+            sigB = toSignal<number>('disposed.inflight', 0);
+            sigB(2);
+          }
+        },
+        notifyCheckDirty() {},
+      };
+      sigA.addConsumer(consumer);
+      sigA(1);
+      expect(sigB?.()).toBe(2);
     });
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "tempo-lib",
-  "version": "5.1.1",
+  "version": "5.2.0",
   "description": "Shared utility library for Tempo",
   "author": "Magma Computing Solutions",
   "license": "MIT",
@@ -285,7 +285,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "npm run clean && tempo-cli tsc -b",
-    "clean": "node bin/clean.mjs",
+    "clean": "tempo-cli rm dist",
     "prepublishOnly": "tempo-cli prepublish"
   },
   "dependencies": {

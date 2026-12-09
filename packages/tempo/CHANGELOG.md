@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0] - 2026-12-09
+
+### Added
+- **`.with()` Mutation Alias (`tempo.class.ts`, `module.mutate.ts`, `engine.normalizer.ts`)**: Added `.with()` as a `@hidden` ergonomic alias for `.set()`, aligning with `Temporal.ZonedDateTime.prototype.with()` and existing `.plus()` / `.minus()` / `.sub()` aliases across `Tempo` instances and `AliasContext`.
+- **`mer` / `meridiem` & Numeric-String Field Support in `.set()` / `.with()` (`module.mutate.ts`, `tempo.type.ts`)**: Added order-independent `mer` / `meridiem` (`am`, `pm`, `a`, `p`, `a.m.`, `p.m.`, case-insensitive) support to `.set()` and `.with()`, overriding 24-hour `hour` values (e.g., `{ hour: 15, mer: 'am' }` → `03:00`), and enabled `ifNumeric()` coercion for numeric string fields (e.g., `{ hour: '3', mer: 'pm' }` → `15:00`).
+- **Standalone Sandbox Subpath (`tempo-kit/sandbox`)**: Exported `SandboxModule` on the `tempo-kit/sandbox` subpath so `tempo-kit/core` users can opt into `Tempo.extend()` explicitly.
+
+### Changed
+- **Immutable `Tempo.Duration` (`module.duration.ts`, `tempo.type.ts`)**: Duration objects returned by `Tempo.duration()`, `t.until()`, `.balance()`, `.scale()`, `.multiply()`, and `.divide()` are now frozen via `Object.freeze()`, with `Tempo.Duration` properties marked `readonly`. Callers that previously mutated fields (e.g., `dur.iso = ...` or `dur.unit = ...`) should treat `Tempo.Duration` as immutable.
+- **Stored & Discovery Geolocation Hydration (`module.geo.ts`)**: `GeoModule.install()` now replays configuration when discovery options or stored `$Tempo` configuration supply geolocation coordinates before `GeoModule` registers, preserving `discovery` precedence over stored defaults.
+
 ## [5.1.1] - 2026-12-05
 
 ### Added
@@ -525,7 +536,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Format Type Validation**: Implemented compile-time IDE validation for Tempo's `.format()` string templates using a recursive template literal type validator (`ValidateFormat`). Augmented this with an extensible `TempoFormatTokens` interface, allowing plugins to register custom tokens (like `{term.quarter}`) without core modifications or type errors.
 
 ### Changed
-- **Documentation Navigation**: Restructured the VitePress navigation sidebar to include a dedicated **License Key Guide** section, prominently surfacing the guide for premium plugins. 
+- **Documentation Navigation**: Restructured the VitePress navigation sidebar to include a dedicated **License Key Guide** section, prominently surfacing the guide for premium plugins.
 - **Plugin Harvesting Pipeline**: Refactored the `harvest-plugins.mjs` build script to support modular multi-file plugin documentation. Implemented a robust `_` prefixing strategy (e.g., `.setup` -> `_setup`) and explicit directory collision detection to prevent silent overwrites in the flattened `9-plugins/` VitePress routing namespace.
 
 ### Fixed
@@ -635,7 +646,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Dynamic Format Tokens**: You can now define custom format evaluators in the global registry via `registry.tokens`. Custom tokens receive the native `Temporal.ZonedDateTime` instance and a `context` payload containing configuration and chained modifiers, allowing for completely custom parsing or seamless `Intl` delegation.
-- **Compound Token Modifiers**: The compound date tokens (`{dmy}`, `{mdy}`, `{ymd}`) now support `:yy` modifiers (e.g., `{dmy:yy}`) to safely truncate their internal year components to 2 digits. 
+- **Compound Token Modifiers**: The compound date tokens (`{dmy}`, `{mdy}`, `{ymd}`) now support `:yy` modifiers (e.g., `{dmy:yy}`) to safely truncate their internal year components to 2 digits.
 
 ### Deprecated
 - **Legacy 6-Digit Tokens**: The `*6` compound date tokens (e.g. `{dmy6}`, `{mdy6}`) have been effectively superseded by the `:yy` modifier and removed from public documentation. They will remain in the engine indefinitely to guarantee strict backwards compatibility.
@@ -788,8 +799,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.0.0] - 2026-06-07
 
 ### Changed (Breaking)
-- **Ticker Extraction**: The `TickerModule` has been extracted from the core Tempo library into a standalone, licensed premium plugin (`@magmacomputing/tempo-plugin-ticker`). It is no longer bundled with the open-source distribution. 
-- **ISO Getter Precision**: The `.iso` property getter has been upgraded from native `Date.toISOString()` to Temporal's `Instant.toString()`. This provides full ISO 8601 nanosecond precision and omits fractional seconds when they evaluate to exactly zero. 
+- **Ticker Extraction**: The `TickerModule` has been extracted from the core Tempo library into a standalone, licensed premium plugin (`@magmacomputing/tempo-plugin-ticker`). It is no longer bundled with the open-source distribution.
+- **ISO Getter Precision**: The `.iso` property getter has been upgraded from native `Date.toISOString()` to Temporal's `Instant.toString()`. This provides full ISO 8601 nanosecond precision and omits fractional seconds when they evaluate to exactly zero.
 - **Deprecated Boolean Debug Flag**: The `debug` configuration property no longer accepts `boolean` values (`true`/`false`). It has been strictly typed to accept numeric verbosity levels (matching the `LOG` enum) or lowercase string labels (e.g., `'trace'`, `'info'`).
 - **Internationalization Naming**: The legacy `intl.relativeTime` configuration object has been removed to align with ECMAScript standards. Please migrate to `intl.relativeTimeFormat`.
 - **Legacy Discovery Keys**: Dropped support for the legacy `term` and `plugin` initialization options in favor of strict schema adherence (use `terms` and `plugins` instead for consistency).
@@ -831,7 +842,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Parsing**: Resolved an engine edge-case where combining relative weekday modifiers with string-based period aliases (e.g., `<3 Wed afternoon`) would cause the parser to prematurely abort the relative offset, instead applying the period to the current system date.
-  
+
 ## [2.10.1] - 2026-05-22
 
 ### Added
@@ -845,7 +856,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **License Snapshot Resilience**: Implemented a safety guard in `Tempo.license` to normalize `raw.scopes` before iteration, eliminating potential runtime exceptions when scopes are absent.
 - **Cross-Platform Build Stability**: Updated the `resolve-types.ts` build script to utilize Node's native `fileURLToPath` for deterministic `__dirname` resolution across all operating systems.
 - **Local Dev Extensibility**: Allowed `LIC_SRC_DIR` to be overridden via environment variables in the type resolution script, supporting customized development workflows while maintaining strict production fallbacks.
-  
+
 ## [2.10.0] - 2026-05-11
 
 ### Added
@@ -913,20 +924,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pattern Compiler isolated test state**: Fixed state-leakage in `pattern_compiler_optimization.test.ts` by implementing `TempoRuntime.createScoped()` and `init({}, false)` within `beforeEach` hooks.
 
 ## [2.9.0] - 2026-05-06
-  
+
 ### Added
 - **Centralized Alias Architecture**: Finalized the migration to a unified `AliasEngine`. All event and period aliases are now managed through a centralized registry, providing a single source of truth across global and local contexts.
 - **Rich Alias Results**: Alias resolution now returns a structured `AliasResult` object containing exhaustive metadata, including the source (global/local), type (Event/Period), and specific resolution flags.
 - **Hardened Clock Snapping**: Standardized the resolution path for clock-like aliases (e.g. `8:00`). The engine now ensures absolute sub-second precision clearing (milliseconds, microseconds, and nanoseconds) when snapping to a time-string alias.
 - **Optimized Lifecycle Monitoring**: Implemented a version counter in the `AliasEngine`. Mutation operations now trigger a version increment, allowing `Tempo` instances to efficiently detect registry changes and rebuild internal regex patterns without expensive deep-cloning.
-  
+
 ### Changed
 - **Parser Context Consolidation**: Extracted the "host" facade construction from the main parsing loop into a dedicated `getResolutionContext` helper, improving maintainability and reducing Parser complexity.
 - **Decoupled Term Registration**: Refactored `Tempo.extend` and term-based alias registration to bypass legacy raw registries, while maintaining backward compatibility via a mirrored metadata view.
-  
+
 ### Fixed
 - **Documentation Server Stability**: Resolved VitePress 404 errors by correcting the `srcDir` configuration and implemented `srcExclude` to prevent build failures from dead links in non-documentation folders.
-  
+
 
 ## [2.8.0] - 2026-04-30
 
