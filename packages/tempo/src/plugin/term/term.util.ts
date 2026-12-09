@@ -778,15 +778,16 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 		const templateKeys = Object.keys(template);
 		const isEncodedTemplate = Boolean((template as any)[$DefinedRange])
 			|| templateKeys.some(k => k.includes('\0') || (groupBy.length > 1 && k.includes('\\')));
-		const targetParts = isEncodedTemplate
-			? rawParts.map(p => {
-				try {
-					return groupKeyPart(p);
-				} catch {
-					return String(p);
-				}
-			})
-			: rawParts.map(String);
+		let targetParts: string[];
+		if (isEncodedTemplate) {
+			try {
+				targetParts = rawParts.map(groupKeyPart);
+			} catch (err) {
+				(t.constructor as any)[TermError]?.(t.config, (err as Error)?.message ?? 'Invalid grouping criteria');
+				return [];
+			}
+		} else
+			targetParts = rawParts.map(String);
 		const groupKey = isEncodedTemplate && targetParts.length > 1
 			? targetParts.map(escapeGroupKey).join('.')
 			: targetParts.join('.');

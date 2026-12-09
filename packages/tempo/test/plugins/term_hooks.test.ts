@@ -564,6 +564,12 @@ describe('Term Plugin Lifecycle Hooks (Phase 1)', () => {
 		cyclic.self = cyclic;
 		const catchBase = new Tempo('2026-03-15T00:00:00Z', { catch: true });
 		expect(resolveCycleWindow(catchBase, { plain: [{ name: 'ok', start: '01-01', end: '12-31' }] }, { groupBy: ['tag'], tag: cyclic } as any)).toEqual([]);
+
+		const encodedObjTag = byKey([
+			{ name: 'objStr', tag: '[object Object]', start: '01-01', end: '12-31' },
+			{ name: 'boolOne', tag: true, start: '01-01', end: '12-31' },
+		], 'tag');
+		expect(resolveCycleWindow(catchBase, encodedObjTag, { groupBy: ['tag'], tag: cyclic } as any)).toEqual([]);
 	});
 });
 
