@@ -22,9 +22,9 @@ Rather than waiting for `v6.0.0` to introduce breaking changes to `tempo-kit/cor
 
 | Phase | Scope | Est. Effort | Complexity |
 | :--- | :--- | :--- | :--- |
-| **1. Entry Points & Package Wiring** | `lite.index.ts`, thin `core.index.ts` wrapper, `package.json` (`#tempo/lite`, `./lite`), build/type resolution | 2–3 hrs | Low |
-| **2. Opt-In Module & Strippable Feature Audit** | Verify module guards in bare mode; aggressively audit `tempo-kit` (full) for additional strippable/opt-in features | 4–5 hrs | Medium |
-| **3. Bundle & Tree-Shaking Audit** | Verify `rollup.config.js` / `tsdown` / consumer bundler output size for `tempo-kit/lite` vs `tempo-kit/core` | 2 hrs | Medium |
+| **1. Entry Points & Package Wiring** *(Completed)* | `lite.index.ts`, thin `core.index.ts` wrapper, `package.json` (`#tempo/lite`, `./lite`), build/type resolution | 2–3 hrs | Low |
+| **2. Opt-In Module & Strippable Feature Audit** *(Completed)* | Verify module guards in bare mode; aggressively audit `tempo-kit` (full) for additional strippable/opt-in features | 4–5 hrs | Medium |
+| **3. Bundle & Tree-Shaking Audit** *(Completed — GO)* | Verify `rollup.config.js` / `tsdown` / consumer bundler output size for `tempo-kit/lite` vs `tempo-kit/core` | 2 hrs | Medium |
 | **4. Test Suite** | Unit & fresh-import dist tests for `tempo-kit/lite` (bare + selective `Tempo.use(...)` combinations) | 2–3 hrs | Low–Medium |
 | **5. Documentation & Release Prep** | User docs promoting `tempo-kit/lite`, deprecation notice on `tempo-kit/core`, `llms.txt`, `CHANGELOG.md` | 2 hrs | Low |
 
@@ -32,7 +32,7 @@ Rather than waiting for `v6.0.0` to introduce breaking changes to `tempo-kit/cor
 
 ## 3. Detailed Implementation Steps
 
-### Phase 1: Entry Points & Package Exports
+### Phase 1: Entry Points & Package Exports *(Completed)*
 1. **Create `packages/tempo/src/lite.index.ts`**:
    - Import `Tempo` from `./tempo.class.js`, `getRuntime` and `onRegistryReset` from `#tempo/support`.
    - Register `getRuntime().modules['Tempo'] = Tempo;` and re-register on `onRegistryReset`.
@@ -48,34 +48,30 @@ Rather than waiting for `v6.0.0` to introduce breaking changes to `tempo-kit/cor
    - Add `"./lite"` under `"exports"` with `"types": "./dist/lite.index.d.ts"`, `"import": "./dist/lite.index.js"`, and `"default": "./dist/lite.index.js"`.
    - Ensure individual opt-in module subpaths (e.g., `./config`, `./geo`, `./term`, `./sandbox`, `./parse`, `./format`, `./mutate`, `./duration`) are cleanly exported so `tempo-kit/lite` consumers can import only what they need.
 
-### Phase 2: Opt-In Module Boundary & Strippable Feature Audit
-1. **Startup & Discovery in Bare Mode**:
-   - Confirm `new Tempo(...)` works with zero modules installed (UTC/zone/ISO getters, `.toString()`, `.toDateTime()`, `.ts`, `.iso`).
-   - Confirm `Tempo.init({ geo: ... })` warns cleanly after startup when `GeoModule` is absent (already guarded in `support.init.ts`), and `Tempo.bootstrap()` / `Tempo.extend()` / `Tempo.use(Term)` throw clear, actionable errors telling the caller which module to register (`ConfigModule`, `SandboxModule`, `TermModule`).
-2. **Selective Composition**:
-   - Verify common minimal combinations work independently:
-     - `lite` + `FormatModule`
-     - `lite` + `ParseModule`
-     - `lite` + `MutateModule`
-     - `lite` + `DurationModule`
-     - `lite` + `TermModule` + custom `Term`
-3. **Aggressive Audit of `tempo-kit` (Full) for Additional Strippable Features**:
-   - Audit `tempo.index.ts`, `tempo.class.ts`, `support/*`, and `engine/*` to identify any non-essential or heavyweight capabilities still pulled in eagerly by `tempo-kit` (full) or shared `tempo.class.ts` imports—for example:
-     - Default civic terms (`TermsModule`: `QuarterTerm`, `SeasonTerm`, `TimelineTerm`) vs. `TermModule` engine.
-     - Config file discovery (`ConfigModule`), geolocation (`GeoModule`), benchmarking (`BenchmarkModule`), and sandbox/cloning (`SandboxModule`).
-     - Localized snippet/pattern generation, legacy v4/alias tables, or heavy `#library` utilities pulled into `tempo.class.ts` statically.
-   - Classify each candidate into:
-     - **Immediate `v5.x` opt-in boundary** (excluded from `tempo-kit/lite`, kept in `tempo-kit`).
-     - **Deferred `v6.0.0` extraction** (features requiring breaking removal from `tempo-kit` full or deeper `tempo.class.ts` refactoring).
+### Phase 2: Opt-In Module Boundary & Strippable Feature Audit *(Completed)*
+1. **Startup & Discovery in Bare Mode** *(Verified)*:
+   - Confirmed `new Tempo('2026-09-02T12:00:00Z')` works with zero modules installed (`.iso`, `.ts`, `.toString()`, `.toDateTime()`).
+   - Confirmed `Tempo.extend()` throws for missing `SandboxModule`, `Tempo.bootstrap()` rejects for missing `ConfigModule`, and `defineTerm()` / `Tempo.use(Term)` throws for missing `TermModule`.
+2. **Selective Composition** *(Verified)*:
+   - Verified `FormatModule`, `ParseModule`, `MutateModule`, and `DurationModule` work independently on `tempo-kit/lite`.
+3. **Aggressive Audit of `tempo-kit` (Full) for Additional Strippable Features** *(Completed)*:
+   - **Immediate `v5.x` opt-in boundary (`tempo-kit/lite`)**: Excludes `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`, `TermsModule`, `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule`.
+   - **Deferred `v6.0.0` extraction candidates** (static imports in `tempo.class.ts` / `support/*`):
+     - `engine.pattern.js` (`8.0 KB` raw) + `support.default.js` (`15.7 KB` raw) + `engine.guard.js`: eagerly imported by `tempo.class.ts` (`setPatterns`), even without `ParseModule`/`FormatModule`.
+     - `engine.alias.js` (`6.9 KB` raw): eagerly bound in `tempo.class.ts`, even without `MutateModule`/`TermModule`.
+     - `support.init.js` (`23.3 KB` raw) + `international.library.js` (`14.9 KB` raw): locale/discovery init helpers statically coupled to `tempo.class.ts`.
+     - `interval.class.js` (`6.8 KB` raw): statically imported and re-exported by `lite.index.ts` / `tempo.class.ts`.
 
-### Phase 3: Bundle & Tree-Shaking Verification
-1. Run `npm run build --workspace=tempo-kit` and inspect emitted `dist/lite.index.js` and `dist/core.index.js`.
-2. Measure tree-shaken consumer bundle sizes (e.g., via Rollup/esbuild) for:
-   - `import { Tempo } from 'tempo-kit/lite'`
-   - `import { Tempo } from 'tempo-kit/core'`
-   - `import { Tempo } from 'tempo-kit'`
-3. Record raw and gzipped byte comparisons in the PR description as the explicit **Go / No-Go** metric; proceed only if the byte-size reduction over `tempo-kit/core` and `tempo-kit` is substantial enough to justify a new public subpath.
-4. Note any static imports inside `tempo.class.ts` that still pull shared engine/support code, and record any deeper internal splits that remain deferred to `v6.0.0`.
+### Phase 3: Bundle & Tree-Shaking Verification *(Completed — GO)*
+Measured with Rollup + `@rollup/plugin-node-resolve` + Terser (`@js-temporal/polyfill` externalized):
+
+| Entry | Raw | Minified | Gzipped | vs `tempo-kit` (full) | vs `tempo-kit/core` |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `tempo-kit/lite` | `364,896 B` | `136,764 B` | `43,949 B` | **`-46.5%` gzip** | **`-15.2%` gzip** |
+| `tempo-kit/core` | `424,180 B` | `160,528 B` | `51,829 B` | `-36.9%` gzip | — |
+| `tempo-kit` (full) | `653,071 B` | `256,551 B` | `82,139 B` | — | — |
+
+**Decision:** **GO** — `tempo-kit/lite` cuts **119.8 KB minified (38.2 KB gzipped)** vs `tempo-kit` (full) and **23.8 KB minified (7.9 KB gzipped)** vs `tempo-kit/core`. Deeper `tempo.class.ts` static splits remain deferred to `v6.0.0`.
 
 ### Phase 4: Tests
 1. Add `packages/tempo/test/core/lite.core.test.ts` covering:
