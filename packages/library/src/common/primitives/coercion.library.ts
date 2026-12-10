@@ -59,11 +59,15 @@ export function asString<T>(str?: T) {
 				? str
 				: isReference(str)
 					? JSON.stringify(str, (_, v) =>
-						isBigInt(v)
-							? `\0bi:${v}`
-							: isRegExp(v)
-								? `\0re:/${v.source}/${v.flags}`
-								: v,
+						isString(v)
+							? v.startsWith('\0')
+								? `\0str:${v}`
+								: v
+							: isBigInt(v)
+								? `\0bi:${v}`
+								: isRegExp(v)
+									? `\0re:/${v.source}/${v.flags}`
+									: v,
 					) ?? ''
 					: String(str);
 }
