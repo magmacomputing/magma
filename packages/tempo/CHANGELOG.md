@@ -11,11 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`.with()` Mutation Alias (`tempo.class.ts`, `module.mutate.ts`, `engine.normalizer.ts`)**: Added `.with()` as a `@hidden` ergonomic alias for `.set()`, aligning with `Temporal.ZonedDateTime.prototype.with()` and existing `.plus()` / `.minus()` / `.sub()` aliases across `Tempo` instances and `AliasContext`.
 - **`mer` / `meridiem` & Numeric-String Field Support in `.set()` / `.with()` (`module.mutate.ts`, `tempo.type.ts`)**: Added order-independent `mer` / `meridiem` (`am`, `pm`, `a`, `p`, `a.m.`, `p.m.`, case-insensitive) support to `.set()` and `.with()`, overriding 24-hour `hour` values (e.g., `{ hour: 15, mer: 'am' }` → `03:00`), and enabled `ifNumeric()` coercion for numeric string fields (e.g., `{ hour: '3', mer: 'pm' }` → `15:00`).
-- **Standalone Sandbox Subpath (`tempo-kit/sandbox`)**: Exported `SandboxModule` on the `tempo-kit/sandbox` subpath so `tempo-kit/core` users can opt into `Tempo.extend()` explicitly.
+- **Ultra-Lean Opt-In Entry (`tempo-kit/lite`, `#tempo/lite`, `tempo-kit/geo`)**: Added `tempo-kit/lite` (`lite.index.ts`) with zero optional modules pre-registered (`43.9 KB` gzipped vs `82.1 KB` for `tempo-kit`, `-46.5%`), plus the `tempo-kit/geo` subpath export and `npm run repl:lite` (`bin/lite.ts`).
+- **Standalone Sandbox Subpath (`tempo-kit/sandbox`)**: Exported `SandboxModule` on the `tempo-kit/sandbox` subpath so `tempo-kit/lite` and `tempo-kit/core` users can opt into `Tempo.extend()` explicitly.
 
 ### Changed
 - **Immutable `Tempo.Duration` (`module.duration.ts`, `tempo.type.ts`)**: Duration objects returned by `Tempo.duration()`, `t.until()`, `.balance()`, `.scale()`, `.multiply()`, and `.divide()` are now frozen via `Object.freeze()`, with `Tempo.Duration` properties marked `readonly`. Callers that previously mutated fields (e.g., `dur.iso = ...` or `dur.unit = ...`) should treat `Tempo.Duration` as immutable.
 - **Stored & Discovery Geolocation Hydration (`module.geo.ts`)**: `GeoModule.install()` now replays configuration when discovery options or stored `$Tempo` configuration supply geolocation coordinates before `GeoModule` registers, preserving `discovery` precedence over stored defaults.
+
+### Deprecated
+- **`tempo-kit/core` (`core.index.ts`)**: Marked `@deprecated` in favor of `tempo-kit/lite` with explicit `Tempo.use(...)` module registration; `tempo-kit/core` continues to pre-register `[SandboxModule, TermModule, ConfigModule, GeoModule]` throughout `v5.x`.
 
 ## [5.1.1] - 2026-12-05
 

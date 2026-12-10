@@ -1,0 +1,136 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { Tempo } from '#tempo/lite';
+
+describe('Tempo Lite (tempo-kit/lite)', () => {
+	it('supports bare instantiation and getters without optional modules', () => {
+		const iso = new Tempo('2026-09-02T12:30:45Z', { timeZone: 'UTC' });
+		expect(iso.isValid).toBe(true);
+		expect(iso.iso).toBe('2026-09-02T12:30:45Z');
+		expect(iso.ts).toBe(1788352245000);
+		expect(iso.toString()).toBe('2026-09-02T12:30:45');
+		expect(iso.toDateTime().year).toBe(2026);
+
+		const zoned = new Tempo('2026-09-02T12:30:45[Australia/Sydney]');
+		expect(zoned.tz).toBe('Australia/Sydney');
+		expect(zoned.hh).toBe(12);
+		expect(zoned.mi).toBe(30);
+	});
+
+	const hasDist = existsSync(new URL('../../dist/lite.index.js', import.meta.url));
+	describe.skipIf(!hasDist)('fresh-import isolation & selective opt-in', () => {
+		const polyfillUrl = pathToFileURL(createRequire(import.meta.url).resolve('@js-temporal/polyfill')).href;
+		const runFresh = (script: string) => {
+			const fullScript = `if (!globalThis.Temporal) { const { Temporal } = await import(${JSON.stringify(polyfillUrl)}); globalThis.Temporal = Temporal; }\n${script}`;
+			const out = execFileSync(process.execPath, ['--input-type=module', '-e', fullScript], {
+				encoding: 'utf8',
+				env: { ...process.env, TZ: 'UTC' },
+			});
+			return JSON.parse(out.trim());
+		};
+
+		it('registers only Tempo with zero optional modules on import', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { getRuntime } = await import('tempo-kit/support');
+				const t = new Tempo('2026-09-02T00:00:00Z');
+				console.log(JSON.stringify({
+					iso: t.iso,
+					modules: Object.keys(getRuntime().modules).filter(k => !k.startsWith('$')),
+				}));
+			`);
+			expect(res).toEqual({
+				iso: '2026-09-02T00:00:00Z',
+				modules: ['Tempo'],
+			});
+		});
+
+		it('throws actionable errors when calling guarded APIs without their opt-in modules', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { defineTerm } = await import('tempo-kit/term');
+				const errors = {};
+				try { Tempo.extend(); } catch (e) { errors.extend = e.message; }
+				try { await Tempo.bootstrap(); } catch (e) { errors.bootstrap = e.message; }
+				try { Tempo.use(defineTerm({ key: 't1', scope: 't1', define: () => [] })); } catch (e) { errors.term = e.message; }
+				console.log(JSON.stringify(errors));
+			`);
+			expect(res.extend).toContain('SandboxModule');
+			expect(res.bootstrap).toContain('ConfigModule');
+			expect(res.term).toContain('TermModule');
+		});
+
+		it('supports selective opt-in for FormatModule, ParseModule, MutateModule, and DurationModule', () => {
+			const fmtRes = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { FormatModule } = await import('tempo-kit/format');
+				Tempo.use(FormatModule);
+				console.log(JSON.stringify({ formatted: new Tempo('2026-09-02T12:00:00Z').format('{yyyy}-{mm}-{dd}') }));
+			`);
+			expect(fmtRes.formatted).toBe('2026-09-02');
+
+			const parseRes = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { ParseModule } = await import('tempo-kit/parse');
+				Tempo.use(ParseModule);
+				console.log(JSON.stringify({ iso: Tempo.from('2026-09-02').iso }));
+			`);
+			expect(parseRes.iso).toBe('2026-09-02T00:00:00Z');
+
+			const mutateRes = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { MutateModule } = await import('tempo-kit/mutate');
+				Tempo.use(MutateModule);
+				console.log(JSON.stringify({ iso: new Tempo('2026-09-02T00:00:00Z').add({ days: 2 }).iso }));
+			`);
+			expect(mutateRes.iso).toBe('2026-09-04T00:00:00Z');
+
+			const durRes = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { DurationModule } = await import('tempo-kit/duration');
+				Tempo.use(DurationModule);
+				console.log(JSON.stringify({ days: new Tempo('2026-09-02T00:00:00Z').until('2026-09-05T00:00:00Z', 'days') }));
+			`);
+			expect(durRes.days).toBe(3);
+		});
+
+		it('supports selective opt-in for SandboxModule, GeoModule, TermModule, and ConfigModule', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { SandboxModule } = await import('tempo-kit/sandbox');
+				const { GeoModule } = await import('tempo-kit/geo');
+				const { TermModule } = await import('tempo-kit/module/term');
+				const { ConfigModule } = await import('tempo-kit/module/config');
+				const { defineTerm } = await import('tempo-kit/term');
+				Tempo.use(SandboxModule, GeoModule, TermModule, ConfigModule);
+				const Sub = Tempo.extend({ geo: { lat: -33.8688, lng: 151.2093 } });
+				const t = new Sub('2026-09-02T00:00:00Z');
+				const custom = defineTerm({ key: 'sprint', scope: 'sprint', define: () => [{ name: 's1', start: '09-01', end: '09-14' }] });
+				Tempo.use(custom);
+				const cfg = await Tempo.bootstrap();
+				console.log(JSON.stringify({
+					sphere: t.sphere,
+					lat: t.geo.latitude,
+					hasCfg: Boolean(cfg),
+				}));
+			`);
+			expect(res).toEqual({
+				sphere: 'south',
+				lat: -33.869,
+				hasCfg: true,
+			});
+		});
+
+		it('preserves tempo-kit/core backwards-compatibility parity with all 4 default modules', () => {
+			const res = runFresh(`
+				await import('tempo-kit/core');
+				const { getRuntime } = await import('tempo-kit/support');
+				const modules = Object.keys(getRuntime().modules).filter(k => !k.startsWith('$')).sort();
+				console.log(JSON.stringify({ modules }));
+			`);
+			expect(res.modules).toEqual(['ConfigModule', 'GeoModule', 'SandboxModule', 'Tempo', 'TermModule']);
+		});
+	});
+});

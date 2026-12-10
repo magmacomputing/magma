@@ -25,8 +25,8 @@ Rather than waiting for `v6.0.0` to introduce breaking changes to `tempo-kit/cor
 | **1. Entry Points & Package Wiring** *(Completed)* | `lite.index.ts`, thin `core.index.ts` wrapper, `package.json` (`#tempo/lite`, `./lite`), build/type resolution | 2–3 hrs | Low |
 | **2. Opt-In Module & Strippable Feature Audit** *(Completed)* | Verify module guards in bare mode; aggressively audit `tempo-kit` (full) for additional strippable/opt-in features | 4–5 hrs | Medium |
 | **3. Bundle & Tree-Shaking Audit** *(Completed — GO)* | Verify `rollup.config.js` / `tsdown` / consumer bundler output size for `tempo-kit/lite` vs `tempo-kit/core` | 2 hrs | Medium |
-| **4. Test Suite** | Unit & fresh-import dist tests for `tempo-kit/lite` (bare + selective `Tempo.use(...)` combinations) | 2–3 hrs | Low–Medium |
-| **5. Documentation & Release Prep** | User docs promoting `tempo-kit/lite`, deprecation notice on `tempo-kit/core`, `llms.txt`, `CHANGELOG.md` | 2 hrs | Low |
+| **4. Test Suite** *(Completed)* | Unit & fresh-import dist tests for `tempo-kit/lite` (bare + selective `Tempo.use(...)` combinations) | 2–3 hrs | Low–Medium |
+| **5. Documentation & Release Prep** *(Completed)* | User docs promoting `tempo-kit/lite`, deprecation notice on `tempo-kit/core`, `llms.txt`, `CHANGELOG.md` | 2 hrs | Low |
 
 ---
 
@@ -73,14 +73,14 @@ Measured with Rollup + `@rollup/plugin-node-resolve` + Terser (`@js-temporal/pol
 
 **Decision:** **GO** — `tempo-kit/lite` cuts **119.8 KB minified (38.2 KB gzipped)** vs `tempo-kit` (full) and **23.8 KB minified (7.9 KB gzipped)** vs `tempo-kit/core`. Deeper `tempo.class.ts` static splits remain deferred to `v6.0.0`.
 
-### Phase 4: Tests
+### Phase 4: Tests *(Completed)*
 1. Add `packages/tempo/test/core/lite.core.test.ts` covering:
    - Bare `tempo-kit/lite` instantiation and getters with no modules registered.
    - Explicit error messages when invoking `Tempo.extend()`, `Tempo.bootstrap()`, or `Tempo.use(Term)` without their opt-in modules.
    - Selective opt-in combinations (`FormatModule`, `ParseModule`, `MutateModule`, `DurationModule`, `GeoModule`, `ConfigModule`, `SandboxModule`, `TermModule`).
    - `tempo-kit/core` backwards-compatibility parity (all 4 default modules still active).
 
-### Phase 5: Documentation & Release Notes
+### Phase 5: Documentation & Release Notes *(Completed)*
 1. Update `packages/tempo/doc/` (Quick Start / Core Concepts / Migration notes) to recommend `tempo-kit/lite` for bundle-sensitive applications and mark `tempo-kit/core` as deprecated for `v6.0.0`.
 2. Update `packages/tempo/public/llms.txt` and `packages/tempo/CHANGELOG.md` under the target `5.x` minor release.
 

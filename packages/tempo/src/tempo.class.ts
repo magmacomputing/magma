@@ -1892,6 +1892,7 @@ export class Tempo {
 			try {
 				const tz = (this.#local.config.timeZone as string) ?? 'UTC';
 				if ((tempo as string).includes('[')) return Temporal.ZonedDateTime.from(tempo as string);
+				if ((tempo as string).endsWith('Z')) return Temporal.Instant.from(tempo as string).toZonedDateTimeISO(tz);
 				return Temporal.PlainDateTime.from(tempo as string).toZonedDateTime(tz);
 			} catch { /* ignore and throw below */ }
 		}

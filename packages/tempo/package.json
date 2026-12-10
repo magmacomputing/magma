@@ -314,7 +314,7 @@
     "repl": "tsx --tsconfig ./src/tsconfig.repl.json -i --import ../library/test/support/temporal-polyfill.ts --import ./bin/repl.ts",
     "repl:dist": "tsx -i --import ../library/test/support/temporal-polyfill.ts --import ./bin/repl.ts",
     "repl:node": "tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/repl.ts",
-    "repl:lite": "tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal",
+    "repl:lite": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/lite.ts",
     "repl:core": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/core.ts",
     "repl:parse": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/parse.ts",
     "build": "npm run clean && tempo-cli tsc -b src && npm run build:bundle && npm run build:resolve",

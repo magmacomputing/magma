@@ -4,6 +4,31 @@ Tempo v5.x focuses on modern ECMAScript standards alignment, streamlined API erg
 
 ---
 
+## 🪶 Migrating from `tempo-kit/core` to `tempo-kit/lite` (`v5.2.0+`)
+
+Starting in `v5.2.0`, `tempo-kit/lite` replaces `tempo-kit/core` as the recommended minimal entry point (`tempo-kit/core` is marked `@deprecated` and remains a compatibility wrapper throughout `v5.x` that pre-registers `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule`).
+
+* **No modules pre-registered**: `tempo-kit/lite` registers zero optional modules by default.
+* **Explicit opt-in**: Register only the capabilities you use via `Tempo.use(...)`:
+  - `SandboxModule` (`tempo-kit/sandbox`) for `Tempo.extend()`
+  - `TermModule` (`tempo-kit/module/term`) for Term plugins and `.term.*`
+  - `ConfigModule` (`tempo-kit/module/config`) for `Tempo.bootstrap()` / `tempo.config.*`
+  - `GeoModule` (`tempo-kit/geo`) for `{ geo }` / coordinate hemisphere inference
+  - `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`
+
+```typescript
+// Deprecated v5.x compatibility entry
+import { Tempo } from 'tempo-kit/core';
+
+// Recommended v5.2.0+ minimal entry
+import { Tempo } from 'tempo-kit/lite';
+import { FormatModule } from 'tempo-kit/format';
+
+Tempo.use(FormatModule);
+```
+
+---
+
 ## 🛑 Deprecation Removals & Breaking Changes in v5.0.0
 
 ### 1. Static Enum Accessors (`Tempo.enums.*`)

@@ -185,20 +185,20 @@ Tempo supports fractional numeric inputs across all units with nanosecond precis
 
 ---
 
-## 🧩 Modularity: Core vs. Full
+## 🧩 Modularity: Lite vs. Full
 
 The parsing engine is modular. Depending on which version of Tempo you are using, you may need to explicitly enable it:
 
 | Version | Smart Parsing Status |
 | :--- | :--- |
 | **Tempo Full** | **Built-in**. Works out of the box. |
-| **Tempo Core** | **Opt-in**. You must call `Tempo.use(ParseModule)` to enable natural language support. |
+| **Tempo Lite** (`tempo-kit/lite`) | **Opt-in**. You must call `Tempo.use(ParseModule)` to enable natural language support. |
 
-### Enabling Smart Parsing in Core
-If you are using `tempo-kit/core`, the constructor only supports basic ISO strings by default. To enable "next Tuesday" style parsing, you must extend it:
+### Enabling Smart Parsing in Lite
+If you are using `tempo-kit/lite`, the constructor only supports basic ISO strings by default. To enable "next Tuesday" style parsing, you must extend it:
 
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { ParseModule } from 'tempo-kit/parse';
 
 Tempo.use(ParseModule);
