@@ -1960,6 +1960,7 @@ export interface TempoTermRegistry {
 	[key: string]: any;
 }
 
+// Keep in sync with `namespace Tempo` in `./lite.index.ts`.
 export namespace Tempo {
 	/** Represents any value that can be parsed as a date/time */
 	export type DateTime = t.DateTime;

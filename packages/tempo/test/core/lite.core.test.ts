@@ -9,11 +9,16 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 		const now = new Tempo();
 		expect(now.isValid).toBe(true);
 
-		const optsOnly = new Tempo({ timeZone: 'UTC' });
+		const options: Tempo.Options = { timeZone: 'UTC' };
+		const dt: Tempo.DateTime = '2026-09-02T12:30:45Z';
+		const unit: Tempo.Unit = 'day';
+		expect(unit).toBe('day');
+
+		const optsOnly = new Tempo(options);
 		expect(optsOnly.isValid).toBe(true);
 		expect(optsOnly.tz).toBe('UTC');
 
-		const iso = new Tempo('2026-09-02T12:30:45Z', { timeZone: 'UTC' });
+		const iso = new Tempo(dt, options);
 		expect(iso.isValid).toBe(true);
 		expect(iso.iso).toBe('2026-09-02T12:30:45Z');
 		expect(iso.ts).toBe(1788352245000);

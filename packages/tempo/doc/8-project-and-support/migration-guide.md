@@ -8,7 +8,7 @@ Tempo v5.x focuses on modern ECMAScript standards alignment, streamlined API erg
 
 Starting in `v5.2.0`, `tempo-kit/lite` replaces `tempo-kit/core` as the recommended minimal entry point (`tempo-kit/core` is marked `@deprecated` and remains a compatibility wrapper throughout `v5.x` that pre-registers `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule`).
 
-* **No modules or `Interval` pre-registered**: `tempo-kit/lite` registers zero optional modules by default, omits the named `Interval` export, and leaves `Tempo.Interval` `undefined`. Registering the modules below does **not** restore `Tempo.Interval`.
+* **No modules or `Interval` pre-registered (fresh runtime)**: In a fresh runtime (with no `tempo-kit/core` or `tempo-kit` imports), `tempo-kit/lite` registers zero optional modules by default, omits the named `Interval` export, and leaves `Tempo.Interval` `undefined`. Registering the modules below does **not** restore `Tempo.Interval`. Note that if any module in your application still imports `tempo-kit/core` (or `tempo-kit`), it registers those modules and `Interval` in the shared runtime—so verify your migration after removing all Core imports.
 * **Explicit opt-in**: Register only the capabilities you use via `Tempo.use(...)`:
   - `SandboxModule` (`tempo-kit/sandbox`) for `Tempo.extend()`
   - `TermModule` (`tempo-kit/module/term`) for Term plugins and `.term.*`
