@@ -33,12 +33,12 @@ This guide documents the branch and PR promotion workflow used to keep individua
 
 ### Phase 2: Build `feature/tempo-lite` (PR #136)
 
-- [ ] **5. Workstation** — Create `feature/tempo-lite` from `release/v5.2.0` and push:
+- [x] **5. Workstation** — Create `feature/tempo-lite` from `release/v5.2.0` and push:
   ```bash
   git checkout -b feature/tempo-lite release/v5.2.0
   git push -u origin feature/tempo-lite
   ```
-- [ ] **6. GitHub UI** — **Open PR #136** (`feature/tempo-lite` → `release/v5.2.0`).
+- [ ] **6. GitHub UI** — After pushing your **first commit** on `feature/tempo-lite`, **open PR #136** (`feature/tempo-lite` → `release/v5.2.0`). *(GitHub will not create a PR until `feature/tempo-lite` is at least 1 commit ahead of `release/v5.2.0`.)*
 - [ ] **7. Workstation + GitHub** — Complete `tempo-lite` work, resolve all CodeRabbit feedback, and confirm both PR #135 and PR #136 are green and ready to ship.
 
 ---

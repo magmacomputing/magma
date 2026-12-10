@@ -72,6 +72,9 @@
     "#tempo/core": {
       "default": "./dist/core.index.js"
     },
+    "#tempo/lite": {
+      "default": "./dist/lite.index.js"
+    },
     "#tempo/enums": {
       "default": "./dist/support/support.enum.js"
     },
@@ -256,6 +259,11 @@
       "import": "./dist/module/module.parse.js",
       "default": "./dist/module/module.parse.js"
     },
+    "./geo": {
+      "types": "./dist/module/module.geo.d.ts",
+      "import": "./dist/module/module.geo.js",
+      "default": "./dist/module/module.geo.js"
+    },
     "./library": {
       "types": "./dist/library.index.d.ts",
       "import": "./dist/library.index.js",
@@ -265,6 +273,11 @@
       "types": "./dist/core.index.d.ts",
       "import": "./dist/core.index.js",
       "default": "./dist/core.index.js"
+    },
+    "./lite": {
+      "types": "./dist/lite.index.d.ts",
+      "import": "./dist/lite.index.js",
+      "default": "./dist/lite.index.js"
     },
     "./term": {
       "types": "./dist/plugin/term/term.index.d.ts",

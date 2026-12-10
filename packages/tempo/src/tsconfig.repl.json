@@ -26,6 +26,7 @@
       "#server/*": [ "../../library/src/server/*" ],
       "#tempo": [ "./tempo.index.ts" ],
       "#tempo/core": [ "./core.index.ts" ],
+      "#tempo/lite": [ "./lite.index.ts" ],
       "#tempo/enums": [ "./support/support.enum.ts" ],
       "#tempo/parse": [ "./module/module.parse.ts" ],
       "#tempo/format": [ "./module/module.format.ts" ],
@@ -51,6 +52,7 @@
       "tempo-kit/term/*": [ "./plugin/term/term.*.ts" ],
       "tempo-kit/enums": [ "./support/support.enum.ts" ],
       "tempo-kit/core": [ "./core.index.ts" ],
+      "tempo-kit/lite": [ "./lite.index.ts" ],
       "tempo-kit/*": [ "./*" ],
       "#tempo/*": [ "./*" ]
     }
