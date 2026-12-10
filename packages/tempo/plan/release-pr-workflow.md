@@ -19,15 +19,15 @@ This guide documents the branch and PR promotion workflow used to keep individua
 
 ### Phase 1: Land `feature/tempo-pipeline` (PR #134) & Open PR #135
 
-- [ ] **1. Workstation** — Commit and push remaining `feature/tempo-pipeline` changes to PR #134; wait for CodeRabbit and CI to pass.
-- [ ] **2. GitHub UI** — **Squash-merge PR #134** (`feature/tempo-pipeline` → `release/v5.2.0`).
-- [ ] **3. Workstation** — Sync your local `release/v5.2.0` branch and confirm the diff against `main` is under CodeRabbit's 100-file review limit before opening PR #135 (if earlier feature changes pushed it over the cap, split the release branch first):
+- [x] **1. Workstation** — Commit and push remaining `feature/tempo-pipeline` changes to PR #134; wait for CodeRabbit and CI to pass.
+- [x] **2. GitHub UI** — **Squash-merge PR #134** (`feature/tempo-pipeline` → `release/v5.2.0`).
+- [x] **3. Workstation** — Sync your local `release/v5.2.0` branch and confirm the diff against `main` is under CodeRabbit's 100-file review limit before opening PR #135 (if earlier feature changes pushed it over the cap, split the release branch first):
   ```bash
   git checkout release/v5.2.0
   git pull origin release/v5.2.0
   git diff --name-only main...release/v5.2.0 | wc -l
   ```
-- [ ] **4. GitHub UI** — **Open PR #135** (`release/v5.2.0` → `main`) and verify CodeRabbit is clean.
+- [x] **4. GitHub UI** — **Open PR #135** (`release/v5.2.0` → `main`) and verify CodeRabbit is clean. *(PR #135 opened: 82 changed files; 6 CodeRabbit threads to resolve.)*
 
 ---
 

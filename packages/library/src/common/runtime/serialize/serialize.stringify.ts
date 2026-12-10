@@ -84,7 +84,7 @@ export function stringify<T>(obj: T, options?: StringifyOptions): string {
 		if (options?.signed) {
 			if (!isString(options.secret) || !options.secret)
 				throw new TypeError('stringify: signed serialization requires an explicit secret string');
-			return `$sig:${fastDigest(str, options.secret)}:${str}`;
+			return `$sig:v2:${fastDigest(str, options.secret)}:${str}`;
 		}
 		return str;
 	} finally {

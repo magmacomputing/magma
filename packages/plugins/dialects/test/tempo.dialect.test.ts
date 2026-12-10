@@ -108,5 +108,9 @@ describe('Tempo Simple-Mask Dialect', () => {
 		expect(parseTempo('26-08-25 BC', 'yy-mm-dd era', { today: yearZero, pivot: 1e20 })).toBeUndefined();
 		expect(parseTempo('2026 CE', 'yyyy era')?.year).toBe(2026);
 		expect(parseTempo('0200 BCE', 'yyyy era')?.year).toBe(-199);
+		const withWoy = parseTempo('2026-08-25 35', 'yyyy-mm-dd woy');
+		expect(withWoy?.month).toBe(8);
+		expect(withWoy?.day).toBe(25);
+		expect(parseTempo('2026-08-25 34', 'yyyy-mm-dd woy')).toBeUndefined();
 	});
 });

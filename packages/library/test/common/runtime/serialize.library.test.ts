@@ -548,6 +548,48 @@ describe('serialize.library', () => {
 				warnSpy.mockRestore();
 			}
 		});
+
+		it('should register anonymous constructors idempotently by Symbol.toStringTag', () => {
+			const AnonA = class {
+				a() { return 1; }
+				get [Symbol.toStringTag]() { return 'SharedAnonTag'; }
+			};
+			const AnonB = class {
+				b() { return 2; }
+				get [Symbol.toStringTag]() { return 'SharedAnonTag'; }
+			};
+			Object.defineProperty(AnonA, 'name', { value: '' });
+			Object.defineProperty(AnonB, 'name', { value: '' });
+			registerSerializable('$AnonTagCls', AnonA);
+			expect(() => registerSerializable('$AnonTagCls', AnonB)).not.toThrow();
+		});
+
+		it('should version HMAC envelopes as $sig:v2: and guard legacy 16-char signatures behind allowLegacySignature', () => {
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				const secret = 'test-secret';
+				const v2 = stringify({ id: 1 }, { signed: true, secret });
+				expect(v2.startsWith('$sig:v2:')).toBe(true);
+				expect(objectify<any>(v2, { requireSigned: true, secret })).toEqual({ id: 1 });
+
+				const payload = '{"id":1}';
+				let h1 = 0x811c9dc5;
+				let h2 = 0x9e3779b9;
+				const input = `${secret}:${payload}`;
+				for (let i = 0; i < input.length; i++) {
+					const c = input.charCodeAt(i);
+					h1 = Math.imul(h1 ^ c, 0x01000193);
+					h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+				}
+				const legacySig = (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+				const legacy = `$sig:${legacySig}:${payload}`;
+
+				expect(() => objectify(legacy, { requireSigned: true, secret, throwOnError: true })).toThrow(/signature verification failed/);
+				expect(objectify<any>(legacy, { secret, allowLegacySignature: true })).toEqual({ id: 1 });
+			} finally {
+				warnSpy.mockRestore();
+			}
+		});
 	});
 
 });

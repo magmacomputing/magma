@@ -100,6 +100,20 @@ export interface ObjectifyOptions {
 	secret?: string;
 	/** If true, throws an Error when signature verification fails, secret is missing, or payload is rejected (default: false) */
 	throwOnError?: boolean;
+	/** If true, allows verifying and reading legacy 16-char `$sig:` records for migration when `requireSigned` is false (default: false) */
+	allowLegacySignature?: boolean;
+}
+
+function legacyFastDigest(str: string, secret: string): string {
+	let h1 = 0x811c9dc5;
+	let h2 = 0x9e3779b9;
+	const input = `${secret}:${str}`;
+	for (let i = 0; i < input.length; i++) {
+		const c = input.charCodeAt(i);
+		h1 = Math.imul(h1 ^ c, 0x01000193);
+		h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+	}
+	return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
 }
 
 /**
@@ -133,9 +147,11 @@ export function objectify<T>(str: any, optionsOrSentinel?: Function | ObjectifyO
 	}
 
 	if (str.startsWith('$sig:')) {
-		const secondColon = str.indexOf(':', 5);
+		const isV2 = str.startsWith('$sig:v2:');
+		const sigStart = isV2 ? 8 : 5;
+		const secondColon = str.indexOf(':', sigStart);
 		if (secondColon !== -1) {
-			const sig = str.substring(5, secondColon);
+			const sig = str.substring(sigStart, secondColon);
 			const payload = str.substring(secondColon + 1);
 			if (!isString(options.secret) || !options.secret) {
 				console.warn('objectify: signature verification requires an explicit secret string');
@@ -143,8 +159,14 @@ export function objectify<T>(str: any, optionsOrSentinel?: Function | ObjectifyO
 					throw new TypeError('objectify: signature verification requires an explicit secret string');
 				return str as unknown as T;
 			}
-			const expectedSig = fastDigest(payload, options.secret);
-			if (!constantTimeEqual(sig, expectedSig)) {
+			const isHmac = isV2 || sig.length === 64;
+			const isLegacyCandidate = !isV2 && sig.length === 16 && !options.requireSigned && Boolean(options.allowLegacySignature);
+			const expectedSig = isHmac
+				? fastDigest(payload, options.secret)
+				: isLegacyCandidate
+					? legacyFastDigest(payload, options.secret)
+					: '';
+			if (!expectedSig || !constantTimeEqual(sig, expectedSig)) {
 				console.warn('objectify: signature verification failed');
 				if (options.throwOnError)
 					throw new Error('objectify: signature verification failed');

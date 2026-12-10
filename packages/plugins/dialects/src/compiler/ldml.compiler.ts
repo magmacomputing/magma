@@ -660,14 +660,28 @@ export function parseLdml(
 	} else if (weekOfYear) {
 		const isoWeek = parseInt(weekOfYear, 10);
 		if (isoWeek < 1 || isoWeek > 53) return undefined;
-		const isoDay = resolveIsoDay();
-		if (isoDay === undefined) return undefined;
-		const targetDate = fromIsoWeek(year, isoWeek, isoDay);
-		const check = getIsoWeek(targetDate);
-		if (check.yearOfWeek !== year || check.weekOfYear !== isoWeek) return undefined;
-		year = targetDate.year;
-		month = targetDate.month;
-		day = targetDate.day;
+		if ((mm || month_name || month_abbr) && (dd || dd_ord)) {
+			const explicitMonth = mm ? parseInt(mm, 10) : resolveMonth(month_name || month_abbr!);
+			const explicitDay = parseInt((dd || dd_ord)!, 10);
+			if (!explicitMonth) return undefined;
+			try {
+				const explicitDate = Temporal.PlainDate.from({ year, month: explicitMonth, day: explicitDay }, { overflow: 'reject' });
+				if (getIsoWeek(explicitDate).weekOfYear !== isoWeek) return undefined;
+				month = explicitMonth;
+				day = explicitDay;
+			} catch {
+				return undefined;
+			}
+		} else {
+			const isoDay = resolveIsoDay();
+			if (isoDay === undefined) return undefined;
+			const targetDate = fromIsoWeek(year, isoWeek, isoDay);
+			const check = getIsoWeek(targetDate);
+			if (check.yearOfWeek !== year || check.weekOfYear !== isoWeek) return undefined;
+			year = targetDate.year;
+			month = targetDate.month;
+			day = targetDate.day;
+		}
 	} else if (doy || doy_ord) {
 		const res = resolveDayOfYear(year, parseInt((doy || doy_ord)!, 10));
 		if (!res) return undefined;

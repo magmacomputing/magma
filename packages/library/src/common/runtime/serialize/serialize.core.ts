@@ -37,10 +37,13 @@ export const registerSerializable = (name: string, cls: Function) => {
 	if (Registry.has(key)) {
 		const existingCls = Registry.get(key)!;
 
+		const existingTag = existingCls.prototype?.[Symbol.toStringTag];
+		const clsTag = cls.prototype?.[Symbol.toStringTag];
 		const isSameConstructor =
 			existingCls === cls ||
 			existingCls.toString() === cls.toString() ||
 			(Boolean(existingCls.name) && existingCls.name === cls.name) ||
+			(!existingCls.name && !cls.name && isString(clsTag) && Boolean(clsTag) && existingTag === clsTag) ||
 			(Boolean((cls as any)[sym.$Identity]) && (existingCls as any)[sym.$Identity] === (cls as any)[sym.$Identity]) ||
 			(Boolean((cls as any)[sym.$Target]) && (existingCls as any)[sym.$Target] === (cls as any)[sym.$Target]);
 

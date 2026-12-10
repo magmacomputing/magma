@@ -731,8 +731,16 @@ export class Tempo {
 				!ownKeys(item).some(key => Enum.has(DISCOVERY, key)) &&
 				hasNoneOf(item, 'name', 'key', 'install', 'define', sym.$PluginType);
 
+			const isPluginTuple = (item: any): item is [any, Record<string, any>] =>
+				Array.isArray(item) &&
+				item.length === 2 &&
+				!Array.isArray(item[0]) &&
+				isInstallable(item[0]) &&
+				isPlainObject(item[1]) &&
+				hasNoneOf(item[1], 'name', 'key', 'install', 'define', sym.$PluginType);
+
 			const extractConfigDicts = (plugins: any): any => {
-				if (!Array.isArray(plugins)) return plugins;
+				if (!Array.isArray(plugins) || isPluginTuple(plugins)) return plugins;
 				const remaining: any[] = [];
 				for (const item of plugins) {
 					if (isPlainConfigDict(item)) {
@@ -747,18 +755,18 @@ export class Tempo {
 
 			if (userDiscovery?.plugins && isInstallable(userDiscovery.plugins)) {
 				const installable = extractConfigDicts(userDiscovery.plugins);
+				const entries = isPluginTuple(installable) ? [installable] : asArray(installable);
 				if (rtModules['$startupHydrating'] || (!rtModules['SandboxModule'] && !rtModules['Tempo'])) {
 					const pending = rtModules['$pendingAutoInstalls'] ??= [];
-					for (const item of asArray(installable)) {
+					for (const item of entries) {
 						if (!pending.some((p: any) => p === item))
 							pending.push(item);
 					}
 				} else {
-					const items = asArray(installable);
 					const pending = rtModules['$pendingAutoInstalls'];
 					if (Array.isArray(pending) && pending.length > 0) {
 						rtModules['$pendingAutoInstalls'] = pending.filter(
-							(p: any) => !items.some((it: any) => it === p),
+							(p: any) => !entries.some((it: any) => it === p),
 						);
 					}
 					this.use(installable);

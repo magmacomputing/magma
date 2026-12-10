@@ -14,7 +14,7 @@ import { FormatModule } from '#tempo/format';
 
 import { MutateModule } from '#tempo/mutate';
 import { DurationModule } from '#tempo/duration';
-import { SandboxModule } from '#tempo/sandbox';
+import { SandboxModule } from './module/module.sandbox.js';
 import { TermModule } from './module/module.term.js';
 import { ConfigModule } from './module/module.config.js';
 import { GeoModule } from './module/module.geo.js';

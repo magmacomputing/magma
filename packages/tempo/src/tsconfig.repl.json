@@ -33,6 +33,7 @@
       "#tempo/module": [ "./module/module.index.ts" ],
       "#tempo/duration": [ "./module/module.duration.ts" ],
       "#tempo/mutate": [ "./module/module.mutate.ts" ],
+      "#tempo/sandbox": [ "./module/module.sandbox.ts" ],
       "#tempo/engine/*.js": [ "./engine/*.ts" ],
       "#tempo/module/*.js": [ "./module/*.ts" ],
       "#tempo/plugin/extend/*.js": [ "./plugin/extend/*.ts" ],

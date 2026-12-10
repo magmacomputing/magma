@@ -300,6 +300,13 @@ describe('cipher.library', () => {
 			// @ts-ignore
 			await expect(decryptWithPassword(new Uint8Array(40), '')).rejects.toThrow(TypeError);
 		});
+
+		it('preserves RegExp and nested bigint distinctions in hash and hmac object inputs', async () => {
+			expect(await hash({ rule: /a/i })).not.toBe(await hash({ rule: /b/i }));
+			expect(await hash({ id: 123n })).not.toBe(await hash({ id: '123n' }));
+			expect(await hmac({ rule: /a/i }, 'secret')).not.toBe(await hmac({ rule: /b/i }, 'secret'));
+			expect(await hmac({ id: 123n }, 'secret')).not.toBe(await hmac({ id: '123n' }, 'secret'));
+		});
 	});
 });
 
