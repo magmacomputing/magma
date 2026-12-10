@@ -562,6 +562,13 @@ describe('serialize.library', () => {
 			Object.defineProperty(AnonB, 'name', { value: '' });
 			registerSerializable('$AnonTagCls', AnonA);
 			expect(() => registerSerializable('$AnonTagCls', AnonB)).not.toThrow();
+
+			class WidgetWithPrivateTagGetter {
+				#tag = 'WidgetWithPrivateTagGetter';
+				get [Symbol.toStringTag]() { return this.#tag; }
+			}
+			registerSerializable('$WidgetWithPrivateTagGetter', WidgetWithPrivateTagGetter);
+			expect(() => registerSerializable('$WidgetWithPrivateTagGetter', WidgetWithPrivateTagGetter)).not.toThrow();
 		});
 
 		it('should version HMAC envelopes as $sig:v2: and guard legacy 16-char signatures behind allowLegacySignature', () => {

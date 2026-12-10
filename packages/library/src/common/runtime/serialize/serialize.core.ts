@@ -31,21 +31,31 @@ export const Registry = (globalThis as any)[sym.$SerializerRegistry] ??= new Map
  * registerSerializable('MyClass', MyClass);
  * ```
  */
+const hasSameAnonymousTag = (existingCls: Function, cls: Function): boolean => {
+	if (existingCls.name || cls.name)
+		return false;
+	try {
+		const existingTag = existingCls.prototype?.[Symbol.toStringTag];
+		const clsTag = cls.prototype?.[Symbol.toStringTag];
+		return isString(clsTag) && Boolean(clsTag) && existingTag === clsTag;
+	} catch {
+		return false;
+	}
+};
+
 export const registerSerializable = (name: string, cls: Function) => {
 	const key = name.startsWith('$') ? name : `$${name}`;
 
 	if (Registry.has(key)) {
 		const existingCls = Registry.get(key)!;
 
-		const existingTag = existingCls.prototype?.[Symbol.toStringTag];
-		const clsTag = cls.prototype?.[Symbol.toStringTag];
 		const isSameConstructor =
 			existingCls === cls ||
 			existingCls.toString() === cls.toString() ||
 			(Boolean(existingCls.name) && existingCls.name === cls.name) ||
-			(!existingCls.name && !cls.name && isString(clsTag) && Boolean(clsTag) && existingTag === clsTag) ||
 			(Boolean((cls as any)[sym.$Identity]) && (existingCls as any)[sym.$Identity] === (cls as any)[sym.$Identity]) ||
-			(Boolean((cls as any)[sym.$Target]) && (existingCls as any)[sym.$Target] === (cls as any)[sym.$Target]);
+			(Boolean((cls as any)[sym.$Target]) && (existingCls as any)[sym.$Target] === (cls as any)[sym.$Target]) ||
+			hasSameAnonymousTag(existingCls, cls);
 
 		if (isSameConstructor)
 			return;

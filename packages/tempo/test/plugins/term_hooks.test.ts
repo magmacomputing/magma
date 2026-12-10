@@ -571,5 +571,18 @@ describe('Term Plugin Lifecycle Hooks (Phase 1)', () => {
 		], 'tag');
 		expect(resolveCycleWindow(catchBase, encodedObjTag, { groupBy: ['tag'], tag: cyclic } as any)).toEqual([]);
 	});
+
+	it('should extract legacy config dictionaries before installing plugins in Tempo.init', () => {
+		let receivedOptions: any;
+		const ExamplePlugin = {
+			name: 'Example',
+			install(_Tempo: any, opts?: any) {
+				receivedOptions = opts;
+			},
+		};
+		const Scoped = Tempo.extend();
+		Scoped.init({ plugins: [ExamplePlugin, { Example: { enabled: true } }] } as any);
+		expect(receivedOptions?.enabled).toBe(true);
+	});
 });
 

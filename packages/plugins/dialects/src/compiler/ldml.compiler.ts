@@ -667,6 +667,10 @@ export function parseLdml(
 			try {
 				const explicitDate = Temporal.PlainDate.from({ year, month: explicitMonth, day: explicitDay }, { overflow: 'reject' });
 				if (getIsoWeek(explicitDate).weekOfYear !== isoWeek) return undefined;
+				if (weekdayNum || weekdayName || weekdayAbbr) {
+					const explicitIsoDay = resolveIsoDay();
+					if (explicitIsoDay === undefined || explicitIsoDay !== explicitDate.dayOfWeek) return undefined;
+				}
 				month = explicitMonth;
 				day = explicitDay;
 			} catch {

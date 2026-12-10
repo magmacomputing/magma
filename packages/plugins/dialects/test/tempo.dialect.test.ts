@@ -112,5 +112,8 @@ describe('Tempo Simple-Mask Dialect', () => {
 		expect(withWoy?.month).toBe(8);
 		expect(withWoy?.day).toBe(25);
 		expect(parseTempo('2026-08-25 34', 'yyyy-mm-dd woy')).toBeUndefined();
+		expect(parseTempo('2026-08-25 35 2', 'yyyy-mm-dd woy dow')?.day).toBe(25);
+		expect(parseTempo('2026-08-25 35 1', 'yyyy-mm-dd woy dow')).toBeUndefined();
+		expect(parseTempo('2026-08-25 35 9', 'yyyy-mm-dd woy dow')).toBeUndefined();
 	});
 });

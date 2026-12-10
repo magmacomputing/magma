@@ -729,7 +729,9 @@ export class Tempo {
 			const isPlainConfigDict = (item: any) =>
 				isPlainObject(item) &&
 				!ownKeys(item).some(key => Enum.has(DISCOVERY, key)) &&
-				hasNoneOf(item, 'name', 'key', 'install', 'define', sym.$PluginType);
+				hasNoneOf(item, 'name', 'key', 'install', 'define', sym.$PluginType) &&
+				ownKeys(item).length > 0 &&
+				ownKeys(item).every(k => isObject(item[k]));
 
 			const isPluginTuple = (item: any): item is [any, Record<string, any>] =>
 				Array.isArray(item) &&
@@ -737,6 +739,7 @@ export class Tempo {
 				!Array.isArray(item[0]) &&
 				isInstallable(item[0]) &&
 				isPlainObject(item[1]) &&
+				!isPlainConfigDict(item[1]) &&
 				hasNoneOf(item[1], 'name', 'key', 'install', 'define', sym.$PluginType);
 
 			const extractConfigDicts = (plugins: any): any => {
