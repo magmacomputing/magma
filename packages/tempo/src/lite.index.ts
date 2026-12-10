@@ -7,7 +7,7 @@
  * `TermModule`, `ConfigModule`, `GeoModule`, `SandboxModule`).
  */
 import { Tempo as BaseTempo, fmtTempo, getStamp, getTempo } from './tempo.class.js';
-import type { IntervalConstructor } from './tempo.type.js';
+import type { DateTime, IntervalConstructor, Options } from './tempo.type.js';
 import { getRuntime, onRegistryReset } from '#tempo/support';
 import './support/support.startup.js';
 
@@ -21,10 +21,12 @@ if (Array.isArray(pending) && pending.length > 0) {
 	pending.length = 0;
 }
 
-type TempoLiteConstructor = (new (...args: ConstructorParameters<typeof BaseTempo>) => BaseTempo) &
-	Omit<typeof BaseTempo, 'Interval'> & {
-		readonly Interval?: IntervalConstructor;
-	};
+type TempoLiteConstructor = {
+	new (options?: Options): BaseTempo;
+	new (tempo: DateTime, options?: Options): BaseTempo;
+} & Omit<typeof BaseTempo, 'Interval'> & {
+	readonly Interval?: IntervalConstructor;
+};
 
 type Tempo = BaseTempo;
 const Tempo: TempoLiteConstructor = BaseTempo as any;

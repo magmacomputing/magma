@@ -6,6 +6,13 @@ import { Tempo } from '#tempo/lite';
 
 describe('Tempo Lite (tempo-kit/lite)', () => {
 	it('supports bare instantiation and getters without optional modules', () => {
+		const now = new Tempo();
+		expect(now.isValid).toBe(true);
+
+		const optsOnly = new Tempo({ timeZone: 'UTC' });
+		expect(optsOnly.isValid).toBe(true);
+		expect(optsOnly.tz).toBe('UTC');
+
 		const iso = new Tempo('2026-09-02T12:30:45Z', { timeZone: 'UTC' });
 		expect(iso.isValid).toBe(true);
 		expect(iso.iso).toBe('2026-09-02T12:30:45Z');
