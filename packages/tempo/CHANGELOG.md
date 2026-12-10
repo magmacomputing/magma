@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`.with()` Mutation Alias (`tempo.class.ts`, `module.mutate.ts`, `engine.normalizer.ts`)**: Added `.with()` as a `@hidden` ergonomic alias for `.set()`, aligning with `Temporal.ZonedDateTime.prototype.with()` and existing `.plus()` / `.minus()` / `.sub()` aliases across `Tempo` instances and `AliasContext`.
 - **`mer` / `meridiem` & Numeric-String Field Support in `.set()` / `.with()` (`module.mutate.ts`, `tempo.type.ts`)**: Added order-independent `mer` / `meridiem` (`am`, `pm`, `a`, `p`, `a.m.`, `p.m.`, case-insensitive) support to `.set()` and `.with()`, overriding 24-hour `hour` values (e.g., `{ hour: 15, mer: 'am' }` → `03:00`), and enabled `ifNumeric()` coercion for numeric string fields (e.g., `{ hour: '3', mer: 'pm' }` → `15:00`).
-- **Ultra-Lean Opt-In Entry (`tempo-kit/lite`, `#tempo/lite`, `tempo-kit/geo`)**: Added `tempo-kit/lite` (`lite.index.ts`) with zero optional modules pre-registered (`43.9 KB` gzipped vs `82.1 KB` for `tempo-kit`, `-46.5%`), plus the `tempo-kit/geo` subpath export and `npm run repl:lite` (`bin/lite.ts`).
+- **Ultra-Lean Opt-In Entry (`tempo-kit/lite`, `#tempo/lite`, `tempo-kit/interval`, `tempo-kit/geo`)**: Added `tempo-kit/lite` (`lite.index.ts`) with zero optional modules (and no `Interval`) pre-registered, plus the `tempo-kit/interval` and `tempo-kit/geo` subpath exports and `npm run repl:lite` (`bin/lite.ts`).
 - **Standalone Sandbox Subpath (`tempo-kit/sandbox`)**: Exported `SandboxModule` on the `tempo-kit/sandbox` subpath so `tempo-kit/lite` and `tempo-kit/core` users can opt into `Tempo.extend()` explicitly.
 
 ### Changed

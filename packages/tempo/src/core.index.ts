@@ -12,9 +12,11 @@ import { SandboxModule } from './module/module.sandbox.js';
 import { TermModule } from './module/module.term.js';
 import { ConfigModule } from './module/module.config.js';
 import { GeoModule } from './module/module.geo.js';
+import { bindInterval } from './interval.index.js';
 import './support/support.startup.js';
 
 getRuntime().modules['Tempo'] = Tempo;
+bindInterval(Tempo);
 const coreModules = [SandboxModule, TermModule, ConfigModule, GeoModule];
 onRegistryReset(() => { Tempo.use(coreModules); });
 try {

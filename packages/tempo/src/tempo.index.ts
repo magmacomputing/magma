@@ -22,6 +22,9 @@ import { QuarterTerm } from '#tempo/terms/quarter';
 import { SeasonTerm } from '#tempo/terms/season';
 import { TimelineTerm } from '#tempo/terms/timeline';
 import { defineModule } from './plugin/plugin.util.js';
+import { bindInterval } from './interval.index.js';
+
+bindInterval(Tempo);
 
 const CivicTerms = [QuarterTerm, SeasonTerm, TimelineTerm];
 

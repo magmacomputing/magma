@@ -75,6 +75,9 @@
     "#tempo/lite": {
       "default": "./dist/lite.index.js"
     },
+    "#tempo/interval": {
+      "default": "./dist/interval.index.js"
+    },
     "#tempo/enums": {
       "default": "./dist/support/support.enum.js"
     },
@@ -278,6 +281,11 @@
       "types": "./dist/lite.index.d.ts",
       "import": "./dist/lite.index.js",
       "default": "./dist/lite.index.js"
+    },
+    "./interval": {
+      "types": "./dist/interval.index.d.ts",
+      "import": "./dist/interval.index.js",
+      "default": "./dist/interval.index.js"
     },
     "./term": {
       "types": "./dist/plugin/term/term.index.d.ts",

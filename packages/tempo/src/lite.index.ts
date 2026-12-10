@@ -1,7 +1,7 @@
 /**
  * Tempo Lite (Zero-Default-Module Entry)
  *
- * Exports the bare `Tempo` class and fundamental primitives (`Interval`, `enums`, guards)
+ * Exports the bare `Tempo` class and fundamental primitives (`enums`, guards)
  * with NO optional modules pre-registered. Consumers opt into capabilities explicitly
  * via `Tempo.use(...)` (e.g., `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`,
  * `TermModule`, `ConfigModule`, `GeoModule`, `SandboxModule`).
@@ -23,6 +23,5 @@ if (Array.isArray(pending) && pending.length > 0) {
 export { enums, Token, Snippet, Match, Default, Guard } from '#tempo/support';
 export type { TempoFormatTokens, TempoPredicateRegistry } from './tempo.type.js';
 
-export { Interval, type IntervalStep, type IntervalDurationLike } from './interval.index.js';
 export * from './tempo.class.js';
 export default Tempo;

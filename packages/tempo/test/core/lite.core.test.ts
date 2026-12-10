@@ -17,6 +17,11 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 		expect(zoned.tz).toBe('Australia/Sydney');
 		expect(zoned.hh).toBe(12);
 		expect(zoned.mi).toBe(30);
+
+		const sydneyZ = new Tempo('2026-09-02T12:30:45Z', { timeZone: 'Australia/Sydney' });
+		const sydneyOffset = new Tempo('2026-09-02T12:30:45+00:00', { timeZone: 'Australia/Sydney' });
+		expect(sydneyZ.iso).toBe('2026-09-02T12:30:45Z');
+		expect(sydneyOffset.iso).toBe('2026-09-02T12:30:45Z');
 	});
 
 	const hasDist = existsSync(new URL('../../dist/lite.index.js', import.meta.url));
@@ -35,14 +40,19 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 			const res = runFresh(`
 				const { Tempo } = await import('tempo-kit/lite');
 				const { getRuntime } = await import('tempo-kit/support');
+				const { Interval } = await import('tempo-kit/interval');
 				const t = new Tempo('2026-09-02T00:00:00Z');
 				console.log(JSON.stringify({
 					iso: t.iso,
+					hasIntervalOnLite: Boolean(Tempo.Interval),
+					hasStandaloneInterval: typeof Interval === 'function',
 					modules: Object.keys(getRuntime().modules).filter(k => !k.startsWith('$')),
 				}));
 			`);
 			expect(res).toEqual({
 				iso: '2026-09-02T00:00:00Z',
+				hasIntervalOnLite: false,
+				hasStandaloneInterval: true,
 				modules: ['Tempo'],
 			});
 		});
@@ -130,7 +140,7 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 				const modules = Object.keys(getRuntime().modules).filter(k => !k.startsWith('$')).sort();
 				console.log(JSON.stringify({ modules }));
 			`);
-			expect(res.modules).toEqual(['ConfigModule', 'GeoModule', 'SandboxModule', 'Tempo', 'TermModule']);
+			expect(res.modules).toEqual(['ConfigModule', 'GeoModule', 'Interval', 'SandboxModule', 'Tempo', 'TermModule']);
 		});
 	});
 });
