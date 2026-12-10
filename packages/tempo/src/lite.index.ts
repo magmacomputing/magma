@@ -6,22 +6,31 @@
  * via `Tempo.use(...)` (e.g., `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`,
  * `TermModule`, `ConfigModule`, `GeoModule`, `SandboxModule`).
  */
-import { Tempo } from './tempo.class.js';
+import { Tempo as BaseTempo, fmtTempo, getStamp, getTempo } from './tempo.class.js';
+import type { IntervalConstructor } from './tempo.type.js';
 import { getRuntime, onRegistryReset } from '#tempo/support';
 import './support/support.startup.js';
 
-getRuntime().modules['Tempo'] = Tempo;
-onRegistryReset(() => { getRuntime().modules['Tempo'] = Tempo; });
+getRuntime().modules['Tempo'] = BaseTempo;
+onRegistryReset(() => { getRuntime().modules['Tempo'] = BaseTempo; });
 getRuntime().modules['$startupHydrating'] = false;
 
 const pending = getRuntime().modules['$pendingAutoInstalls'];
 if (Array.isArray(pending) && pending.length > 0) {
-	Tempo.use(pending);
+	BaseTempo.use(pending);
 	pending.length = 0;
 }
+
+type TempoLiteConstructor = (new (...args: ConstructorParameters<typeof BaseTempo>) => BaseTempo) &
+	Omit<typeof BaseTempo, 'Interval'> & {
+		readonly Interval?: IntervalConstructor;
+	};
+
+type Tempo = BaseTempo;
+const Tempo: TempoLiteConstructor = BaseTempo as any;
 
 export { enums, Token, Snippet, Match, Default, Guard } from '#tempo/support';
 export type { TempoFormatTokens, TempoPredicateRegistry } from './tempo.type.js';
 
-export * from './tempo.class.js';
+export { Tempo, fmtTempo, getStamp, getTempo };
 export default Tempo;

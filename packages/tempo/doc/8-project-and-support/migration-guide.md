@@ -8,23 +8,28 @@ Tempo v5.x focuses on modern ECMAScript standards alignment, streamlined API erg
 
 Starting in `v5.2.0`, `tempo-kit/lite` replaces `tempo-kit/core` as the recommended minimal entry point (`tempo-kit/core` is marked `@deprecated` and remains a compatibility wrapper throughout `v5.x` that pre-registers `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule`).
 
-* **No modules pre-registered**: `tempo-kit/lite` registers zero optional modules by default.
+* **No modules or `Interval` pre-registered**: `tempo-kit/lite` registers zero optional modules by default, omits the named `Interval` export, and leaves `Tempo.Interval` `undefined`. Registering the modules below does **not** restore `Tempo.Interval`.
 * **Explicit opt-in**: Register only the capabilities you use via `Tempo.use(...)`:
   - `SandboxModule` (`tempo-kit/sandbox`) for `Tempo.extend()`
   - `TermModule` (`tempo-kit/module/term`) for Term plugins and `.term.*`
   - `ConfigModule` (`tempo-kit/module/config`) for `Tempo.bootstrap()` / `tempo.config.*`
   - `GeoModule` (`tempo-kit/geo`) for `{ geo }` / coordinate hemisphere inference
   - `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`
+* **`Interval` migration**: Import `{ Interval } from 'tempo-kit/interval'` instead of `Tempo.Interval`. Note that the standalone `Interval` constructor does not install the Core `Tempo.Interval` proxy or convert raw date strings automatically — pass `Temporal.ZonedDateTime`, `Tempo` instances, or `null` directly.
 
+Before (deprecated `v5.x` compatibility entry):
 ```typescript
-// Deprecated v5.x compatibility entry
 import { Tempo } from 'tempo-kit/core';
+```
 
-// Recommended v5.2.0+ minimal entry
+After (recommended `v5.2.0+` minimal entry):
+```typescript
 import { Tempo } from 'tempo-kit/lite';
 import { FormatModule } from 'tempo-kit/format';
+import { Interval } from 'tempo-kit/interval';
 
 Tempo.use(FormatModule);
+const span = new Interval(new Tempo('2026-07-01T00:00:00Z'), new Tempo('2026-07-05T00:00:00Z'));
 ```
 
 ---

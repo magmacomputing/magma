@@ -42,7 +42,7 @@ Because the combined diff vs `main` is **under CodeRabbit's 100-file review limi
   git push -u origin feature/tempo-lite
   ```
 - [x] **6. GitHub UI** — Open **PR #136** (`feature/tempo-lite` → `release/v5.2.0`).
-- [ ] **7. Workstation** — Commit and push the remaining `feature/tempo-lite` changes (already passed local `/review` with `0` findings):
+- [x] **7. Workstation** — Commit and push the remaining `feature/tempo-lite` changes (already passed local `/review` with `0` findings):
   ```bash
   git status
   git add -A
