@@ -203,7 +203,7 @@ Tempo.use(TermModule, CivicTerms);
 *(For cultural and traditional calendar Terms such as Western and East Asian Zodiac signs, see the standalone [`@tempo-kit/plugin-cultural`](../9-plugins/cultural.index.md) plugin documentation.)*
 
 ### 3. Surgical Opt-in (Individual Terms)
-Best for maximum bundle-size optimization—import only the specific term you use from `tempo-kit/terms/*`:
+Import only the specific term you use from `tempo-kit/terms/*`:
 ```typescript
 import { Tempo } from 'tempo-kit/lite';
 import { TermModule } from 'tempo-kit/module/term';
@@ -211,6 +211,9 @@ import { QuarterTerm } from 'tempo-kit/terms/quarter';
 
 Tempo.use(TermModule, QuarterTerm);
 ```
+
+> [!NOTE]
+> Built-in terms under `tempo-kit/terms/*` currently import from `tempo-kit/plugin/sdk`, which re-exports `tempo-kit/core` and registers `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule` unless pruned by a bundler.
 
 ## How to Define a Term Plugin
 

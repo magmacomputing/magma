@@ -75,7 +75,7 @@ import { defineNamespace } from 'tempo-kit/plugin/sdk';
 
 // ... (AuditNamespace implementation) ...
 
-declare module 'tempo-kit/lite' {
+declare module 'tempo-kit' {
   interface Tempo {
     audit: {
       retentionPeriod: string;

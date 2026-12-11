@@ -1,4 +1,4 @@
-import { getRuntime } from '#tempo/support';
+import { getRuntime, drainPendingAutoInstalls } from '#tempo/support';
 import { getTermRange, registerTerm } from '../plugin/term/term.util.js';
 import { defineModule } from '../plugin/plugin.util.js';
 
@@ -10,7 +10,8 @@ export const TermModule = defineModule({
 	/** Module name identifier */
 	name: 'TermModule',
 	/** Installs the term engine hooks into the Tempo runtime */
-	install() {
+	install(TempoClass) {
 		getRuntime().modules['TermModule'] = { getTermRange, registerTerm };
+		drainPendingAutoInstalls(TempoClass, { onlyTerms: true });
 	},
 });

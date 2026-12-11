@@ -154,5 +154,26 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 			`);
 			expect(res.modules).toEqual(['ConfigModule', 'GeoModule', 'Interval', 'SandboxModule', 'Tempo', 'TermModule']);
 		});
+
+		it('defers pre-seeded discovery terms until TermModule is registered', () => {
+			const res = runFresh(`
+				globalThis[Symbol.for('$Tempo')] = {
+					terms: [{ key: 'sprint', scope: 'sprint', define: () => [{ key: 's1', month: 9 }] }]
+				};
+				const { Tempo } = await import('tempo-kit/lite');
+				const { getRuntime } = await import('tempo-kit/support');
+				const pendingBefore = getRuntime().modules['$pendingAutoInstalls']?.length ?? 0;
+				const { TermModule } = await import('tempo-kit/module/term');
+				Tempo.use(TermModule);
+				const pendingAfter = getRuntime().modules['$pendingAutoInstalls']?.length ?? 0;
+				const t = new Tempo('2026-09-05T00:00:00Z');
+				console.log(JSON.stringify({ pendingBefore, pendingAfter, sprint: t.term.sprint ?? null }));
+			`);
+			expect(res).toEqual({
+				pendingBefore: 1,
+				pendingAfter: 0,
+				sprint: 's1',
+			});
+		});
 	});
 });

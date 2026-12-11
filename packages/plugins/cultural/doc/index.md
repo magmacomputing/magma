@@ -67,11 +67,12 @@ console.log(t.term.hebrew);              // 'Nisan'
 
 ```typescript
 import { Tempo } from 'tempo-kit/lite';
+import { TermModule } from 'tempo-kit/module/term';
 import { NengoTerm } from '@tempo-kit/plugin-cultural/nengo';
 import { HijriTerm, createHijriTerm } from '@tempo-kit/plugin-cultural/hijri';
 import { HebrewTerm } from '@tempo-kit/plugin-cultural/hebrew';
 
-Tempo.use([NengoTerm, HijriTerm, HebrewTerm]);
+Tempo.use([TermModule, NengoTerm, HijriTerm, HebrewTerm]);
 
 // Or configure an alternate Islamic calendar variant:
 // Tempo.use(createHijriTerm({ calendar: 'islamic-civil' }));

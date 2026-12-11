@@ -8,29 +8,29 @@
  */
 import { Tempo as BaseTempo, fmtTempo, getStamp, getTempo } from './tempo.class.js';
 import type * as t from './tempo.type.js';
-import { getRuntime, onRegistryReset } from '#tempo/support';
+import { getRuntime, onRegistryReset, drainPendingAutoInstalls } from '#tempo/support';
 import './support/support.startup.js';
 
 getRuntime().modules['Tempo'] = BaseTempo;
 onRegistryReset(() => { getRuntime().modules['Tempo'] = BaseTempo; });
 getRuntime().modules['$startupHydrating'] = false;
 
-const pending = getRuntime().modules['$pendingAutoInstalls'];
-if (Array.isArray(pending) && pending.length > 0) {
-	BaseTempo.use(pending);
-	pending.length = 0;
-}
+drainPendingAutoInstalls(BaseTempo, { deferTerms: true });
 
 type TempoLiteConstructor = {
-	new (options?: t.Options): BaseTempo;
-	new (tempo: t.DateTime, options?: t.Options): BaseTempo;
-} & Omit<typeof BaseTempo, 'Interval'> & {
+	new (options?: t.Options): Tempo;
+	new (tempo: t.DateTime, options?: t.Options): Tempo;
+	use(discovery: t.Discovery, symbol?: symbol): TempoLiteConstructor;
+	use(plugins: (t.PluginEntry | any)[], options?: t.Options): TempoLiteConstructor;
+	use(...args: any[]): TempoLiteConstructor;
+	init(options?: t.Options): TempoLiteConstructor;
+} & Omit<typeof BaseTempo, 'Interval' | 'use' | 'init'> & {
 	readonly Interval?: t.IntervalConstructor;
 };
 
-type Tempo = BaseTempo;
+export interface Tempo extends BaseTempo {}
 // Keep in sync with `namespace Tempo` in `./tempo.class.ts`.
-namespace Tempo {
+export namespace Tempo {
 	export type DateTime = t.DateTime;
 	export type Pattern = t.Pattern;
 	export type Logic = t.Logic;
@@ -91,10 +91,10 @@ namespace Tempo {
 	export type Params<T> = t.Params<T>;
 }
 
-const Tempo: TempoLiteConstructor = BaseTempo as any;
+export const Tempo: TempoLiteConstructor = BaseTempo as any;
 
 export { enums, Token, Snippet, Match, Default, Guard } from '#tempo/support';
 export type { TempoFormatTokens, TempoPredicateRegistry } from './tempo.type.js';
 
-export { Tempo, fmtTempo, getStamp, getTempo };
+export { fmtTempo, getStamp, getTempo };
 export default Tempo;

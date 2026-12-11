@@ -50,7 +50,7 @@ Tempo provides a dedicated step-by-step guide for developers wishing to author t
 To ensure your plugin is discoverable by the IDE, use **Module Augmentation** to extend the `Tempo` namespace and the `Tempo` class interface.
 
 ```typescript
-declare module 'tempo-kit/lite' {
+declare module 'tempo-kit' {
   namespace Tempo {
     // 1. Define new types/interfaces here
     interface HolidayOptions { ... }
@@ -92,6 +92,9 @@ Tempo.init({
 // Ticker is now available on the core Tempo class!
 const pulse = Tempo.ticker(1); 
 ```
+
+> [!NOTE]
+> `@tempo-kit/plugin-ticker` imports the full `tempo-kit` entry, so loading it registers the standard modules in the shared runtime. For a strict Lite-only setup, use plugins that import only `tempo-kit/lite` (or `type` imports).
 
 > [!NOTE] Dynamic Extension vs Startup Registration
 > `Tempo.init({ plugins: [...] })` establishes baseline configuration at startup and performs initial registration of plugins. In full Tempo (`tempo-kit`), standard plugins are registered automatically upon import. To dynamically register custom plugins loaded later at runtime, use `Tempo.use(Plugin)` directly rather than re-running `Tempo.init()`.

@@ -16,6 +16,46 @@ import type { TermPlugin } from '../plugin/term/term.type.js';
 import type { Tempo } from '../tempo.class.js';
 
 /**
+ * Identifies whether a queued `$pendingAutoInstalls` entry is a Term plugin.
+ */
+const isTermPendingEntry = (entry: any): boolean => {
+	const item = Array.isArray(entry) ? entry[0] : entry;
+	if (!isObject(item)) return false;
+	const pluginType = (item as any)[sym.$PluginType] || (item as any).type;
+	return pluginType === 'term' || (hasKey(item, 'define', isFunction) && hasKey(item, 'key'));
+};
+
+/**
+ * Drains queued `$pendingAutoInstalls` entries onto `TempoClass`, optionally deferring or
+ * isolating term entries until `TermModule` is registered.
+ */
+export function drainPendingAutoInstalls(
+	TempoClass: any,
+	options: { deferTerms?: boolean; onlyTerms?: boolean } = {}
+): void {
+	const pending = getRuntime().modules['$pendingAutoInstalls'];
+	if (!Array.isArray(pending) || pending.length === 0) return;
+
+	const { deferTerms = false, onlyTerms = false } = options;
+	const hasTermModule = isFunction((getRuntime().modules['TermModule'] as any)?.registerTerm);
+	const shouldDeferTerms = deferTerms && !hasTermModule;
+
+	const toInstall: any[] = [];
+	const remaining: any[] = [];
+	for (const entry of pending) {
+		const isTerm = isTermPendingEntry(entry);
+		if (onlyTerms ? !isTerm : (shouldDeferTerms && isTerm)) {
+			remaining.push(entry);
+		} else {
+			toInstall.push(entry);
+		}
+	}
+
+	pending.splice(0, pending.length, ...remaining);
+	if (toInstall.length > 0) TempoClass.use(toInstall);
+}
+
+/**
  * Applies plugins, terms, modules, and discovery configurations to a Tempo class or sandbox subclass.
  *
  * @param TempoClass - The Tempo class or sandbox subclass to extend

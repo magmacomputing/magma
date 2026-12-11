@@ -90,8 +90,8 @@ import { definePlugin } from 'tempo-kit/plugin/sdk';
 
 // ... (plugin implementation) ...
 
-// Inform TypeScript that the core Tempo class now has this method
-declare module 'tempo-kit/lite' {
+// Inform TypeScript that the Tempo class now has this method
+declare module 'tempo-kit' {
   interface Tempo {
     addBusinessDays(days?: number): Tempo;
   }
