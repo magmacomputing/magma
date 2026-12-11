@@ -20,7 +20,7 @@ import type { Tempo } from '../tempo.class.js';
  */
 const isTermPendingEntry = (entry: any): boolean => {
 	const item = Array.isArray(entry) ? entry[0] : entry;
-	if (!isObject(item)) return false;
+	if (!item || (!isObject(item) && !isFunction(item))) return false;
 	const pluginType = (item as any)[sym.$PluginType] || (item as any).type;
 	if (pluginType) return pluginType === 'term';
 	return hasKey(item, 'define', isFunction) && hasKey(item, 'key');
@@ -53,7 +53,14 @@ export function drainPendingAutoInstalls(
 	}
 
 	pending.splice(0, pending.length, ...remaining);
-	if (toInstall.length > 0) TempoClass.use(toInstall);
+	for (let i = 0; i < toInstall.length; i++) {
+		try {
+			TempoClass.use(toInstall[i]);
+		} catch (err) {
+			pending.push(...toInstall.slice(i + 1));
+			throw err;
+		}
+	}
 }
 
 /**
@@ -416,6 +423,9 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							termMod.registerTerm(term, targetState);
 						};
 						const hasTermInState = state.pluginsDb?.terms?.some((t: TermPlugin) => t?.key === config.key) ?? false;
+						if (!isFunction((getRuntime().modules['TermModule'] as any)?.registerTerm) && !_lifecycle.initialising)
+							throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
+
 						if (rt.termMap.get(config.key) === config) {
 							if (!isEmpty(resolvedOptions)) {
 								rt.termMap.set(config.key, termConfig);

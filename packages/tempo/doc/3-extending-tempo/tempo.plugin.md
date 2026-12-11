@@ -65,12 +65,11 @@ declare module 'tempo-kit' {
   }
 }
 
-// If your plugin adds types or statics to `namespace Tempo`, augment `tempo-kit/lite` too
+// If your plugin adds types to `namespace Tempo`, augment `tempo-kit/lite` too
 // so consumers importing from `tempo-kit/lite` can access them:
 declare module 'tempo-kit/lite' {
   namespace Tempo {
     interface HolidayOptions { ... }
-    function myStaticMethod(): void;
   }
 }
 ```
