@@ -2,9 +2,9 @@
   "name": "tempo-kit",
   "version": "5.2.0",
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
-  "description": "The Tempo core library",
+  "description": "A modular, immutable date-time library built on the ECMAScript Temporal API.",
   "author": "Magma Computing Solutions",
   "license": "MIT",
   "repository": {
@@ -22,17 +22,22 @@
     "url": "https://github.com/sponsors/magmacomputing"
   },
   "keywords": [
+    "tempo",
     "temporal",
     "date",
     "time",
+    "datetime",
+    "timezone",
+    "duration",
+    "interval",
+    "calendar",
     "parsing",
     "formatting",
     "i18n",
     "localization",
-    "relative",
-    "fluent",
     "immutable",
-    "extensible"
+    "extensible",
+    "typescript"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
@@ -71,6 +76,12 @@
     },
     "#tempo/core": {
       "default": "./dist/core.index.js"
+    },
+    "#tempo/lite": {
+      "default": "./dist/lite.index.js"
+    },
+    "#tempo/interval": {
+      "default": "./dist/interval.index.js"
     },
     "#tempo/enums": {
       "default": "./dist/support/support.enum.js"
@@ -256,6 +267,11 @@
       "import": "./dist/module/module.parse.js",
       "default": "./dist/module/module.parse.js"
     },
+    "./geo": {
+      "types": "./dist/module/module.geo.d.ts",
+      "import": "./dist/module/module.geo.js",
+      "default": "./dist/module/module.geo.js"
+    },
     "./library": {
       "types": "./dist/library.index.d.ts",
       "import": "./dist/library.index.js",
@@ -265,6 +281,16 @@
       "types": "./dist/core.index.d.ts",
       "import": "./dist/core.index.js",
       "default": "./dist/core.index.js"
+    },
+    "./lite": {
+      "types": "./dist/lite.index.d.ts",
+      "import": "./dist/lite.index.js",
+      "default": "./dist/lite.index.js"
+    },
+    "./interval": {
+      "types": "./dist/interval.index.d.ts",
+      "import": "./dist/interval.index.js",
+      "default": "./dist/interval.index.js"
     },
     "./term": {
       "types": "./dist/plugin/term/term.index.d.ts",
@@ -301,7 +327,7 @@
     "repl": "tsx --tsconfig ./src/tsconfig.repl.json -i --import ../library/test/support/temporal-polyfill.ts --import ./bin/repl.ts",
     "repl:dist": "tsx -i --import ../library/test/support/temporal-polyfill.ts --import ./bin/repl.ts",
     "repl:node": "tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/repl.ts",
-    "repl:lite": "tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal",
+    "repl:lite": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/lite.ts",
     "repl:core": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/core.ts",
     "repl:parse": "cross-env TEMPO_LITE=true tsx --tsconfig ./src/tsconfig.repl.json -i --harmony-temporal --import ./bin/parse.ts",
     "build": "npm run clean && tempo-cli tsc -b src && npm run build:bundle && npm run build:resolve",

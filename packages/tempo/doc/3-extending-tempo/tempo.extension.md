@@ -91,7 +91,7 @@ import { definePlugin } from 'tempo-kit/plugin/sdk';
 // ... (plugin implementation) ...
 
 // Inform TypeScript that the core Tempo class now has this method
-declare module 'tempo-kit/core' {
+declare module 'tempo-kit/lite' {
   interface Tempo {
     addBusinessDays(days?: number): Tempo;
   }
@@ -138,7 +138,7 @@ export const BusinessDaysPlugin = (pluginOptions: BusinessDayOptions = {}): Temp
 Your users can now import and register your plugin elegantly:
 
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { BusinessDaysPlugin } from 'my-business-days-plugin';
 
 Tempo.use(BusinessDaysPlugin({ skipHolidays: true }));

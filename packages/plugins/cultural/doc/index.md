@@ -66,7 +66,7 @@ console.log(t.term.hebrew);              // 'Nisan'
 ### Granular Term Imports
 
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { NengoTerm } from '@tempo-kit/plugin-cultural/nengo';
 import { HijriTerm, createHijriTerm } from '@tempo-kit/plugin-cultural/hijri';
 import { HebrewTerm } from '@tempo-kit/plugin-cultural/hebrew';

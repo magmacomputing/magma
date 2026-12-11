@@ -22,7 +22,7 @@ To register a plugin, choose between explicit registration (`Tempo.use`) or zero
 
 ```typescript
 // 1. Explicit registration (Recommended for production apps & tree-shaking)
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { MyPlugin } from './my-plugin.js';
 import { HolidayPlugin } from './my-holiday-plugin.js';
 
@@ -50,7 +50,7 @@ Tempo provides a dedicated step-by-step guide for developers wishing to author t
 To ensure your plugin is discoverable by the IDE, use **Module Augmentation** to extend the `Tempo` namespace and the `Tempo` class interface.
 
 ```typescript
-declare module 'tempo-kit/core' {
+declare module 'tempo-kit/lite' {
   namespace Tempo {
     // 1. Define new types/interfaces here
     interface HolidayOptions { ... }
@@ -67,22 +67,22 @@ declare module 'tempo-kit/core' {
 ```
 
 > **Understanding Tempo Versions**:
-> - **`tempo-kit/core` (Lite)**: A bare-bones engine with zero side-effects. This is the recommended choice for production builds and plugin authoring.
+> - **`tempo-kit/lite`** *(Recommended)*: A zero-default-module engine. This is the recommended choice for production builds and plugin authoring.
 > - **`tempo-kit` (Full)**: The "Batteries Included" version which automatically imports and registers all standard modules.
 >
 > **Avoid Circular Dependencies**: When authoring a plugin, **never** import the `Tempo` class directly from the **Full** version (`tempo-kit`). Doing so triggers the library's automatic registration sequence in a recursive loop, which will break your application's initialization. 
 > 
 > Instead:
-> 1. **Use types**: `import type { Tempo } from 'tempo-kit/core'`.
+> 1. **Use types**: `import type { Tempo } from 'tempo-kit/lite'`.
 > 2. **Use the argument**: Rely on the `TempoClass` argument passed into your plugin function for static method access.
-> 3. **Use the engine**: If you need a class reference (e.g., for `instanceof` checks), import only from the **Lite** engine (`tempo-kit/core`).
+> 3. **Use the engine**: If you need a class reference (e.g., for `instanceof` checks), import only from the **Lite** engine (`tempo-kit/lite`).
 
 ---
 
 Modern Tempo plugins are designed to be "plug-and-play." By using the `definePlugin` factory, a plugin registers itself with the global Tempo registry as soon as it's imported.
 
 ```typescript
-import { Tempo } from 'tempo-kit/core';   // 1. Load the `lite` engine
+import { Tempo } from 'tempo-kit/lite';   // 1. Load the `lite` engine
 import { TickerPlugin } from '@tempo-kit/plugin-ticker'; // 2. Import the plugin
 
 Tempo.init({ 
@@ -182,7 +182,7 @@ To support teams that mandate strict 0kb bundle-impacts and functional programmi
 ```typescript
 // The Pure, Tree-shakeable approach:
 import { isFirstDayOfMonth } from 'tempo-fns';
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 
 if (isFirstDayOfMonth(new Tempo('2024-01-01'))) { ... }
 ```

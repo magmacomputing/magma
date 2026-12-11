@@ -67,7 +67,7 @@ bun add tempo-kit           # bun
 deno add npm:tempo-kit      # deno
 ```
 
-> **Runtime Support**: Requires Node.js `>= 20.0.0` (Recommended: **Node 24 LTS** or **Node >= 26.10.0** with full native `Temporal` support).
+> **Runtime Support**: Requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` (Recommended: **Node 24 LTS** or **Node >= 26.10.0** with full native `Temporal` support).
 
 <details>
 <summary><b>🌐 Browser & Native Environments</b></summary>

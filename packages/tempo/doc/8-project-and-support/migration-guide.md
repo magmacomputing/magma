@@ -4,6 +4,36 @@ Tempo v5.x focuses on modern ECMAScript standards alignment, streamlined API erg
 
 ---
 
+## 🪶 Migrating from `tempo-kit/core` to `tempo-kit/lite` (`v5.2.0+`)
+
+Starting in `v5.2.0`, `tempo-kit/lite` replaces `tempo-kit/core` as the recommended minimal entry point (`tempo-kit/core` is marked `@deprecated` and remains a compatibility wrapper throughout `v5.x` that pre-registers `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule`).
+
+* **No modules or `Interval` pre-registered (fresh runtime)**: In a fresh runtime (with no `tempo-kit/core`, `tempo-kit`, `tempo-kit/bundle`, `tempo-kit/global`, or indirect Core imports), `tempo-kit/lite` registers zero optional modules by default, omits the named `Interval` export, and leaves `Tempo.Interval` `undefined`. Registering the modules below does **not** restore `Tempo.Interval`. Note that if any module or plugin in your application still imports `tempo-kit/core`, a full-entry import (`tempo-kit`, `tempo-kit/bundle`, or `tempo-kit/global`), or a runtime export that transitively loads Core (such as `tempo-kit/plugin/sdk`), it registers those modules and `Interval` in the shared runtime—so verify your migration after removing all direct and transitive Core imports.
+* **Explicit opt-in**: Register only the capabilities you use via `Tempo.use(...)`:
+  - `SandboxModule` (`tempo-kit/sandbox`) for `Tempo.extend()`
+  - `TermModule` (`tempo-kit/module/term`) for Term plugins and `.term.*`
+  - `ConfigModule` (`tempo-kit/module/config`) for `Tempo.bootstrap()` / `tempo.config.*`
+  - `GeoModule` (`tempo-kit/geo`) for `{ geo }` / coordinate hemisphere inference
+  - `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`
+* **`Interval` migration**: Import `{ Interval } from 'tempo-kit/interval'` instead of `Tempo.Interval`. Note that the standalone `Interval` constructor does not install the Core `Tempo.Interval` proxy or convert raw date strings automatically — pass `Temporal.ZonedDateTime`, `Tempo` instances, or `null` directly.
+
+Before (deprecated `v5.x` compatibility entry):
+```typescript
+import { Tempo } from 'tempo-kit/core';
+```
+
+After (recommended `v5.2.0+` minimal entry):
+```typescript
+import { Tempo } from 'tempo-kit/lite';
+import { FormatModule } from 'tempo-kit/format';
+import { Interval } from 'tempo-kit/interval';
+
+Tempo.use(FormatModule);
+const span = new Interval(new Tempo('2026-07-01T00:00:00Z'), new Tempo('2026-07-05T00:00:00Z'));
+```
+
+---
+
 ## 🛑 Deprecation Removals & Breaking Changes in v5.0.0
 
 ### 1. Static Enum Accessors (`Tempo.enums.*`)

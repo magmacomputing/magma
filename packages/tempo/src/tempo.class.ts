@@ -17,10 +17,9 @@ import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekO
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
 import { evaluate } from '#library/evaluation.library.js';
-import type { getStashedGeo, coerceGeo } from '#library/mapper.core.js';
-import { Interval } from '#library/scheduling/interval.class.js';
 import { Enum } from '#library/enumerate.library.js';
 import { LOG } from '#library/logger.class.js';
+import type { getStashedGeo, coerceGeo } from '#library/mapper.core.js';
 import type { Secure } from '#library/type.library.js';
 
 import { interpret, ensureModule, type TempoPlugin } from './plugin/plugin.util.js'
@@ -85,13 +84,7 @@ let _global = {} as Internal.State;
 /** cache for next-available 'usr' Token key */
 let _usrCount = 0;
 
-
-const intervalProxyHandler: ProxyHandler<typeof Interval> = {
-	construct(target, args: any[]) {
-		const parse = (arg: t.DateTime | null) => arg === null ? null : (arg instanceof Tempo ? arg : new Tempo(arg));
-		return new (target as any)(parse(args[0]), parse(args[1]));
-	}
-}
+const RE_ISO_INSTANT_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
 
 /**
  * A powerful wrapper around `Temporal.ZonedDateTime` for flexible parsing and intuitive manipulation of date-time objects.
@@ -101,7 +94,7 @@ const intervalProxyHandler: ProxyHandler<typeof Interval> = {
 @Immutable
 @Branded($Identity, 'Tempo')
 export class Tempo {
-	/** Interval class for checking overlaps and bounds between Temporal points */	static Interval = cast<t.IntervalConstructor>(new Proxy(Interval, intervalProxyHandler));
+	/** Interval class attached by full/core/interval entry points */	static get Interval(): t.IntervalConstructor { return getRuntime().modules['Interval']; }
 
 	/** Live registry enumerations */													static get enums() { return enums }
 	/** Enum reflection and helper suite */										static get Enum() { return Enum }
@@ -1892,6 +1885,7 @@ export class Tempo {
 			try {
 				const tz = (this.#local.config.timeZone as string) ?? 'UTC';
 				if ((tempo as string).includes('[')) return Temporal.ZonedDateTime.from(tempo as string);
+				if (RE_ISO_INSTANT_OFFSET.test(tempo as string)) return Temporal.Instant.from(tempo as string).toZonedDateTimeISO(tz);
 				return Temporal.PlainDateTime.from(tempo as string).toZonedDateTime(tz);
 			} catch { /* ignore and throw below */ }
 		}
@@ -1966,6 +1960,7 @@ export interface TempoTermRegistry {
 	[key: string]: any;
 }
 
+// Keep in sync with `namespace Tempo` in `./lite.index.ts`.
 export namespace Tempo {
 	/** Represents any value that can be parsed as a date/time */
 	export type DateTime = t.DateTime;

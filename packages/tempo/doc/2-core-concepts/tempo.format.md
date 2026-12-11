@@ -66,20 +66,20 @@ console.log(t.format('fancy')); // October the 24th day of 2026
 
 ---
 
-## 🧩 Modularity: Core vs. Full
+## 🧩 Modularity: Lite vs. Full
 
 Like the parsing engine, the formatting engine is modular:
 
 | Version | Formatting Status |
 | :--- | :--- |
 | **Tempo Full** | **Built-in**. Works out of the box. |
-| **Tempo Core** | **Opt-in**. You must call `Tempo.use(FormatModule)` to enable `.format()`. |
+| **Tempo Lite** (`tempo-kit/lite`) | **Opt-in**. You must call `Tempo.use(FormatModule)` to enable `.format()`. |
 
-### Enabling Formatting in Core
-If you are using `tempo-kit/core`, you must explicitly register the formatting engine:
+### Enabling Formatting in Lite
+If you are using `tempo-kit/lite`, you must explicitly register the formatting engine:
 
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { FormatModule } from 'tempo-kit/format';
 
 Tempo.use(FormatModule);
