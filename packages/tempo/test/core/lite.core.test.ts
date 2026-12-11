@@ -175,5 +175,41 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 				sprint: 's1',
 			});
 		});
+
+		it('replays deferred global discovery terms on root Tempo even when TermModule is first installed via a sandbox', () => {
+			const res = runFresh(`
+				globalThis[Symbol.for('$Tempo')] = {
+					terms: [{ key: 'sprint', scope: 'sprint', define: () => [{ key: 's1', month: 9 }] }]
+				};
+				const { Tempo } = await import('tempo-kit/lite');
+				const { SandboxModule } = await import('tempo-kit/sandbox');
+				const { TermModule } = await import('tempo-kit/module/term');
+				Tempo.use(SandboxModule);
+				const Sub = Tempo.extend({});
+				Sub.use(TermModule);
+				const globalTempo = new Tempo('2026-09-05T00:00:00Z');
+				console.log(JSON.stringify({ sprint: globalTempo.term.sprint ?? null }));
+			`);
+			expect(res).toEqual({ sprint: 's1' });
+		});
+
+		it('does not defer explicit non-term plugins that happen to have key and define()', () => {
+			const res = runFresh(`
+				let installed = false;
+				globalThis[Symbol.for('$Tempo')] = {
+					plugins: [{
+						type: 'plugin',
+						key: 'custom',
+						define: () => [],
+						install() { installed = true; }
+					}]
+				};
+				await import('tempo-kit/lite');
+				const { getRuntime } = await import('tempo-kit/support');
+				const pendingAfter = getRuntime().modules['$pendingAutoInstalls']?.length ?? 0;
+				console.log(JSON.stringify({ installed, pendingAfter }));
+			`);
+			expect(res).toEqual({ installed: true, pendingAfter: 0 });
+		});
 	});
 });

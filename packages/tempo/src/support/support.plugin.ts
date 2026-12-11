@@ -22,7 +22,8 @@ const isTermPendingEntry = (entry: any): boolean => {
 	const item = Array.isArray(entry) ? entry[0] : entry;
 	if (!isObject(item)) return false;
 	const pluginType = (item as any)[sym.$PluginType] || (item as any).type;
-	return pluginType === 'term' || (hasKey(item, 'define', isFunction) && hasKey(item, 'key'));
+	if (pluginType) return pluginType === 'term';
+	return hasKey(item, 'define', isFunction) && hasKey(item, 'key');
 };
 
 /**

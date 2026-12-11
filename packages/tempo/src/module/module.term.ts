@@ -12,6 +12,7 @@ export const TermModule = defineModule({
 	/** Installs the term engine hooks into the Tempo runtime */
 	install(TempoClass) {
 		getRuntime().modules['TermModule'] = { getTermRange, registerTerm };
-		drainPendingAutoInstalls(TempoClass, { onlyTerms: true });
+		const rootTempo = getRuntime().modules['Tempo'] ?? TempoClass;
+		drainPendingAutoInstalls(rootTempo, { onlyTerms: true });
 	},
 });

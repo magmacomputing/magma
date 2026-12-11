@@ -64,6 +64,15 @@ declare module 'tempo-kit' {
     toHoliday(): Tempo;
   }
 }
+
+// If your plugin adds types or statics to `namespace Tempo`, augment `tempo-kit/lite` too
+// so consumers importing from `tempo-kit/lite` can access them:
+declare module 'tempo-kit/lite' {
+  namespace Tempo {
+    interface HolidayOptions { ... }
+    function myStaticMethod(): void;
+  }
+}
 ```
 
 > **Understanding Tempo Versions**:
@@ -94,7 +103,7 @@ const pulse = Tempo.ticker(1);
 ```
 
 > [!NOTE]
-> `@tempo-kit/plugin-ticker` imports the full `tempo-kit` entry, so loading it registers the standard modules in the shared runtime. For a strict Lite-only setup, use plugins that import only `tempo-kit/lite` (or `type` imports).
+> `@tempo-kit/plugin-ticker` imports the full `tempo-kit` entry, so loading it registers the standard modules in the shared runtime. For a strict Lite-only setup, use plugins that import only `tempo-kit/lite` (or `type` imports) and avoid runtime imports from `tempo-kit/plugin/sdk` (which re-exports `tempo-kit/core` and registers its four default modules in an unbundled runtime).
 
 > [!NOTE] Dynamic Extension vs Startup Registration
 > `Tempo.init({ plugins: [...] })` establishes baseline configuration at startup and performs initial registration of plugins. In full Tempo (`tempo-kit`), standard plugins are registered automatically upon import. To dynamically register custom plugins loaded later at runtime, use `Tempo.use(Plugin)` directly rather than re-running `Tempo.init()`.
