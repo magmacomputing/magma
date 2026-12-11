@@ -4,7 +4,7 @@ import { asArray } from '#library/coercion.library.js';
 import { Enum } from '#library/enumerate.library.js';
 import { pad } from '#library/string.library.js';
 
-import { sym, $Internal, $setConfig, $setDiscovery, $setEvents, $setPeriods, $buildGuard } from './support.symbol.js';
+import { sym, isSandbox, $Internal, $setConfig, $setDiscovery, $setEvents, $setPeriods, $buildGuard } from './support.symbol.js';
 import { DISCOVERY, enums } from './support.enum.js';
 import { getRuntime, _lifecycle } from './support.runtime.js';
 import { setPatterns } from '../engine/engine.pattern.js';
@@ -29,6 +29,96 @@ const isTermPendingEntry = (entry: any): boolean => {
 	return hasKey(item, 'define', isFunction) && hasKey(item, 'key');
 };
 
+const isPendingPluginLike = (arg: any): boolean =>
+	Array.isArray(arg) ||
+	isFunction(arg) ||
+	hasAnyOf(arg, 'install', 'define', sym.$PluginType);
+
+const isPendingPlainDict = (arg: any): boolean =>
+	isPlainObject(arg) &&
+	!ownKeys(arg).some(key => Enum.has(DISCOVERY, key)) &&
+	hasNoneOf(arg, 'name', 'key', 'install', 'define', sym.$PluginType) &&
+	ownKeys(arg).length > 0 &&
+	ownKeys(arg).every(k => isObject(arg[k]));
+
+const isPendingPluginTuple = (entry: any): boolean =>
+	Array.isArray(entry) &&
+	entry.length === 2 &&
+	!Array.isArray(entry[0]) &&
+	isPendingPluginLike(entry[0]) &&
+	isObject(entry[1]) &&
+	!isPendingPlainDict(entry[1]) &&
+	!isPendingPluginLike(entry[1]);
+
+const flattenPendingEntries = (arr: any[]): any[] => {
+	const out: any[] = [];
+	for (const item of arr) {
+		if (item && (item as any)[$PendingTerm]) {
+			out.push(item);
+		} else if (isPendingPluginTuple(item)) {
+			out.push(item);
+		} else if (Array.isArray(item)) {
+			out.push(...flattenPendingEntries(item));
+		} else if (item != null) {
+			out.push(item);
+		}
+	}
+	return out;
+};
+
+/**
+ * Re-initializes `TempoClass` with `baseConfig` while preserving `userProvidedKeys`
+ * and replaying any previously registered plugins and terms.
+ */
+export function reinitPreservingState(
+	TempoClass: any,
+	baseConfig: Record<string, any>,
+	options: string | { excludeModuleName?: string; preserveUserKeys?: boolean } = {}
+): void {
+	const { excludeModuleName, preserveUserKeys = true } = typeof options === 'string'
+		? { excludeModuleName: options, preserveUserKeys: true }
+		: options;
+	const state = TempoClass?.[$Internal]?.();
+	const preserved: Record<string, any> = {};
+	if (preserveUserKeys) {
+		for (const k of state?.userProvidedKeys ?? []) {
+			if (state?.config && k in state.config)
+				preserved[k] = state.config[k];
+		}
+	}
+	const existingPluginOpts = state?.config?.pluginOptions ?? {};
+	const existingPlugins = [...(state?.pluginsDb?.plugins ?? [])]
+		.filter((p: any) => p && (!excludeModuleName || p.name !== excludeModuleName));
+	const existingTerms = [...(state?.pluginsDb?.terms ?? [])];
+
+	TempoClass.init({
+		...baseConfig,
+		...preserved,
+	});
+
+	const nextState = TempoClass?.[$Internal]?.();
+	const termsToReplay = existingTerms.filter((t: any) =>
+		t && !nextState?.pluginsDb?.terms?.some((nt: any) => nt === t || (nt?.key && nt.key === t.key)),
+	);
+	const pluginsToReplay = existingPlugins.filter((p: any) =>
+		p && !nextState?.pluginsDb?.plugins?.some((np: any) => np === p || (np?.name && np.name === p.name)),
+	);
+	if (isFunction(TempoClass?.use)) {
+		if (termsToReplay.length > 0)
+			TempoClass.use(termsToReplay);
+		if (pluginsToReplay.length > 0) {
+			if (nextState?.config) {
+				nextState.config.pluginOptions ??= {};
+				for (const p of pluginsToReplay) {
+					if (p.name && Object.hasOwn(existingPluginOpts, p.name) && !Object.hasOwn(nextState.config.pluginOptions, p.name))
+						nextState.config.pluginOptions[p.name] = existingPluginOpts[p.name];
+				}
+			}
+			TempoClass.use(pluginsToReplay);
+		}
+	}
+}
+
 /**
  * Drains queued `$pendingAutoInstalls` entries onto `TempoClass`, optionally deferring or
  * isolating term entries until `TermModule` is registered.
@@ -46,9 +136,10 @@ export function drainPendingAutoInstalls(
 	const hasTermModule = isFunction((rtModules['TermModule'] as any)?.registerTerm);
 	const shouldDeferTerms = deferTerms && !hasTermModule;
 
+	const flattened = flattenPendingEntries(pending);
 	const toInstall: any[] = [];
 	const remaining: any[] = [];
-	for (const entry of pending) {
+	for (const entry of flattened) {
 		const isTerm = isTermPendingEntry(entry);
 		if (onlyTerms ? !isTerm : (shouldDeferTerms && isTerm)) {
 			remaining.push(entry);
@@ -59,11 +150,16 @@ export function drainPendingAutoInstalls(
 
 	pending.splice(0, pending.length, ...remaining);
 	for (let i = 0; i < toInstall.length; i++) {
+		if (rtModules['$pendingAutoInstallsSource'] !== initialSource) return;
 		const entry = toInstall[i];
 		try {
 			if (entry && (entry as any)[$PendingTerm]) {
+				const term = (entry as any)[$PendingTerm];
 				const target = (entry as any).target ?? TempoClass;
-				target.use((entry as any)[$PendingTerm]);
+				target.use(term);
+				if (TempoClass && target !== TempoClass && !isSandbox(target)) {
+					TempoClass.use(term);
+				}
 			} else {
 				TempoClass.use(entry);
 			}

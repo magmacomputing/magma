@@ -269,10 +269,9 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 				const { getRuntime, drainPendingAutoInstalls } = await import('tempo-kit/support');
 				const rt = getRuntime();
 				rt.modules['$pendingAutoInstallsSource'] = 'sourceA';
-				const switchSource = { install() { Tempo.init({ discovery: 'sourceB' }); } };
-				const bad = { install() { throw new Error('boom'); } };
+				const switchAndThrow = { install() { Tempo.init({ discovery: 'sourceB' }); throw new Error('boom'); } };
 				const tail = { key: 'tail', scope: 'tail', define: () => [] };
-				rt.modules['$pendingAutoInstalls'] = [switchSource, bad, tail];
+				rt.modules['$pendingAutoInstalls'] = [switchAndThrow, tail];
 				let threw = false;
 				try { drainPendingAutoInstalls(Tempo); } catch { threw = true; }
 				console.log(JSON.stringify({ threw, pendingCount: rt.modules['$pendingAutoInstalls']?.length ?? 0 }));
@@ -300,6 +299,42 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 				}));
 			`);
 			expect(res).toEqual({ subSprint: 'sub1', rootThrew: true });
+		});
+
+		it('stops draining remaining entries when a queued plugin changes discovery source', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { getRuntime, drainPendingAutoInstalls } = await import('tempo-kit/support');
+				const rt = getRuntime();
+				rt.modules['$pendingAutoInstallsSource'] = 'sourceA';
+				let tailRan = false;
+				const switchSource = { install() { Tempo.init({ discovery: 'sourceB' }); } };
+				const tail = { install() { tailRan = true; } };
+				rt.modules['$pendingAutoInstalls'] = [switchSource, tail];
+				drainPendingAutoInstalls(Tempo);
+				console.log(JSON.stringify({ tailRan }));
+			`);
+			expect(res).toEqual({ tailRan: false });
+		});
+
+		it('flattens nested mixed plugin/term arrays during deferred Lite drain', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { getRuntime, drainPendingAutoInstalls } = await import('tempo-kit/support');
+				let regularRan = false;
+				let otherRan = false;
+				const regular = { install() { regularRan = true; } };
+				const other = { install() { otherRan = true; } };
+				const term = { key: 'sprint', scope: 'sprint', define: () => [{ key: 'n1', month: 9 }] };
+				getRuntime().modules['$pendingAutoInstalls'] = [[regular, term], other];
+				drainPendingAutoInstalls(Tempo, { deferTerms: true });
+				const pendingMid = getRuntime().modules['$pendingAutoInstalls']?.length ?? 0;
+				const { TermModule } = await import('tempo-kit/module/term');
+				Tempo.use(TermModule);
+				const t = new Tempo('2026-09-05T00:00:00Z');
+				console.log(JSON.stringify({ regularRan, otherRan, pendingMid, sprint: t.term.sprint ?? null }));
+			`);
+			expect(res).toEqual({ regularRan: true, otherRan: true, pendingMid: 1, sprint: 'n1' });
 		});
 	});
 });

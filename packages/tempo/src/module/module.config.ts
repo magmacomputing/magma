@@ -1,4 +1,4 @@
-import { getRuntime } from '#tempo/support';
+import { getRuntime, reinitPreservingState } from '#tempo/support';
 import { resolveConfig, resolveConfigSync } from '../config/config.resolve.js';
 import { defineModule } from '../plugin/plugin.util.js';
 import type { Tempo } from '../tempo.class.js';
@@ -15,6 +15,6 @@ export const ConfigModule = defineModule({
 		getRuntime().modules['ConfigModule'] = { resolveConfig, resolveConfigSync };
 		const syncConfig = resolveConfigSync();
 		if (syncConfig)
-			TempoClass.init(syncConfig);
+			reinitPreservingState(TempoClass, syncConfig, { excludeModuleName: 'ConfigModule', preserveUserKeys: false });
 	},
 });
