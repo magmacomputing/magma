@@ -778,11 +778,19 @@ export class Tempo {
 			setPatterns(state);																		// rebuild the global patterns (Master Guard etc)
 
 			_lifecycle.ready = true;
+			_lifecycle.initialising = false;
+			_lifecycle.bootstrap = false;
+			const pendingReinit = getRuntime().modules['$pendingReinit'];
+			if (Array.isArray(pendingReinit) && pendingReinit.length > 0) {
+				getRuntime().modules['$pendingReinit'] = [];
+				for (const fn of pendingReinit) fn(options);
+			}
 			if (isBase)
 				notifyConfigChange(state.config);
 			return this;
 		} catch (err) {
 			_lifecycle.ready = false;
+			getRuntime().modules['$pendingReinit'] = [];
 			throw err;
 		} finally {
 			_lifecycle.initialising = false;
@@ -1935,7 +1943,7 @@ export class Tempo {
 function isOptionsObject(arg: any): arg is t.Options {
 	if (!isPlainObject(arg)) return false;
 
-	const keys = ownKeys(arg);															// if it contains any 'mutation' keys, then it's not (just) an options object
+	const keys = ownKeys(arg);																// if it contains any 'mutation' keys, then it's not (just) an options object
 	if (keys.some(key => Enum.has(enums.MUTATION, key)))
 		return false;
 

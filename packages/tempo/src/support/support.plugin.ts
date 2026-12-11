@@ -66,56 +66,90 @@ const flattenPendingEntries = (arr: any[]): any[] => {
 	return out;
 };
 
+let _reinitDepth = 0;
+
 /**
  * Re-initializes `TempoClass` with `baseConfig` while preserving `userProvidedKeys`
  * and replaying any previously registered plugins and terms.
+ *
+ * @internal
  */
 export function reinitPreservingState(
 	TempoClass: any,
 	baseConfig: Record<string, any>,
 	options: string | { excludeModuleName?: string; preserveUserKeys?: boolean } = {}
 ): void {
-	const { excludeModuleName, preserveUserKeys = true } = typeof options === 'string'
-		? { excludeModuleName: options, preserveUserKeys: true }
-		: options;
-	const state = TempoClass?.[$Internal]?.();
-	const preserved: Record<string, any> = {};
-	if (preserveUserKeys) {
-		for (const k of state?.userProvidedKeys ?? []) {
-			if (state?.config && k in state.config)
-				preserved[k] = state.config[k];
-		}
+	if (_reinitDepth > 0) return;
+	if (_lifecycle.initialising) {
+		const pendingReinit = getRuntime().modules['$pendingReinit'] ??= [];
+		pendingReinit.push((initOptions?: Record<string, any>) => {
+			const { plugins: _plugins, ...overrides } = initOptions ?? {};
+			reinitPreservingState(TempoClass, { ...baseConfig, ...overrides }, options);
+		});
+		return;
 	}
-	const existingPluginOpts = state?.config?.pluginOptions ?? {};
-	const existingPlugins = [...(state?.pluginsDb?.plugins ?? [])]
-		.filter((p: any) => p && (!excludeModuleName || p.name !== excludeModuleName));
-	const existingTerms = [...(state?.pluginsDb?.terms ?? [])];
-
-	TempoClass.init({
-		...baseConfig,
-		...preserved,
-	});
-
-	const nextState = TempoClass?.[$Internal]?.();
-	const termsToReplay = existingTerms.filter((t: any) =>
-		t && !nextState?.pluginsDb?.terms?.some((nt: any) => nt === t || (nt?.key && nt.key === t.key)),
-	);
-	const pluginsToReplay = existingPlugins.filter((p: any) =>
-		p && !nextState?.pluginsDb?.plugins?.some((np: any) => np === p || (np?.name && np.name === p.name)),
-	);
-	if (isFunction(TempoClass?.use)) {
-		if (termsToReplay.length > 0)
-			TempoClass.use(termsToReplay);
-		if (pluginsToReplay.length > 0) {
-			if (nextState?.config) {
-				nextState.config.pluginOptions ??= {};
-				for (const p of pluginsToReplay) {
-					if (p.name && Object.hasOwn(existingPluginOpts, p.name) && !Object.hasOwn(nextState.config.pluginOptions, p.name))
-						nextState.config.pluginOptions[p.name] = existingPluginOpts[p.name];
+	_reinitDepth++;
+	try {
+		const { excludeModuleName, preserveUserKeys = true } = typeof options === 'string'
+			? { excludeModuleName: options, preserveUserKeys: true }
+			: options;
+		const state = TempoClass?.[$Internal]?.();
+		const preserved: Record<string, any> = {};
+		if (preserveUserKeys) {
+			for (const k of state?.userProvidedKeys ?? []) {
+				if (state?.config && k in state.config) {
+					preserved[k] = state.config[k];
+				} else if (k === 'monthDay' && state?.parse?.monthDay) {
+					preserved[k] = isObject(state.parse.monthDay)
+						? ((state.parse.monthDay as any).isExplicit ? { active: Boolean(state.parse.monthDay.active) } : {})
+						: state.parse.monthDay;
+				} else if (k === 'planner' && state?.parse?.planner) {
+					preserved[k] = {
+						layoutOrder: [...(state.parse.planner.layoutOrder ?? [])],
+						preFilter: Boolean(state.parse.planner.preFilter),
+					};
+				} else if (k === 'layoutOrder' && state?.parse?.planner?.layoutOrder) {
+					preserved[k] = [...state.parse.planner.layoutOrder];
+				} else if (k === 'preFilter' && state?.parse?.planner) {
+					preserved[k] = Boolean(state.parse.planner.preFilter);
+				} else if (state?.parse && k in state.parse) {
+					preserved[k] = state.parse[k];
 				}
 			}
-			TempoClass.use(pluginsToReplay);
 		}
+		const existingPluginOpts = state?.config?.pluginOptions ?? {};
+		const existingPlugins = [...(state?.pluginsDb?.plugins ?? [])]
+			.filter((p: any) => p && (!excludeModuleName || p.name !== excludeModuleName));
+		const existingTerms = [...(state?.pluginsDb?.terms ?? [])];
+
+		TempoClass.init({
+			...baseConfig,
+			...preserved,
+		});
+
+		const nextState = TempoClass?.[$Internal]?.();
+		const termsToReplay = existingTerms.filter((t: any) =>
+			t && !nextState?.pluginsDb?.terms?.some((nt: any) => nt === t || (nt?.key && nt.key === t.key)),
+		);
+		const pluginsToReplay = existingPlugins.filter((p: any) =>
+			p && !nextState?.pluginsDb?.plugins?.some((np: any) => np === p || (np?.name && np.name === p.name)),
+		);
+		if (isFunction(TempoClass?.use)) {
+			if (termsToReplay.length > 0)
+				TempoClass.use(termsToReplay);
+			if (pluginsToReplay.length > 0) {
+				if (nextState?.config) {
+					nextState.config.pluginOptions ??= {};
+					for (const p of pluginsToReplay) {
+						if (p.name && Object.hasOwn(existingPluginOpts, p.name) && !Object.hasOwn(nextState.config.pluginOptions, p.name))
+							nextState.config.pluginOptions[p.name] = existingPluginOpts[p.name];
+					}
+				}
+				TempoClass.use(pluginsToReplay);
+			}
+		}
+	} finally {
+		_reinitDepth--;
 	}
 }
 

@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Tempo } from '#tempo/lite';
 
@@ -39,9 +41,10 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 	const hasDist = existsSync(new URL('../../dist/lite.index.js', import.meta.url));
 	describe.skipIf(!hasDist)('fresh-import isolation & selective opt-in', () => {
 		const polyfillUrl = pathToFileURL(createRequire(import.meta.url).resolve('@js-temporal/polyfill')).href;
-		const runFresh = (script: string) => {
+		const runFresh = (script: string, cwd?: string) => {
 			const fullScript = `if (!globalThis.Temporal) { const { Temporal } = await import(${JSON.stringify(polyfillUrl)}); globalThis.Temporal = Temporal; }\n${script}`;
 			const out = execFileSync(process.execPath, ['--input-type=module', '-e', fullScript], {
+				cwd,
 				encoding: 'utf8',
 				env: { ...process.env, TZ: 'UTC' },
 			});
@@ -335,6 +338,98 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 				console.log(JSON.stringify({ regularRan, otherRan, pendingMid, sprint: t.term.sprint ?? null }));
 			`);
 			expect(res).toEqual({ regularRan: true, otherRan: true, pendingMid: 1, sprint: 'n1' });
+		});
+
+		it('applies discovered tempo.config.json when ConfigModule is passed to Tempo.init', () => {
+			const dir = mkdtempSync(join(tmpdir(), 'tempo-lite-cfg-'));
+			const liteUrl = new URL('../../dist/lite.index.js', import.meta.url).href;
+			const configModUrl = new URL('../../dist/module/module.config.js', import.meta.url).href;
+			try {
+				writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({ locale: 'fr-FR' }));
+				const res = runFresh(`
+					import { createRequire } from 'node:module';
+					globalThis.require = createRequire(import.meta.url);
+					const { Tempo } = await import(${JSON.stringify(liteUrl)});
+					const { ConfigModule } = await import(${JSON.stringify(configModUrl)});
+					Tempo.init({ plugins: [ConfigModule] });
+					const t = new Tempo('2026-09-05T00:00:00Z');
+					console.log(JSON.stringify({ locale: t.locale }));
+				`, dir);
+				expect(res).toEqual({ locale: 'fr-FR' });
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
+		it('preserves user-supplied parse options when GeoModule reinitializes from stored geo', () => {
+			const res = runFresh(`
+				const store = { '$Tempo': JSON.stringify({ geo: { lat: -33.8688, lng: 151.2093 } }) };
+				globalThis.window = { document: {} };
+				globalThis.localStorage = {
+					get length() { return Object.keys(store).length; },
+					key(i) { return Object.keys(store)[i] ?? null; },
+					getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+					setItem(k, v) { store[k] = String(v); },
+					removeItem(k) { delete store[k]; },
+					clear() { for (const k of Object.keys(store)) delete store[k]; },
+				};
+				const { Tempo } = await import('tempo-kit/lite');
+				const { GeoModule } = await import('tempo-kit/geo');
+				Tempo.init({ pivot: 30, planner: { preFilter: true } });
+				Tempo.use(GeoModule);
+				const t = new Tempo('2026-09-05T00:00:00Z');
+				console.log(JSON.stringify({
+					pivot: Tempo.parse.pivot,
+					preFilter: Tempo.parse.planner.preFilter,
+					lat: t.geo.latitude
+				}));
+			`);
+			expect(res).toEqual({ pivot: 30, preFilter: true, lat: -33.869 });
+		});
+
+		it('retains explicit Tempo.init options over discovered tempo.config.json', () => {
+			const dir = mkdtempSync(join(tmpdir(), 'tempo-lite-override-'));
+			const liteUrl = new URL('../../dist/lite.index.js', import.meta.url).href;
+			const configModUrl = new URL('../../dist/module/module.config.js', import.meta.url).href;
+			try {
+				writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({ timeZone: 'America/New_York', locale: 'fr-FR' }));
+				const res = runFresh(`
+					import { createRequire } from 'node:module';
+					globalThis.require = createRequire(import.meta.url);
+					const { Tempo } = await import(${JSON.stringify(liteUrl)});
+					const { ConfigModule } = await import(${JSON.stringify(configModUrl)});
+					Tempo.init({ timeZone: 'UTC', plugins: [ConfigModule] });
+					const t = new Tempo('2026-09-05T00:00:00Z');
+					console.log(JSON.stringify({ tz: t.tz, locale: t.locale }));
+				`, dir);
+				expect(res).toEqual({ tz: 'UTC', locale: 'fr-FR' });
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
+		it('derives MDY layouts when GeoModule reinitializes with preserved monthDay: true and en-GB locale', () => {
+			const res = runFresh(`
+				const store = { '$Tempo': JSON.stringify({ geo: { lat: 51.5074, lng: -0.1278 } }) };
+				globalThis.window = { document: {} };
+				globalThis.localStorage = {
+					get length() { return Object.keys(store).length; },
+					key(i) { return Object.keys(store)[i] ?? null; },
+					getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+					setItem(k, v) { store[k] = String(v); },
+					removeItem(k) { delete store[k]; },
+					clear() { for (const k of Object.keys(store)) delete store[k]; },
+				};
+				const { Tempo } = await import('tempo-kit/lite');
+				const { ParseModule } = await import('tempo-kit/parse');
+				const { GeoModule } = await import('tempo-kit/geo');
+				Tempo.use(ParseModule);
+				Tempo.init({ monthDay: true, locale: 'en-GB', timeZone: 'UTC' });
+				Tempo.use(GeoModule);
+				const parsed = Tempo.from('03/04/2026');
+				console.log(JSON.stringify({ month: parsed.mm, day: parsed.dd }));
+			`);
+			expect(res).toEqual({ month: 3, day: 4 });
 		});
 	});
 });

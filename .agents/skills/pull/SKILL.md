@@ -101,5 +101,5 @@ Fetches unresolved review comments and findings posted by CodeRabbit on the bran
        | :--- | :--- | :--- | :--- |
        | `<ID>` | `<file:line>` | `Ambiguous outdated hunk` | Inspect and click 'Resolve conversation' if satisfied |
        | `<ID>` | `<file:line>` | `Subjective design choice` | Review technical trade-off and decide |
-   - Prompt the user to inspect `git diff`, stage and commit changes, push to origin, and verify GitHub PR status.
+   - Prompt the user to inspect `git diff`, stage and commit changes, push to origin, and then **rerun `/pull`** (so pushed fixes can be verified against `origin/<branch>` and CodeRabbit can be prodded to resolve open threads) before verifying GitHub PR status.
 
