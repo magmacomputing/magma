@@ -15,7 +15,7 @@ import type { registerTerm } from '../plugin/term/term.util.js';
 import type { TermPlugin } from '../plugin/term/term.type.js';
 import type { Tempo } from '../tempo.class.js';
 
-const $PendingTerm = Symbol('tempo.pendingTerm');
+const $PendingTerm = Symbol.for('tempo.pendingTerm');
 
 /**
  * Identifies whether a queued `$pendingAutoInstalls` entry is a Term plugin.
