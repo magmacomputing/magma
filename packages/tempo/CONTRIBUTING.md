@@ -47,7 +47,7 @@ We use **Vitest** for our test suite. All new features or bug fixes must include
 ## 📜 Coding Standards
 
 1. **Private Fields**: Use native `#private` fields for internal state that should not be accessible via Proxies.
-2. **Internal Symbols**: Use the symbols exported from `support/support.symbol.ts` (via `#tempo/support`) for cross-module internal communication.
+2. **Internal Symbols**: Use the symbols exported from `#tempo/support/support.symbol.js` (`support/support.symbol.ts`) for cross-module internal communication (note that the `#tempo/support` barrel only re-exports a subset such as `sym`, `Token`, `TermError`, and `TermHook`).
 3. **Immutability**: Tempo instances are strictly immutable. Any method that changes state must return a *new* instance.
 4. **Documentation**: If you change a public API, please update the corresponding `.md` file in the `doc/` directory.
 
