@@ -23,18 +23,18 @@
     <script type="importmap">
     {
       "imports": {
-        "tempo-kit/core": "../dist/core.index.js",
+        "tempo-kit/lite": "../dist/lite.index.js",
         "tempo-kit/format": "../dist/module/module.format.js"
       }
     }
     </script>
 
     <script type="module">
-        import { Tempo } from 'tempo-kit/core';
+        import { Tempo } from 'tempo-kit/lite';
         import { FormatModule } from 'tempo-kit/format';
         
         try {
-            // Manually extend core with ONLY the Format module
+            // Manually extend Tempo Lite with ONLY the Format module
             Tempo.use(FormatModule);
 
             const t = new Tempo('2026-04-17');
