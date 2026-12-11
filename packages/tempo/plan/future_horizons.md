@@ -18,3 +18,9 @@ For features and architectural investigations targeted beyond the initial v5.0 G
     2. ✅ *`tempo-kit/lite` (`43.9 KB` gzipped, `-46.5%` vs full)*: Introduced the zero-default-module opt-in entry point (`SandboxModule`, `TermModule`, `ConfigModule`, `GeoModule`, `ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`, and `tempo-kit/interval` all opt-in), and marked `tempo-kit/core` as `@deprecated` for `v6.0.0` removal/aliasing.
   - **Next Pass (`v5.x` / `v6.0.0`)**: See [bundle-size-optimization.md](./bundle-size-optimization.md) for the remaining static-coupling splits (`PatternCompiler`, `AliasEngine`, `support.init.js`, and `#library` wrapper audits) and `tempo-kit/core` retirement.
 
+* **Dev Environment & Dependency Maintenance**:
+  - Periodic workspace dependency and security hygiene pass across root and packages:
+    1. *Tooling & doc-stack bumps*: Review and bump `rollup` / `@rollup/*`, `typedoc`, `vue`, `vitepress`, `vitest`, `markdown-it-mathjax`, `mermaid` and `typescript` via `npm run update:check` (and `update:patch` / `update:minor` / `update:all`, followed by `npm install` or `npm run lock:sync`).
+    2. *Security audit*: Run `npm audit` / `npm audit fix` to resolve transitive vulnerability advisories.
+    3. *Verification*: Validate the updated toolchain with `npm run build:all`, `npm test`, `npm run test:dist`, and `npm run docs:build`.
+

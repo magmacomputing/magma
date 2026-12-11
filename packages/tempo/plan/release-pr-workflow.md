@@ -49,13 +49,13 @@ Because the combined diff vs `main` is **under CodeRabbit's 100-file review limi
   git commit -m "feat(tempo): complete tempo-kit/lite tests, docs, and bundle audit"
   git push origin feature/tempo-lite
   ```
-- [ ] **8. GitHub UI** — Wait for CI and CodeRabbit on **PR #136** to go green, then **squash-merge PR #136** into `release/v5.2.0` and delete the `feature/tempo-lite` branch.
+- [x] **8. GitHub UI** — Wait for CI and CodeRabbit on **PR #136** to go green, then **squash-merge PR #136** into `release/v5.2.0` and delete the `feature/tempo-lite` branch.
 
 ---
 
 ### Phase 3: Promote `release/v5.2.0` → `main` (PR #135) & Publish `v5.2.0`
 
-- [ ] **9. Workstation** — Sync `release/v5.2.0`, verify the combined diff against `main` is still `< 100` reviewed files, and run final build + tests:
+- [x] **9. Workstation** — Sync `release/v5.2.0`, verify the combined diff against `main` is still `< 100` reviewed files, and run final build + tests:
   ```bash
   git checkout release/v5.2.0
   git pull origin release/v5.2.0
