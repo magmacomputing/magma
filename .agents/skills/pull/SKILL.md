@@ -69,10 +69,7 @@ Fetches unresolved review comments and findings posted by CodeRabbit on the bran
        npm run review:pr -- --reply "<THREAD_ID>" "@coderabbitai This is already addressed in pushed commit <sha> (<brief summary>). Please re-verify on the current PR head and resolve if addressed."
        ```
      - **If remediated locally (uncommitted in working tree)**:
-       Post an explanatory reply comment to the thread:
-       ```bash
-       npm run review:pr -- --reply "<THREAD_ID>" "Remediated locally (pending push): <Brief summary of local fix applied in working tree>"
-       ```
+       Do **not** post a `"Remediated locally (pending push)"` reply to GitHub yet (replying before push only prompts CodeRabbit to respond that it cannot verify unpushed code). Leave the thread open and list it in Step 7; once the user commits and pushes, re-running `/pull` will see the fix in `origin/<branch>` and prod `@coderabbitai` with the pushed commit SHA.
      - *(Note: Do NOT manually resolve active threads. CodeRabbit verifies the pushed code and resolves the thread under its own bot logic).*
 
    - **Category C: Deterministic Rejections / False Positives**:
