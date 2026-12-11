@@ -262,5 +262,44 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 			`);
 			expect(res).toEqual({ threw: true, pendingCount: 2 });
 		});
+
+		it('does not restore stale pending entries after discovery source changes during drain', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { getRuntime, drainPendingAutoInstalls } = await import('tempo-kit/support');
+				const rt = getRuntime();
+				rt.modules['$pendingAutoInstallsSource'] = 'sourceA';
+				const switchSource = { install() { Tempo.init({ discovery: 'sourceB' }); } };
+				const bad = { install() { throw new Error('boom'); } };
+				const tail = { key: 'tail', scope: 'tail', define: () => [] };
+				rt.modules['$pendingAutoInstalls'] = [switchSource, bad, tail];
+				let threw = false;
+				try { drainPendingAutoInstalls(Tempo); } catch { threw = true; }
+				console.log(JSON.stringify({ threw, pendingCount: rt.modules['$pendingAutoInstalls']?.length ?? 0 }));
+			`);
+			expect(res).toEqual({ threw: true, pendingCount: 0 });
+		});
+
+		it('preserves sandbox target when deferring a sandbox term during Tempo.init', () => {
+			const res = runFresh(`
+				const { Tempo } = await import('tempo-kit/lite');
+				const { SandboxModule } = await import('tempo-kit/sandbox');
+				Tempo.use(SandboxModule);
+				const Sub = Tempo.extend({});
+				const term = { key: 'sprint', scope: 'sprint', define: () => [{ key: 'sub1', month: 9 }] };
+				Tempo.init({ plugins: [{ install() { Sub.use(term); } }] });
+				const { TermModule } = await import('tempo-kit/module/term');
+				Tempo.use(TermModule);
+				const subTempo = new Sub('2026-09-05T00:00:00Z');
+				const rootTempo = new Tempo('2026-09-05T00:00:00Z');
+				let rootThrew = false;
+				try { void rootTempo.term.sprint; } catch { rootThrew = true; }
+				console.log(JSON.stringify({
+					subSprint: subTempo.term.sprint ?? null,
+					rootThrew
+				}));
+			`);
+			expect(res).toEqual({ subSprint: 'sub1', rootThrew: true });
+		});
 	});
 });

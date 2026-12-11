@@ -15,10 +15,13 @@ import type { registerTerm } from '../plugin/term/term.util.js';
 import type { TermPlugin } from '../plugin/term/term.type.js';
 import type { Tempo } from '../tempo.class.js';
 
+const $PendingTerm = Symbol('tempo.pendingTerm');
+
 /**
  * Identifies whether a queued `$pendingAutoInstalls` entry is a Term plugin.
  */
 const isTermPendingEntry = (entry: any): boolean => {
+	if (entry && (entry as any)[$PendingTerm]) return true;
 	const item = Array.isArray(entry) ? entry[0] : entry;
 	if (!item || (!isObject(item) && !isFunction(item))) return false;
 	const pluginType = (item as any)[sym.$PluginType] || (item as any).type;
@@ -38,6 +41,7 @@ export function drainPendingAutoInstalls(
 	const pending = rtModules['$pendingAutoInstalls'];
 	if (!Array.isArray(pending) || pending.length === 0) return;
 
+	const initialSource = rtModules['$pendingAutoInstallsSource'];
 	const { deferTerms = false, onlyTerms = false } = options;
 	const hasTermModule = isFunction((rtModules['TermModule'] as any)?.registerTerm);
 	const shouldDeferTerms = deferTerms && !hasTermModule;
@@ -55,14 +59,22 @@ export function drainPendingAutoInstalls(
 
 	pending.splice(0, pending.length, ...remaining);
 	for (let i = 0; i < toInstall.length; i++) {
+		const entry = toInstall[i];
 		try {
-			TempoClass.use(toInstall[i]);
+			if (entry && (entry as any)[$PendingTerm]) {
+				const target = (entry as any).target ?? TempoClass;
+				target.use((entry as any)[$PendingTerm]);
+			} else {
+				TempoClass.use(entry);
+			}
 		} catch (err) {
-			const activePending = Array.isArray(rtModules['$pendingAutoInstalls'])
-				? rtModules['$pendingAutoInstalls']
-				: (rtModules['$pendingAutoInstalls'] = []);
-			for (const entry of toInstall.slice(i)) {
-				if (!activePending.includes(entry)) activePending.push(entry);
+			if (rtModules['$pendingAutoInstallsSource'] === initialSource) {
+				const activePending = Array.isArray(rtModules['$pendingAutoInstalls'])
+					? rtModules['$pendingAutoInstalls']
+					: (rtModules['$pendingAutoInstalls'] = []);
+				for (const item of toInstall.slice(i)) {
+					if (!activePending.includes(item)) activePending.push(item);
+				}
 			}
 			throw err;
 		}
@@ -423,7 +435,7 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							if (!isFunction(termMod?.registerTerm)) {
 								if (_lifecycle.initialising) {
 									const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
-									pending.push(term);
+									pending.push({ [$PendingTerm]: term, target: TempoClass });
 									return;
 								}
 								throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
