@@ -2,9 +2,9 @@
   "name": "tempo-kit",
   "version": "5.2.0",
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
-  "description": "The Tempo core library",
+  "description": "A modular, immutable date-time library built on the ECMAScript Temporal API.",
   "author": "Magma Computing Solutions",
   "license": "MIT",
   "repository": {
@@ -22,17 +22,22 @@
     "url": "https://github.com/sponsors/magmacomputing"
   },
   "keywords": [
+    "tempo",
     "temporal",
     "date",
     "time",
+    "datetime",
+    "timezone",
+    "duration",
+    "interval",
+    "calendar",
     "parsing",
     "formatting",
     "i18n",
     "localization",
-    "relative",
-    "fluent",
     "immutable",
-    "extensible"
+    "extensible",
+    "typescript"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",

@@ -12,7 +12,7 @@ Tempo uses several advanced JavaScript patterns that contributors should be fami
 ## 🛠️ Local Development
 
 ### Prerequisites
-- **Node.js 20+** (Tempo requires native `Temporal` support or a robust environment; Node 22.0.x native Temporal has known instabilities, so a polyfill like `@js-temporal/polyfill` is highly recommended).
+- **Node.js 22.18+ / 24.11+ / 26+** (matching root `engines`; Tempo uses native `Temporal` or `@js-temporal/polyfill`).
 - **npm v9+** (For monorepo workspace support).
 
 ### Setup
@@ -25,6 +25,10 @@ npm install
 ### Building
 Tempo is a TypeScript project that compiles to **ES2022**. 
 ```bash
+# Full build including workspace dependencies (recommended from clean checkout)
+npm run build:tempo
+
+# Or build tempo-kit alone once dependencies are built
 npm run build -w tempo-kit
 ```
 
@@ -43,7 +47,7 @@ We use **Vitest** for our test suite. All new features or bug fixes must include
 ## 📜 Coding Standards
 
 1. **Private Fields**: Use native `#private` fields for internal state that should not be accessible via Proxies.
-2. **Internal Symbols**: Use the symbols exported from `tempo.symbol.ts` for cross-module internal communication.
+2. **Internal Symbols**: Use the symbols exported from `support/support.symbol.ts` (via `#tempo/support`) for cross-module internal communication.
 3. **Immutability**: Tempo instances are strictly immutable. Any method that changes state must return a *new* instance.
 4. **Documentation**: If you change a public API, please update the corresponding `.md` file in the `doc/` directory.
 
