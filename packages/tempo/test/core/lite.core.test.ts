@@ -232,34 +232,35 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 			expect(res).toEqual({ pendingBefore: 1, pendingAfter: 0, sprint: 's1' });
 		});
 
-		it('does not reserve termMap key when Tempo.use(term) rejects without TermModule', () => {
+		it('does not reserve termMap key or options when Tempo.use(term) rejects without TermModule', () => {
 			const res = runFresh(`
 				const { Tempo } = await import('tempo-kit/lite');
 				const termA = { key: 'sprint', scope: 'sprint', define: () => [{ key: 'a1', month: 9 }] };
 				const termB = { key: 'sprint', scope: 'sprint', define: () => [{ key: 'b1', month: 9 }] };
 				let threw = false;
-				try { Tempo.use(termA); } catch { threw = true; }
+				try { Tempo.use([termA, { marker: 'A' }]); } catch { threw = true; }
 				const { TermModule } = await import('tempo-kit/module/term');
 				Tempo.use(TermModule, termB);
 				const t = new Tempo('2026-09-05T00:00:00Z');
-				console.log(JSON.stringify({ threw, sprint: t.term.sprint ?? null }));
+				console.log(JSON.stringify({ threw, sprint: t.term.sprint ?? null, opts: (Tempo).config?.pluginOptions?.sprint ?? null }));
 			`);
-			expect(res).toEqual({ threw: true, sprint: 'b1' });
+			expect(res).toEqual({ threw: true, sprint: 'b1', opts: null });
 		});
 
-		it('preserves unattempted pending entries when drainPendingAutoInstalls throws', () => {
+		it('preserves failed and unattempted pending entries in the active queue when drainPendingAutoInstalls throws', () => {
 			const res = runFresh(`
 				const { Tempo } = await import('tempo-kit/lite');
 				const { getRuntime, drainPendingAutoInstalls } = await import('tempo-kit/support');
+				const replacer = { install() { Tempo.init(); } };
 				const bad = { install() { throw new Error('boom'); } };
 				const validTerm = { key: 'sprint', scope: 'sprint', define: () => [{ key: 's1', month: 9 }] };
-				getRuntime().modules['$pendingAutoInstalls'] = [bad, validTerm];
+				getRuntime().modules['$pendingAutoInstalls'] = [replacer, bad, validTerm];
 				let threw = false;
 				try { drainPendingAutoInstalls(Tempo); } catch { threw = true; }
 				const pendingCount = getRuntime().modules['$pendingAutoInstalls']?.length ?? 0;
 				console.log(JSON.stringify({ threw, pendingCount }));
 			`);
-			expect(res).toEqual({ threw: true, pendingCount: 1 });
+			expect(res).toEqual({ threw: true, pendingCount: 2 });
 		});
 	});
 });

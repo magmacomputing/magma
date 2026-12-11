@@ -34,11 +34,12 @@ export function drainPendingAutoInstalls(
 	TempoClass: any,
 	options: { deferTerms?: boolean; onlyTerms?: boolean } = {}
 ): void {
-	const pending = getRuntime().modules['$pendingAutoInstalls'];
+	const rtModules = getRuntime().modules;
+	const pending = rtModules['$pendingAutoInstalls'];
 	if (!Array.isArray(pending) || pending.length === 0) return;
 
 	const { deferTerms = false, onlyTerms = false } = options;
-	const hasTermModule = isFunction((getRuntime().modules['TermModule'] as any)?.registerTerm);
+	const hasTermModule = isFunction((rtModules['TermModule'] as any)?.registerTerm);
 	const shouldDeferTerms = deferTerms && !hasTermModule;
 
 	const toInstall: any[] = [];
@@ -57,7 +58,12 @@ export function drainPendingAutoInstalls(
 		try {
 			TempoClass.use(toInstall[i]);
 		} catch (err) {
-			pending.push(...toInstall.slice(i + 1));
+			const activePending = Array.isArray(rtModules['$pendingAutoInstalls'])
+				? rtModules['$pendingAutoInstalls']
+				: (rtModules['$pendingAutoInstalls'] = []);
+			for (const entry of toInstall.slice(i)) {
+				if (!activePending.includes(entry)) activePending.push(entry);
+			}
 			throw err;
 		}
 	}
@@ -357,6 +363,8 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 					}
 					case 'term': {
 						if (!assertContract(isFunction(plugin.define), `[Tempo] Invalid term object: missing 'define()' method.`)) return;
+						if (!isFunction((getRuntime().modules['TermModule'] as any)?.registerTerm) && !_lifecycle.initialising)
+							throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
 
 						const config = plugin as TermPlugin;
 						const state = (TempoClass as any)[$Internal]();
@@ -423,8 +431,6 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							termMod.registerTerm(term, targetState);
 						};
 						const hasTermInState = state.pluginsDb?.terms?.some((t: TermPlugin) => t?.key === config.key) ?? false;
-						if (!isFunction((getRuntime().modules['TermModule'] as any)?.registerTerm) && !_lifecycle.initialising)
-							throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
 
 						if (rt.termMap.get(config.key) === config) {
 							if (!isEmpty(resolvedOptions)) {
