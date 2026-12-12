@@ -37,17 +37,41 @@ if (typeof (globalThis as any).Temporal === 'undefined') {
 }
 
 
+const SITE_ORIGIN = 'https://tempo-kit.web.app';
 const docsBase = process.env.VITEPRESS_BASE || '/magma/';
 
 export default withMermaid(defineConfig({
   base: docsBase,
   title: "Tempo",
-  description: "The Professional Date-Time Library for Temporal",
+  description: "The Professional Date-Time Library for the JavaScript Temporal API",
   srcDir: '.',
   srcExclude: ['**/plan/**', '**/archive/**', '**/bench/**', '**/scratch/**', 'CHANGELOG.md'],
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${docsBase}tempo-logo.svg` }]
   ],
+  transformHead({ pageData }) {
+    if (pageData.relativePath === '404.md') return [];
+
+    const cleanPath = pageData.relativePath === 'index.md'
+      ? '/'
+      : '/' + pageData.relativePath.replace(/\/index\.md$/, '/').replace(/\.md$/, '');
+    const canonicalUrl = `${SITE_ORIGIN}${cleanPath}`;
+    const pageTitle = pageData.frontmatter?.title || (pageData.title ? `${pageData.title} | Tempo` : 'Tempo');
+    const pageDescription = pageData.frontmatter?.description || pageData.description || 'The Professional Date-Time Library for the JavaScript Temporal API';
+
+    return [
+      ['link', { rel: 'canonical', href: canonicalUrl }],
+      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:site_name', content: 'Tempo (tempo-kit)' }],
+      ['meta', { property: 'og:title', content: pageTitle }],
+      ['meta', { property: 'og:description', content: pageDescription }],
+      ['meta', { property: 'og:url', content: canonicalUrl }],
+      ['meta', { property: 'og:image', content: `${SITE_ORIGIN}/tempo-logo.svg` }],
+      ['meta', { name: 'twitter:card', content: 'summary' }],
+      ['meta', { name: 'twitter:title', content: pageTitle }],
+      ['meta', { name: 'twitter:description', content: pageDescription }],
+    ];
+  },
   themeConfig: {
     search: {
       provider: 'local',

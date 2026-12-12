@@ -1,5 +1,7 @@
 ---
 layout: home
+title: Tempo (tempo-kit) — Date-Time Library for the JavaScript Temporal API
+titleTemplate: false
 ---
 
 <script setup>

@@ -17,7 +17,7 @@
 
 > **Our Mission: Humanizing Temporal.** Bringing developer intuition, cultural awareness, and expressive natural-language ergonomics to JavaScript dates—anchored in a rock-solid [ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html) baseline. [Read our vision & architecture →](https://tempo-kit.web.app/doc/7-ecosystem/vision.html)
 
-> **Package Note:** `tempo-kit` (formerly `@magmacomputing/tempo` in v4) is an independent, `Temporal`-native date-time engine and is unrelated to `@formkit/tempo`.
+> **Package Note:** `tempo-kit` is the v5+ package for Tempo (formerly `@magmacomputing/tempo` in v4).
 
 
 <p align="center">
@@ -118,6 +118,48 @@ While the native Temporal API gives you perfect primitives (`ZonedDateTime`, `Pl
 *   **🌍 Zero-Bundle Localization**: Multi-language date parsing and formatting powered natively by ECMAScript `Intl`—no heavy static locale dictionaries required.
 *   **🧩 Extensible & AI-Ready**: Modular plugin ecosystem for astronomical cycles (`celestial`), fiscal quarters (`FiscalTerm`), schedulers (`ticker`), and LLM-powered parsing (`ai`).
 *   **🏗️ Future-Proof & Ultra-Lightweight**: Built natively on the ECMAScript `Temporal` foundation with zero external dependencies and full tree-shaking support.
+
+<details>
+<summary><b>🚀 Beyond Basic Dates: Hard Problems Solved by Plugins</b></summary>
+
+Raw `Date` math—and ad-hoc helpers—routinely break on DST boundaries, regional holidays, and block alignment. Tempo's official plugins handle them declaratively:
+
+**1. Block Snapping (`@tempo-kit/plugin-snap`)** — align timestamps to 15-minute or 1-hour scheduling grids:
+
+```typescript
+import { Tempo } from 'tempo-kit';
+import { SnapPlugin } from '@tempo-kit/plugin-snap';
+
+Tempo.init({ extends: [SnapPlugin] });
+const snapped = new Tempo('2026-06-01T14:08:00Z').snap(); // 14:15
+```
+
+**2. Bank Holidays & Business Days (`@tempo-kit/plugin-holidays`)** — skip regional holidays & weekends automatically:
+
+```typescript
+import '@tempo-kit/plugin-holidays/install';
+import { Tempo } from 'tempo-kit';
+
+const holiday = new Tempo('2026-01-26', { geo: { country: 'AU' } });
+const nextWorkDay = holiday.holidays.nextBusinessDay(); // 2026-01-27
+const slaDeadline = holiday.holidays.addBusinessDays(5);
+```
+
+**3. Continuous Temporal Loops (`@tempo-kit/plugin-ticker`)** — drift-free, Temporal-backed execution loops:
+
+```typescript
+import { Tempo } from 'tempo-kit';
+import { TickerPlugin } from '@tempo-kit/plugin-ticker';
+
+Tempo.init({ extends: [TickerPlugin] });
+const ticker = Tempo.ticker({ seconds: 1 }, (t) => {
+  console.log('Tick:', t.format('isoTime'));
+});
+```
+
+👉 Explore all plugins (including `ai`, `batch`, `celestial`, `cultural`, `geo`, and `sync`) in the **[Plugin Ecosystem Catalog](https://tempo-kit.web.app/doc/3-extending-tempo/ecosystem)**.
+
+</details>
 
 ---
 
