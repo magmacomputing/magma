@@ -431,5 +431,90 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 			`);
 			expect(res).toEqual({ month: 3, day: 4 });
 		});
+
+		it('hydrates GeoModule installed during ConfigModule replay', () => {
+			const dir = mkdtempSync(join(tmpdir(), 'tempo-lite-nested-geo-'));
+			const liteUrl = new URL('../../dist/lite.index.js', import.meta.url).href;
+			const configModUrl = new URL('../../dist/module/module.config.js', import.meta.url).href;
+			const geoModUrl = new URL('../../dist/module/module.geo.js', import.meta.url).href;
+			try {
+				writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({
+					geo: { lat: -33.8688, lng: 151.2093 },
+					pluginOptions: { GeoBootPlugin: { enableGeo: true } }
+				}));
+				const res = runFresh(`
+					import { createRequire } from 'node:module';
+					globalThis.require = createRequire(import.meta.url);
+					const { Tempo } = await import(${JSON.stringify(liteUrl)});
+					const { ConfigModule } = await import(${JSON.stringify(configModUrl)});
+					const { GeoModule } = await import(${JSON.stringify(geoModUrl)});
+					const GeoBootPlugin = {
+						name: 'GeoBootPlugin',
+						install(T, opts) {
+							if (opts?.enableGeo) T.use(GeoModule);
+						}
+					};
+					Tempo.use(GeoBootPlugin);
+					Tempo.use(ConfigModule);
+					const t = new Tempo('2026-09-05T00:00:00Z');
+					console.log(JSON.stringify({ lat: t.geo.latitude, sphere: t.sphere }));
+				`, dir);
+				expect(res).toEqual({ lat: -33.869, sphere: 'south' });
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
+		it('keeps explicit plugin tuple options over discovered tempo.config.json pluginOptions', () => {
+			const dir = mkdtempSync(join(tmpdir(), 'tempo-lite-tuple-opts-'));
+			const liteUrl = new URL('../../dist/lite.index.js', import.meta.url).href;
+			const configModUrl = new URL('../../dist/module/module.config.js', import.meta.url).href;
+			try {
+				writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({
+					pluginOptions: { P: { enabled: false }, Q: { tag: 'from-file' } }
+				}));
+				const res = runFresh(`
+					import { createRequire } from 'node:module';
+					globalThis.require = createRequire(import.meta.url);
+					const { Tempo } = await import(${JSON.stringify(liteUrl)});
+					const { ConfigModule } = await import(${JSON.stringify(configModUrl)});
+					let lastEnabled = null;
+					const P = { name: 'P', install(_T, opts) { lastEnabled = opts?.enabled ?? null; } };
+					Tempo.init({ plugins: [ConfigModule, [P, { enabled: true }]] });
+					console.log(JSON.stringify({
+						lastEnabled,
+						pOpts: Tempo.config.pluginOptions?.P?.enabled ?? null,
+						qTag: Tempo.config.pluginOptions?.Q?.tag ?? null
+					}));
+				`, dir);
+				expect(res).toEqual({ lastEnabled: true, pOpts: true, qTag: 'from-file' });
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
+		it('notifies onConfigChange with active config after deferred ConfigModule reinit', () => {
+			const dir = mkdtempSync(join(tmpdir(), 'tempo-lite-notify-'));
+			const liteUrl = new URL('../../dist/lite.index.js', import.meta.url).href;
+			const configModUrl = new URL('../../dist/module/module.config.js', import.meta.url).href;
+			const supportUrl = new URL('../../dist/support/support.index.js', import.meta.url).href;
+			try {
+				writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({ locale: 'fr-FR' }));
+				const res = runFresh(`
+					import { createRequire } from 'node:module';
+					globalThis.require = createRequire(import.meta.url);
+					const { Tempo } = await import(${JSON.stringify(liteUrl)});
+					const { ConfigModule } = await import(${JSON.stringify(configModUrl)});
+					const { onConfigChange } = await import(${JSON.stringify(supportUrl)});
+					const locales = [];
+					onConfigChange((cfg) => locales.push(cfg.locale));
+					Tempo.init({ plugins: [ConfigModule] });
+					console.log(JSON.stringify({ lastNotified: locales.at(-1), activeLocale: Tempo.config.locale }));
+				`, dir);
+				expect(res).toEqual({ lastNotified: 'fr-FR', activeLocale: 'fr-FR' });
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
 	});
 });

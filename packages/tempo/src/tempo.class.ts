@@ -781,11 +781,12 @@ export class Tempo {
 			_lifecycle.initialising = false;
 			_lifecycle.bootstrap = false;
 			const pendingReinit = getRuntime().modules['$pendingReinit'];
-			if (Array.isArray(pendingReinit) && pendingReinit.length > 0) {
+			const hadPendingReinit = Array.isArray(pendingReinit) && pendingReinit.length > 0;
+			if (hadPendingReinit) {
 				getRuntime().modules['$pendingReinit'] = [];
 				for (const fn of pendingReinit) fn(options);
 			}
-			if (isBase)
+			if (isBase && !hadPendingReinit)
 				notifyConfigChange(state.config);
 			return this;
 		} catch (err) {

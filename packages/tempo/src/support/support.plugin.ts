@@ -67,6 +67,9 @@ const flattenPendingEntries = (arr: any[]): any[] => {
 };
 
 let _reinitDepth = 0;
+let _reinitActive = false;
+const _reinitVisited = new Set<string>();
+const _reinitQueue: Array<() => void> = [];
 
 /**
  * Re-initializes `TempoClass` with `baseConfig` while preserving `userProvidedKeys`
@@ -79,20 +82,44 @@ export function reinitPreservingState(
 	baseConfig: Record<string, any>,
 	options: string | { excludeModuleName?: string; preserveUserKeys?: boolean } = {}
 ): void {
-	if (_reinitDepth > 0) return;
+	const { excludeModuleName, preserveUserKeys = true } = typeof options === 'string'
+		? { excludeModuleName: options, preserveUserKeys: true }
+		: options;
+	if (_reinitDepth > 0) {
+		if (!excludeModuleName || !_reinitVisited.has(excludeModuleName)) {
+			_reinitQueue.push(() => reinitPreservingState(TempoClass, baseConfig, options));
+		}
+		return;
+	}
 	if (_lifecycle.initialising) {
 		const pendingReinit = getRuntime().modules['$pendingReinit'] ??= [];
 		pendingReinit.push((initOptions?: Record<string, any>) => {
 			const { plugins: _plugins, ...overrides } = initOptions ?? {};
-			reinitPreservingState(TempoClass, { ...baseConfig, ...overrides }, options);
+			const currentState = TempoClass?.[$Internal]?.();
+			const explicitPluginOpts = currentState?.config?.pluginOptions;
+			const mergedPluginOpts = (baseConfig.pluginOptions || overrides.pluginOptions || explicitPluginOpts)
+				? {
+					...(baseConfig.pluginOptions ?? {}),
+					...(explicitPluginOpts ?? {}),
+					...(overrides.pluginOptions ?? {}),
+				}
+				: undefined;
+			reinitPreservingState(TempoClass, {
+				...baseConfig,
+				...overrides,
+				...(mergedPluginOpts ? { pluginOptions: mergedPluginOpts } : {}),
+			}, options);
 		});
 		return;
 	}
+	const isOuter = !_reinitActive;
+	if (isOuter) {
+		_reinitActive = true;
+		_reinitVisited.clear();
+	}
+	if (excludeModuleName) _reinitVisited.add(excludeModuleName);
 	_reinitDepth++;
 	try {
-		const { excludeModuleName, preserveUserKeys = true } = typeof options === 'string'
-			? { excludeModuleName: options, preserveUserKeys: true }
-			: options;
 		const state = TempoClass?.[$Internal]?.();
 		const preserved: Record<string, any> = {};
 		if (preserveUserKeys) {
@@ -150,6 +177,18 @@ export function reinitPreservingState(
 		}
 	} finally {
 		_reinitDepth--;
+	}
+	if (isOuter) {
+		try {
+			while (_reinitQueue.length > 0) {
+				const next = _reinitQueue.shift()!;
+				next();
+			}
+		} finally {
+			_reinitActive = false;
+			_reinitVisited.clear();
+			_reinitQueue.length = 0;
+		}
 	}
 }
 
