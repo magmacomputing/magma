@@ -68,8 +68,8 @@ Fetches unresolved review comments and findings posted by CodeRabbit on the bran
        ```bash
        npm run review:pr -- --reply "<THREAD_ID>" "@coderabbitai This is already addressed in pushed commit <sha> (<brief summary>). Please re-verify on the current PR head and resolve if addressed."
        ```
-     - **If remediated locally (uncommitted in working tree)**:
-       Do **not** post a `"Remediated locally (pending push)"` reply to GitHub yet (replying before push only prompts CodeRabbit to respond that it cannot verify unpushed code). Leave the thread open and list it in Step 7; once the user commits and pushes, re-running `/pull` will see the fix in `origin/<branch>` and prod `@coderabbitai` with the pushed commit SHA.
+     - **If remediated locally (uncommitted in working tree or in unpushed local commits `origin/<branch>..HEAD`)**:
+       Do **not** post a `"Remediated locally (pending push)"` reply to GitHub yet (replying before push only prompts CodeRabbit to respond that it cannot verify unpushed code). Leave the thread open and list it in Step 7.
      - *(Note: Do NOT manually resolve active threads. CodeRabbit verifies the pushed code and resolves the thread under its own bot logic).*
 
    - **Category C: Deterministic Rejections / False Positives**:
@@ -101,5 +101,5 @@ Fetches unresolved review comments and findings posted by CodeRabbit on the bran
        | :--- | :--- | :--- | :--- |
        | `<ID>` | `<file:line>` | `Ambiguous outdated hunk` | Inspect and click 'Resolve conversation' if satisfied |
        | `<ID>` | `<file:line>` | `Subjective design choice` | Review technical trade-off and decide |
-   - When the run produced **new local fixes**, prompt the user to inspect `git diff`, run `/review uncommitted` if desired, stage and commit changes, push to origin, and then trigger the GitHub PR CodeRabbit review (only rerunning `/pull` afterward if new or leftover open threads remain). When **no new changes need pushing**, ask the user to verify the pending review status on GitHub instead.
+   - Check both working-tree changes (`git status`) and unpushed commits (`git log origin/<branch>..HEAD`). When the run produced **new local fixes** or **unpushed commits contain a fix**, prompt the user to inspect `git diff`, run `/review uncommitted` if desired, stage and commit any uncommitted changes, push to origin, and then trigger the GitHub PR CodeRabbit review (only rerunning `/pull` afterward if new or leftover open threads remain). Only when there are **no uncommitted fixes and no unpushed commits** to push, ask the user to verify the pending review status on GitHub instead.
 

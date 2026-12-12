@@ -117,10 +117,11 @@ export function reinitPreservingState(
 		_reinitActive = true;
 		_reinitVisited.clear();
 	}
-	if (excludeModuleName) _reinitVisited.add(excludeModuleName);
-	_reinitDepth++;
 	try {
-		const state = TempoClass?.[$Internal]?.();
+		if (excludeModuleName) _reinitVisited.add(excludeModuleName);
+		_reinitDepth++;
+		try {
+			const state = TempoClass?.[$Internal]?.();
 		const preserved: Record<string, any> = {};
 		if (preserveUserKeys) {
 			for (const k of state?.userProvidedKeys ?? []) {
@@ -175,16 +176,17 @@ export function reinitPreservingState(
 				TempoClass.use(pluginsToReplay);
 			}
 		}
-	} finally {
-		_reinitDepth--;
-	}
-	if (isOuter) {
-		try {
+		} finally {
+			_reinitDepth--;
+		}
+		if (isOuter) {
 			while (_reinitQueue.length > 0) {
 				const next = _reinitQueue.shift()!;
 				next();
 			}
-		} finally {
+		}
+	} finally {
+		if (isOuter) {
 			_reinitActive = false;
 			_reinitVisited.clear();
 			_reinitQueue.length = 0;

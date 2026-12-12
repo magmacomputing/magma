@@ -516,5 +516,52 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 				rmSync(dir, { recursive: true, force: true });
 			}
 		});
+
+		it('resets _reinitActive on replay failure so subsequent ConfigModule-to-GeoModule hydration still works', () => {
+			const dir = mkdtempSync(join(tmpdir(), 'tempo-lite-reinit-err-'));
+			const liteUrl = new URL('../../dist/lite.index.js', import.meta.url).href;
+			const configModUrl = new URL('../../dist/module/module.config.js', import.meta.url).href;
+			const geoModUrl = new URL('../../dist/module/module.geo.js', import.meta.url).href;
+			try {
+				writeFileSync(join(dir, 'tempo.config.json'), JSON.stringify({
+					geo: { lat: -33.8688, lng: 151.2093 },
+					pluginOptions: { GeoBootPlugin: { enableGeo: true } }
+				}));
+				const res = runFresh(`
+					import { createRequire } from 'node:module';
+					globalThis.require = createRequire(import.meta.url);
+					const { Tempo } = await import(${JSON.stringify(liteUrl)});
+					const { ConfigModule } = await import(${JSON.stringify(configModUrl)});
+					const { GeoModule } = await import(${JSON.stringify(geoModUrl)});
+					let failReplay = true;
+					const FlakyPlugin = {
+						name: 'FlakyPlugin',
+						install() {
+							if (failReplay) {
+								failReplay = false;
+								return;
+							}
+							throw new Error('replay boom');
+						}
+					};
+					const GeoBootPlugin = {
+						name: 'GeoBootPlugin',
+						install(T, opts) {
+							if (opts?.enableGeo) T.use(GeoModule);
+						}
+					};
+					Tempo.use(FlakyPlugin);
+					let threw = false;
+					try { Tempo.use(ConfigModule); } catch { threw = true; }
+					Tempo.use(GeoBootPlugin);
+					Tempo.use(ConfigModule);
+					const t = new Tempo('2026-09-05T00:00:00Z');
+					console.log(JSON.stringify({ threw, lat: t.geo.latitude, sphere: t.sphere }));
+				`, dir);
+				expect(res).toEqual({ threw: true, lat: -33.869, sphere: 'south' });
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
 	});
 });
