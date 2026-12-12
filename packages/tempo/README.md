@@ -2,7 +2,7 @@
   <tbody>
     <tr style="border: none; background: transparent;">
       <td width="100" valign="middle" style="border: none;">
-        <img src="https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/img/tempo-logo.svg" width="90" height="90" alt="Tempo Logo">
+        <img src="https://tempo-kit.web.app/tempo-logo.svg" width="90" height="90" alt="Tempo Logo">
       </td>
       <td valign="middle" style="border: none;">
         <h1 style="border-bottom: none; margin: 0 0 0.5rem 0; color: #3498db;">Tempo</h1>
@@ -136,9 +136,9 @@ Tempo is the core library, but the ecosystem extends further:
 
 | Package | Description | Docs |
 | :--- | :--- | :---: |
-| **[`tempo-kit`](https://www.npmjs.com/package/tempo-kit)** | Core library — parsing, formatting, natural-language engine | <a href="https://tempo-kit.web.app/" title="Documentation"><img src="https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/public/book-icon.svg" width="18" height="18" style="vertical-align: middle;" alt="Documentation" /></a> |
-| **[`tempo-fns`](https://www.npmjs.com/package/tempo-fns)** | Pure functional utilities built on native Temporal & Tempo — tree-shakeable helpers | <a href="https://tempo-kit.web.app/functions/" title="Documentation"><img src="https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/public/book-icon.svg" width="18" height="18" style="vertical-align: middle;" alt="Documentation" /></a> |
-| **[`@tempo-kit/plugin-*`](https://tempo-kit.web.app/doc/3-extending-tempo/ecosystem)** | Official & community plugins — AI, Ticker, Astro, Finance, Sync, Snap, and more | <a href="https://tempo-kit.web.app/doc/3-extending-tempo/ecosystem" title="Plugin Ecosystem Catalog"><img src="https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/public/book-icon.svg" width="18" height="18" style="vertical-align: middle;" alt="Plugin Ecosystem Catalog" /></a> |
+| **[`tempo-kit`](https://www.npmjs.com/package/tempo-kit)** | Core library — parsing, formatting, natural-language engine | <a href="https://tempo-kit.web.app/" title="Documentation"><img src="https://tempo-kit.web.app/book-icon.svg" width="18" height="18" style="vertical-align: middle;" alt="Documentation" /></a> |
+| **[`tempo-fns`](https://www.npmjs.com/package/tempo-fns)** | Pure functional utilities built on native Temporal & Tempo — tree-shakeable helpers | <a href="https://tempo-kit.web.app/functions/" title="Documentation"><img src="https://tempo-kit.web.app/book-icon.svg" width="18" height="18" style="vertical-align: middle;" alt="Documentation" /></a> |
+| **[`@tempo-kit/plugin-*`](https://tempo-kit.web.app/doc/3-extending-tempo/ecosystem)** | Official & community plugins — AI, Ticker, Astro, Finance, Sync, Snap, and more | <a href="https://tempo-kit.web.app/doc/3-extending-tempo/ecosystem" title="Plugin Ecosystem Catalog"><img src="https://tempo-kit.web.app/book-icon.svg" width="18" height="18" style="vertical-align: middle;" alt="Plugin Ecosystem Catalog" /></a> |
 
 
 ---

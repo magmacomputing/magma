@@ -2,7 +2,7 @@
   <tbody>
     <tr>
       <td width="100" valign="top">
-        <img src="https://raw.githubusercontent.com/magmacomputing/magma/main/packages/functions/img/functions-logo.svg" width="90" height="90" alt="tempo-fns">
+        <img src="https://tempo-kit.web.app/functions-logo.svg" width="90" height="90" alt="tempo-fns">
       </td>
       <td valign="middle">
         <h1 style="border-bottom: none; margin-bottom: 0;"><code>tempo-fns</code></h1>
