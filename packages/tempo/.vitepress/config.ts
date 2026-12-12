@@ -80,7 +80,7 @@ export default withMermaid(defineConfig({
             text: 'Tempo APIs',
             items: [
               { text: 'Tempo Core API (TypeDoc) ↗', link: '/api/index.html', target: '_blank' },
-              { text: 'Standalone Functions ↗', link: 'https://magmacomputing.github.io/magma/functions/' }
+              { text: 'Standalone Functions ↗', link: 'https://tempo-kit.web.app/functions/' }
             ]
           },
           {
@@ -222,7 +222,7 @@ export default withMermaid(defineConfig({
                 const hrefIndex = child.attrIndex('href');
                 if (hrefIndex >= 0) {
                   const href = child.attrs![hrefIndex][1];
-                  const prefix = 'https://magmacomputing.github.io/magma';
+                  const prefix = 'https://tempo-kit.web.app';
                   if (href.startsWith(prefix)) {
                     const pathPart = href.slice(prefix.length);
                     if (!pathPart || pathPart === '/') {
