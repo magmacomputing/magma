@@ -130,7 +130,7 @@ Raw `Date` math—and ad-hoc helpers—routinely break on DST boundaries, region
 import { Tempo } from 'tempo-kit';
 import { SnapPlugin } from '@tempo-kit/plugin-snap';
 
-Tempo.init({ extends: [SnapPlugin] });
+Tempo.init({ plugins: [SnapPlugin] });
 const snapped = new Tempo('2026-06-01T14:08:00Z').snap(); // 14:15
 ```
 
@@ -151,9 +151,9 @@ const slaDeadline = holiday.holidays.addBusinessDays(5);
 import { Tempo } from 'tempo-kit';
 import { TickerPlugin } from '@tempo-kit/plugin-ticker';
 
-Tempo.init({ extends: [TickerPlugin] });
+Tempo.init({ plugins: [TickerPlugin] });
 const ticker = Tempo.ticker({ seconds: 1 }, (t) => {
-  console.log('Tick:', t.format('isoTime'));
+  console.log('Tick:', t.format('time'));
 });
 ```
 

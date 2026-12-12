@@ -17,7 +17,7 @@ Add Tempo to Cursor's native documentation index:
    - **URL**: `https://tempo-kit.web.app/llms.txt`
 
 > [!TIP]
-> Once added, type `@Tempo` in any Cursor chat or prompt window to inject exact API syntax rules into your conversation. You can also drop the rule block below into `.cursor/rules/tempo.mdc` (or `.cursorrules`) so Cursor applies it automatically.
+> Once added, type `@Tempo` in any Cursor chat or prompt window to inject exact API syntax rules into your conversation. You can also drop the rule block below into `.cursorrules`, or into `.cursor/rules/tempo.mdc` with `alwaysApply: true` YAML frontmatter (`---\nalwaysApply: true\n---`) so Cursor applies it automatically.
 
 ---
 

@@ -66,7 +66,7 @@ export default withMermaid(defineConfig({
       ['meta', { property: 'og:title', content: pageTitle }],
       ['meta', { property: 'og:description', content: pageDescription }],
       ['meta', { property: 'og:url', content: canonicalUrl }],
-      ['meta', { property: 'og:image', content: `${SITE_ORIGIN}/tempo-logo.svg` }],
+      ['meta', { property: 'og:image', content: `${SITE_ORIGIN}/tempo-logo.png` }],
       ['meta', { name: 'twitter:card', content: 'summary' }],
       ['meta', { name: 'twitter:title', content: pageTitle }],
       ['meta', { name: 'twitter:description', content: pageDescription }],
