@@ -50,14 +50,14 @@ function resolveElementUnit(unit: string): string | undefined {
 /**
  * Convert a Temporal.Duration to a full Tempo.Duration object (EDO).
  */
-function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: string, numberFormat?: any, durationFormat?: any } = {}): Tempo.Duration {
+function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: string, numberFormat?: any, durationFormat?: any, unit?: any } = {}): Tempo.Duration {
 	const edo = getAccessors(dur)
 		.reduce((acc, d) => Object.assign(acc, ifDefined({ [d]: (dur as any)[d] })),
 			{
 				iso: dur.toString(),
 				sign: dur.sign,
 				blank: dur.blank,
-				unit: undefined
+				unit: ctx.unit ?? undefined,
 			} as Tempo.Duration);
 
 	defineProp(edo, 'balance', function (opts: any = {}) {
@@ -152,7 +152,7 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 		return toDuration(divided as unknown as Temporal.Duration, { ...ctx, relativeTo: anchor });
 	}, 'sealed');
 
-	return edo;
+	return Object.freeze(edo);
 }
 
 /**
@@ -230,8 +230,7 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 		const locale = (this as any)?.config?.locale;
 		const numberFormat = opts['intl']?.numberFormat || (this as any)?.config?.intl?.numberFormat;
 		const durationFormat = opts['intl']?.durationFormat || (this as any)?.config?.intl?.durationFormat;
-		const res = toDuration(dur, { relativeTo: selfZdt, locale, numberFormat, durationFormat });
-		if (unit) res.unit = unit;
+		const res = toDuration(dur, { relativeTo: selfZdt, locale, numberFormat, durationFormat, unit });
 
 		if (!since) return res;
 

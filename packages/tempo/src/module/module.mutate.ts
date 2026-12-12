@@ -1,10 +1,10 @@
 import { evaluate } from '#library/evaluation.library.js';
-import { isNotNullish, isNumber, isObject, isString, isUndefined, isZonedDateTime } from '#library/assertion.library.js';
+import { isNotNullish, isNumber, isNumeric, isObject, isString, isUndefined, isZonedDateTime } from '#library/assertion.library.js';
 import { asArray, ifNumeric } from '#library/coercion.library.js';
 import { singular } from '#library/string.library.js';
 import { normaliseFractionalDurations, getISOWeekOfYear } from '#library/temporal.library.js';
 
-import { sym, enums, Enum, logError, Match } from '#tempo/support';
+import { sym, enums, Enum, logError, Match, applyMeridiem } from '#tempo/support';
 import { SLICK_KEYS } from '#tempo/support/support.default.js';
 import { resolveTermMutation } from '../engine/engine.term.js';
 import { defineInterpreterModule, type TempoModule } from '../plugin/plugin.util.js';
@@ -48,16 +48,17 @@ function shiftToIsoYear(currZdt: Temporal.ZonedDateTime, targetYear: number): Te
 /**
  * Applies an addition, subtraction, or field-setting mutation to the current date-time.
  *
- * @param type - The mutation operation: `add`, `plus`, `subtract`, `sub`, `minus`, or `set`
+ * @param type - The mutation operation: `add`, `plus`, `subtract`, `sub`, `minus`, `set`, or `with`
  * @param args - A mutation value, mutation object, term expression, or date-time input
  * @param options - Time zone, calendar, and sphere overrides
  * @returns A new mutated `Tempo` instance, or the original instance when no valid date-time exists
  * @throws Temporal errors from zone/calendar changes or arithmetic, and errors from mutation hooks propagate.
  * Validation errors use the configured error boundary; when caught, they produce an invalid instance.
  */
-function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus' | 'sub', args?: any, options: t.Options = {}) {
+function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus' | 'sub' | 'with', args?: any, options: t.Options = {}) {
 	if (type === 'plus') type = 'add';
 	if (type === 'minus' || type === 'sub') type = 'subtract';
+	if (type === 'with') type = 'set';
 	const state = (this as any)[sym.$Internal]();
 	if (isUndefined(state.mutateDepth)) state.mutateDepth = 0;
 	if (!isZonedDateTime(state.zdt)) return this;
@@ -106,9 +107,17 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 				const payload = { ...args };												// Clone to avoid mutating the user's object directly
 				normaliseFractionalDurations(payload);
 
+				const merInfo = type === 'set' ? applyMeridiem(payload) : { hasMeridiem: false, valid: true, applied: false };
+				if (merInfo.hasMeridiem && !merInfo.valid) {
+					const rawMeridiem = Object.hasOwn(payload, 'meridiem') ? payload.meridiem : payload.mer;
+					logError(`Invalid meridiem value '${String(rawMeridiem)}'. Expected 'am' or 'pm'.`, this.config);
+					state.errored = true;
+				}
+
 				zdt = Object.entries(payload)
 					.reduce<Temporal.ZonedDateTime>((currZdt, [key, adjust]) => {
-						if (key === 'timeZone' || key === 'calendar' || key === 'sphere') return currZdt;
+						if (key === 'timeZone' || key === 'calendar' || key === 'sphere' || (type === 'set' && (key === 'mer' || key === 'meridiem')))
+							return currZdt;
 
 						try {
 							if (++state.mutateDepth > 100) {
@@ -117,7 +126,7 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 								return currZdt;
 							}
 
-							if (type === 'set' && isString(adjust) && adjust !== 'start' && adjust !== 'mid' && adjust !== 'end') {
+							if (type === 'set' && isString(adjust) && !isNumeric(adjust) && adjust !== 'start' && adjust !== 'mid' && adjust !== 'end') {
 								const mapped = (SLICK_VALID_MAP as Record<string, string>)[singular(key)];
 								if (mapped) {
 									logError(`For relative Slick math, use the '${mapped}' snippet key instead of '${key}'.`, this.config);
@@ -247,9 +256,10 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 										const isStandard = ['period', 'event', 'time', 'date', 'dow', 'wkd'].includes(key as string);
 										const isIsoYear = key === 'isoYear' || key === 'isoyear' || key === 'yw' || key === 'yow';
 										const isIsoWeek = key === 'isoWeek' || key === 'isoweek' || key === 'wy' || key === 'woy';
+										const isNumericTarget = !isTerm && !isStandard && !isTermPlugin;
 										return {
 											mutate: 'set',
-											offset: adjust,
+											offset: isNumericTarget ? ifNumeric(adjust, true) : adjust,
 											single: isTerm || (isTermPlugin && !isStandard) ? 'term' : (isIsoYear ? 'yw' : (isIsoWeek ? 'isoweek' : singular(key as string))),
 											term: isTerm ? (key as string) : (isTermPlugin ? key : undefined)
 										};
@@ -433,6 +443,13 @@ function mutate(this: Tempo, type: 'add' | 'subtract' | 'set' | 'plus' | 'minus'
 							state.mutateDepth--;
 						}
 					}, zdt);
+
+				if (!state.errored && merInfo.hasMeridiem && merInfo.valid && !merInfo.applied && merInfo.isPm !== undefined) {
+					if (merInfo.isPm && zdt.hour < 12)
+						zdt = zdt.with({ hour: zdt.hour + 12 });
+					else if (!merInfo.isPm && zdt.hour >= 12)
+						zdt = zdt.with({ hour: zdt.hour - 12 });
+				}
 			}
 			else {
 				// 3. Return a new instance with the final state
@@ -515,6 +532,16 @@ const MutateEngine = {
 	 * @returns A new mutated Tempo instance
 	 */
 	set(this: Tempo, args?: any, options: t.Options = {}) {
+		return mutate.call(this, 'set', args, options);
+	},
+	/**
+	 * Alias for `set`. Sets specific fields of the current date-time to new values.
+	 *
+	 * @param args - A mutation value, mutation object, term expression, or date-time input
+	 * @param options - Time zone, calendar, and sphere overrides
+	 * @returns A new mutated Tempo instance
+	 */
+	with(this: Tempo, args?: any, options: t.Options = {}) {
 		return mutate.call(this, 'set', args, options);
 	}
 };

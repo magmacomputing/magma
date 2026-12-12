@@ -1,8 +1,8 @@
 import { toZonedDateTime, toInstant, getTemporalIds, instant } from '#library/temporal.library.js';
-import { isNotNullish, isFunction, isObject, isString, isUndefined, isNumber, isBoolean, isBigInt, isNull, isZonedDateTime, isPlainObject, isText, isSafeKey, isNullish } from '#library/assertion.library.js';
+import { isNotNullish, isFunction, isObject, isString, isUndefined, isDefined, isNumber, isBoolean, isBigInt, isNull, isZonedDateTime, isPlainObject, isText, isSafeKey, isNullish } from '#library/assertion.library.js';
 import { BoundedCache } from '#library/cache.class.js';
 import { secure } from '#library/proxy.library.js';
-import { sortKey, byKey } from '#library/array.library.js';
+import { sortKey, byKey, escapeGroupKey, splitGroupKey, groupKeyPart } from '#library/array.library.js';
 import { compare } from '#library/number.library.js';
 import { asArray, asError } from '#library/coercion.library.js';
 import { deepFreeze } from '#library/utility.library.js';
@@ -172,8 +172,12 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
  * @param keys - Range properties used as grouping keys
  * @returns A secured collection of grouped ranges
  */
+const $DefinedRange = Symbol.for('tempo-kit/definedRange');
+
 export function defineRange<T extends Range>(ranges: T[], ...keys: (keyof T)[]) {
-	return secure(byKey(ranges, ...keys));
+	const grouped = byKey(ranges, ...keys);
+	Object.defineProperty(grouped, $DefinedRange, { value: true, enumerable: false });
+	return secure(grouped);
 }
 
 /**
@@ -764,21 +768,39 @@ export function resolveCycleWindow(source: Tempo | any, template: Range[] | read
 	}
 
 	if (!Array.isArray(template) && groupBy.length > 0) {
-		const groupKey = groupBy
-			.map(key => options[key] ?? anchor?.[key] ?? (t as any)[key] ?? t.config[key] ?? '')
-			.join('.');
-
+		const rawParts = groupBy.map(key => {
+			if (isDefined((options as any)[key])) return (options as any)[key];
+			if (anchor && isDefined((anchor as any)[key])) return (anchor as any)[key];
+			if (isDefined((t as any)[key])) return (t as any)[key];
+			if (isDefined((t.config as any)[key])) return (t.config as any)[key];
+			return '';
+		});
+		const templateKeys = Object.keys(template);
+		const isEncodedTemplate = Boolean((template as any)[$DefinedRange])
+			|| templateKeys.some(k => k.includes('\0') || (groupBy.length > 1 && k.includes('\\')));
+		let targetParts: string[];
+		if (isEncodedTemplate) {
+			try {
+				targetParts = rawParts.map(groupKeyPart);
+			} catch (err) {
+				(t.constructor as any)[TermError]?.(t.config, (err as Error)?.message ?? 'Invalid grouping criteria');
+				return [];
+			}
+		} else
+			targetParts = rawParts.map(String);
+		const groupKey = isEncodedTemplate && targetParts.length > 1
+			? targetParts.map(escapeGroupKey).join('.')
+			: targetParts.join('.');
 		list = (template as any)[groupKey] ?? [];
 		if (list.length === 0 && groupBy.includes('sphere')) {
 			const sphereIdx = groupBy.indexOf('sphere');
-			const targetParts = groupKey.split('.');
-			const targetSphere = (targetParts.length > sphereIdx ? targetParts[sphereIdx] : '').toLowerCase();
+			const targetSphere = (targetParts[sphereIdx] ?? '').toLowerCase();
 
 			let bestKey: string | undefined;
 			let bestSphereLength = -1;
 
-			for (const k of Object.keys(template)) {
-				const kParts = k.split('.');
+			for (const k of templateKeys) {
+				const kParts = targetParts.length === 1 ? [k] : (isEncodedTemplate ? splitGroupKey(k) : k.split('.'));
 				if (kParts.length !== targetParts.length) continue;
 
 				const sphereSegment = (kParts[sphereIdx] ?? '').trim();

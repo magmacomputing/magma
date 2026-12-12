@@ -4,6 +4,9 @@ reviews:
   auto_review:
     enabled: true
     auto_pause_after_reviewed_commits: 0
+    base_branches:
+      - "main"
+      - "release/.*"
   finishing_touches:
     unit_tests:
       enabled: false

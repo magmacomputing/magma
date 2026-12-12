@@ -4,7 +4,7 @@ import { getTemporalIds, instant } from '#library/temporal.library.js';
 import { ownKeys } from '#library/primitive.library.js';
 import type { TypeValue } from '#library/type.library.js';
 
-import { getRuntime, sym, Match, logError, logDebug, TempoError, Default } from '#tempo/support';
+import { getRuntime, sym, Match, logError, logDebug, TempoError, Default, applyMeridiem } from '#tempo/support';
 import { prefix, parseWeekday, parseDate, parseTime, parseZone } from './engine.lexer.js';
 import { resolveTermMutation } from './engine.term.js';
 import enums from '#tempo/support/support.enum.js';
@@ -75,11 +75,28 @@ export function getAliasContext(ctx: NormalizerContext, dateTime: Temporal.Zoned
 			return this.subtract(val, opt);
 		},
 		set: (val: any, opt?: any) => {
-			const res = conform(val, dateTime, resolvingKeys);
+			const rootState = (state as any).$rootState ?? state;
+			let normVal = val;
+			if (isObject(val) && (Object.hasOwn(val, 'mer') || Object.hasOwn(val, 'meridiem'))) {
+				const clone: Record<string, any> = { ...val };
+				const anchorZdt = isNotNullish(clone.timeZone) ? dateTime.withTimeZone(clone.timeZone) : dateTime;
+				const merInfo = applyMeridiem(clone, anchorZdt.hour);
+				delete clone.mer;
+				delete clone.meridiem;
+				if (!merInfo.valid) {
+					state.errored = true;
+					rootState.errored = true;
+					logError(`Invalid meridiem value '${String((val as any).meridiem ?? (val as any).mer)}'. Expected 'am' or 'pm'.`, state.config);
+					return getAliasContext(ctx, dateTime);
+				}
+				normVal = clone;
+			}
+			const res = conform(normVal, dateTime, resolvingKeys);
 			const nextZdt = isZonedDateTime(res.value) ? res.value : dateTime;
-			const nextCtx = opt ? { ...ctx, state: { ...state, config: { ...state.config, ...opt } } } : ctx;
+			const nextCtx = opt ? { ...ctx, state: { ...state, $rootState: rootState, config: { ...state.config, ...opt } } } : ctx;
 			return getAliasContext(nextCtx as any, nextZdt);
 		},
+		with: (val: any, opt?: any) => host.set(val, opt),
 		toNow: () => getAliasContext(ctx, instant().toZonedDateTimeISO(tz).withCalendar(cal)),
 		toDateTime: () => dateTime,
 		toString: () => dateTime.toString() as t.ISOString,

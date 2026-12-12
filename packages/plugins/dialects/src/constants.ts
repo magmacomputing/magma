@@ -6,6 +6,7 @@ import type { ValueOf, KeyOf } from 'tempo-kit/library';
  * Canonical date formatting and parsing dialect identifiers.
  */
 export const DIALECT: Enum.wrap<{
+	Tempo: 'tempo';
 	Ldml: 'ldml';
 	Strftime: 'strftime';
 	Moment: 'moment';
@@ -16,6 +17,7 @@ export const DIALECT: Enum.wrap<{
 	DotNet: 'dotnet';
 	Sheet: 'sheet';
 }> = Enum.from({
+	Tempo: 'tempo',
 	Ldml: 'ldml',
 	Strftime: 'strftime',
 	Moment: 'moment',

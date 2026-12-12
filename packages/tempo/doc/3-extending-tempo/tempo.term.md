@@ -34,9 +34,9 @@ The `<key>` and `<scope>` names are defined by the plugin author, where `<key>` 
 
 ## Provided Plugins
 
-All five built-in Terms ship inside `tempo-kit` with **no separate plugin download required**. In the standard `tempo-kit` entry point, the three universal `CivicTerms` are pre-loaded automatically, while `FiscalTerm` and `DstTerm` are opt-in (in `tempo-kit/core`, all Terms are opt-in). You can also activate all five at once via `Tempo.use(StandardTerms)`.
+All five built-in Terms ship inside `tempo-kit` with **no separate plugin download required**. In the standard `tempo-kit` entry point, the three universal `CivicTerms` are pre-loaded automatically, while `FiscalTerm` and `DstTerm` are opt-in (in `tempo-kit/lite`, `TermModule` and all Terms are opt-in). You can also activate all five at once via `Tempo.use(StandardTerms)`.
 
-| Term | Key / Scope | `tempo-kit` | `tempo-kit/core` | Subpath Import |
+| Term | Key / Scope | `tempo-kit` | `tempo-kit/lite` | Subpath Import |
 | :--- | :--- | :---: | :---: | :--- |
 | `QuarterTerm` | `qtr` / `quarter` | **Pre-loaded** (`CivicTerms`) | Opt-in | `tempo-kit/terms/quarter` |
 | `SeasonTerm` | `szn` / `season` | **Pre-loaded** (`CivicTerms`) | Opt-in | `tempo-kit/terms/season` |
@@ -50,7 +50,7 @@ Meteorological Seasons require an explicit sphere configuration (`sphere: 'north
 
 ### `qtr` / `quarter` — Calendar Quarters (ISO 8601-2)
 
-> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/core` (`tempo-kit/terms/quarter`)
+> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/lite` (`tempo-kit/terms/quarter`)
 
 Divides the Gregorian calendar year into four standard quarters aligned with ISO 8601-2 and ISO 17369: `Q1` (Jan 1), `Q2` (Apr 1), `Q3` (Jul 1), and `Q4` (Oct 1). It is strictly calendar-based and completely independent of geographic hemisphere.
 
@@ -127,7 +127,7 @@ utc.term.daylight.span.end   // → null
 
 ### `szn` / `season` — Meteorological Seasons
 
-> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/core` (`tempo-kit/terms/season`)
+> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/lite` (`tempo-kit/terms/season`)
 
 Maps the current date to the appropriate meteorological season. Supports Northern Hemisphere (`'north'`), Southern Hemisphere (`'south'`), and equatorial tropical cycles (`'equator'`: `Wet` and `Dry` seasons).
 
@@ -150,7 +150,7 @@ tTropics.term.season.label // → 'Long Wet' ('Long Wet', 'Long Dry', 'Short Wet
 
 ### `tod` / `timeOfDay` — Daily Time Periods
 
-> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/core` (`tempo-kit/terms/timeline`)
+> **Availability:** Pre-loaded in `tempo-kit` (`CivicTerms`) • Opt-in in `tempo-kit/lite` (`tempo-kit/terms/timeline`)
 
 Classifies the time of day into a named period based on a pre-defined range.
 
@@ -188,27 +188,32 @@ Tempo.terms
 
 ## Activating Terms
 
-In **Tempo Full** (`tempo-kit`), Civic Terms (`#quarter`, `#season`, `#timeOfDay`) are enabled by default. In **Tempo Core** (`tempo-kit/core`), you can opt-in explicitly:
+In **Tempo Full** (`tempo-kit`), Civic Terms (`#quarter`, `#season`, `#timeOfDay`) are enabled by default. In **Tempo Lite** (`tempo-kit/lite`), opt in explicitly with `TermModule`:
 
 ### 1. Civic Terms Bundle (`tempo-kit/terms`)
 Enables standard Civic Terms (`#quarter`, `#season`, `#timeOfDay`) without loading Full Tempo's optional modules (`FormatModule`, `DurationModule`, etc.):
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
+import { TermModule } from 'tempo-kit/module/term';
 import { CivicTerms } from 'tempo-kit/terms';
 
-Tempo.use(CivicTerms);
+Tempo.use(TermModule, CivicTerms);
 ```
 
 *(For cultural and traditional calendar Terms such as Western and East Asian Zodiac signs, see the standalone [`@tempo-kit/plugin-cultural`](../9-plugins/cultural.index.md) plugin documentation.)*
 
 ### 3. Surgical Opt-in (Individual Terms)
-Best for maximum bundle-size optimization—import only the specific term you use from `tempo-kit/terms/*`:
+Import only the specific term you use from `tempo-kit/terms/*`:
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
+import { TermModule } from 'tempo-kit/module/term';
 import { QuarterTerm } from 'tempo-kit/terms/quarter';
 
-Tempo.use(QuarterTerm);
+Tempo.use(TermModule, QuarterTerm);
 ```
+
+> [!NOTE]
+> Built-in terms under `tempo-kit/terms/*` currently import from `tempo-kit/plugin/sdk`, which re-exports `tempo-kit/core` and registers `SandboxModule`, `TermModule`, `ConfigModule`, and `GeoModule` unless pruned by a bundler.
 
 ## How to Define a Term Plugin
 
@@ -218,7 +223,7 @@ A Term plugin is created using the **`defineTerm`** factory function provided by
 
 ```ts
 import { defineTerm, defineRange, getTermRange, resolveCycleWindow } from 'tempo-kit/plugin/sdk';
-import { enums, type Tempo } from 'tempo-kit/core';
+import { enums, type Tempo } from 'tempo-kit/lite';
 
 /** 1. The range boundaries (grouped by sphere) */
 const ranges = defineRange([
@@ -298,11 +303,12 @@ type Range = {
 Use the static **`Tempo.use()`** method. This allows you to add Terms dynamically without modifying the library source.
 
 ```ts
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
+import { TermModule } from 'tempo-kit/module/term';
 import { MyRetailSeasonTerm } from './term.myretailseason.js';
 
-// Register the term plugin
-Tempo.use(MyRetailSeasonTerm);
+// Register TermModule and the term plugin
+Tempo.use(TermModule, MyRetailSeasonTerm);
 ```
 
 Every `Tempo` instance created after that point will have the custom Term available.

@@ -1,471 +1,68 @@
 import { CONTEXT, getContext } from '#library/utility.library.js';
-import { isNullish, isNumber, isString, isSafeKey, isObject, isEmpty, isReference, isPrimitive, isText, isFunction, isNotNullish, isCallable, isBoolean } from '#library/assertion.library.js';
-import { hasOwn, hasKey } from '#library/primitive.library.js';
-import { getStorage, setStorage } from '#library/storage.library.js';
-import { evaluate } from '#library/evaluation.library.js';
+import { isNullish, isNumber, isString,  isObject, isText, isFunction } from '#library/assertion.library.js';
+import { hasOwn } from '#library/primitive.library.js';
+import {
+	DEFAULT_GEO_TTL,
+	GEO_PROPERTIES,
+	extractCustomProperties,
+	coerceGeo,
+	getStashedGeo,
+	stashGeo,
+	clearStashedGeo,
+	setGeoProvider,
+	getGeoProvider,
+	normalizeCoords,
+	resolveSphere,
+	assembleGeoConfig,
+} from './mapper.core.js';
+import type {
+	GeoSphere,
+	GeoLookupResult,
+	GeoProvider,
+	ResolvedCoordinates,
+	GeoOptions,
+	GeoConfig,
+	CoordinateInput,
+} from './mapper.core.js';
 
-/**
- * Supported hemisphere zones including the equatorial band.
- */
-export type GeoSphere = 'north' | 'south' | 'equator';
+export type {
+	GeoSphere,
+	GeoLookupResult,
+	GeoProvider,
+	ResolvedCoordinates,
+	GeoOptions,
+	GeoConfig,
+	CoordinateInput,
+};
+export {
+	GEO_PROPERTIES,
+	extractCustomProperties,
+	coerceGeo,
+	getStashedGeo,
+	stashGeo,
+	clearStashedGeo,
+	setGeoProvider,
+	getGeoProvider,
+};
 
-export interface GeoLookupResult {
-	lat?: number | undefined;
-	lng?: number | undefined;
-	latitude?: number | undefined;
-	longitude?: number | undefined;
-	elevation?: number | undefined;
-	sphere?: GeoSphere | string | undefined;
-	country?: string | undefined;
-	city?: string | undefined;
-	timezone?: string | undefined;
-	status?: string | undefined;
-	error?: string | undefined;
-	[key: string]: any;
-}
-
-/**
- * Standard interface for pluggable geocoding and geolocation providers.
- */
-export interface GeoProvider {
-	/** Unique identifier or provider name */
-	readonly name: string;
-	/** Resolves geographic coordinates and location metadata */
-	lookup(opts?: Record<string, any>): Promise<GeoLookupResult | null>;
-	/** Optional reverse geocoding from coordinates to location details */
-	reverseGeocode?(coords: CoordinateInput, opts?: Record<string, any>): Promise<GeoConfig | null>;
-	/** Optional forward geocoding from place/address query to coordinates */
-	forwardGeocode?(query: string, opts?: Record<string, any>): Promise<ResolvedCoordinates | null>;
-}
-
-export interface ResolvedCoordinates extends GeoConfig {
-	lat: number;
-	lng: number;
-	[key: string]: any;
-}
-
-export interface GeoOptions {
-	/** Latitude coordinate in degrees */
-	latitude?: number | undefined;
-	/** Latitude coordinate alias in degrees @internal */
-	lat?: number | undefined;
-	/** Longitude coordinate in degrees */
-	longitude?: number | undefined;
-	/** Longitude coordinate alias in degrees @internal */
-	lng?: number | undefined;
-	/** Longitude coordinate alias in degrees @internal */
-	lon?: number | undefined;
-	/** Longitude coordinate alias in degrees @internal */
-	long?: number | undefined;
-	/** Altitude / Elevation in meters above sea level */
-	elevation?: number | undefined;
-	/** Inferred or explicit hemisphere ('north' | 'south' | 'equator') */
-	sphere?: GeoSphere | string | undefined;
-	/** ISO country code (e.g. 'US', 'AU') */
-	country?: string | undefined;
-	/** City or locality name */
-	city?: string | undefined;
-	/** IANA Time Zone ID (e.g. 'Australia/Sydney') */
-	timezone?: string | undefined;
-	/** Time zone alias @internal */
-	tz?: string | undefined;
-	/** Custom or future string/number key property */
-	[key: string]: any;
-	/** Custom symbol key property */
-	[key: symbol]: any;
-}
-
-export interface GeoConfig {
-	/** Latitude coordinate in degrees (-90 to 90) */
-	readonly latitude?: number | undefined;
-	/** Longitude coordinate in degrees (-180 to 180) */
-	readonly longitude?: number | undefined;
-	/** Altitude / Elevation in meters above sea level */
-	readonly elevation?: number | undefined;
-	/** Inferred or explicit hemisphere ('north' | 'south' | 'equator') */
-	readonly sphere?: GeoSphere | string | undefined;
-	/** ISO country code (e.g. 'US', 'AU') */
-	readonly country?: string | undefined;
-	/** City or locality name */
-	readonly city?: string | undefined;
-	/** IANA Time Zone ID (e.g. 'Australia/Sydney') */
-	readonly timezone?: string | undefined;
-	/** Custom or future string/number key property */
-	readonly [key: string]: any;
-	/** Custom symbol key property */
-	readonly [key: symbol]: any;
-}
-
-type MutableGeoConfig = { -readonly [K in keyof GeoConfig]: GeoConfig[K] };
-
-export interface CoordinateInput {
-	geo?: GeoOptions | undefined;
-	latitude?: number | undefined;
-	lat?: number | undefined;
-	longitude?: number | undefined;
-	lng?: number | undefined;
-	lon?: number | undefined;
-	long?: number | undefined;
-	elevation?: number | undefined;
-	sphere?: GeoSphere | string | undefined;
-	country?: string | undefined;
-	city?: string | undefined;
-	timezone?: string | undefined;
-	tz?: string | undefined;
-	config?: Record<string, any> | undefined;
-	[key: string]: any;
-}
-
-const MAP_KEY = '_magma_geo_';
-const DEFAULT_GEO_TTL = 24 * 60 * 60 * 1000;								// 24 hours
 const DEFAULT_REVERSE_GEO_ENDPOINT = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 const DEFAULT_REVERSE_GEO_TIMEOUT = 3000;
 const DEFAULT_REVERSE_GEO_MAX_BYTES = 64 * 1024;
 const DEFAULT_SPATIAL_CACHE_SIZE = 1000;
 
 /**
- * Canonical geographic property keys used for property segregation and custom key preservation.
- * @internal
- */
-export const GEO_PROPERTIES = [
-	'latitude',
-	'lat',
-	'longitude',
-	'lng',
-	'lon',
-	'long',
-	'elevation',
-	'sphere',
-	'country',
-	'city',
-	'timezone',
-	'tz',
-] as const;
-
-/**
- * Internal helper to parse a raw coordinate value (number or non-empty string) into a number.
- * Returns NaN for booleans, empty/whitespace strings, or invalid values.
- * @internal
- */
-const parseCoordNumber = (val: any): number => {
-	if (isNullish(val) || isBoolean(val)) return NaN;
-	if (isString(val)) {
-		const trimmed = val.trim();
-		return trimmed.length > 0 ? Number(trimmed) : NaN;
-	}
-	return isNumber(val) ? val : NaN;
-};
-
-/**
- * Normalizes latitude if within [-90, 90] bounds, optionally rounding to 3 decimal places.
- * @internal
- */
-const normalizeLat = (lat: any, round = true): number | undefined => {
-	const n = parseCoordNumber(lat);
-	if (!isNumber(n) || n < -90 || n > 90) return undefined;
-	return round ? Math.round(n * 1000) / 1000 : n;
-};
-
-/**
- * Normalizes longitude if within [-180, 180] bounds, optionally rounding to 3 decimal places.
- * @internal
- */
-const normalizeLng = (lng: any, round = true): number | undefined => {
-	const n = parseCoordNumber(lng);
-	if (!isNumber(n) || n < -180 || n > 180) return undefined;
-	return round ? Math.round(n * 1000) / 1000 : n;
-};
-
-/**
- * Validates and normalizes coordinate pairs within Earth boundaries, optionally rounding to 3 decimal places.
- * @internal
- */
-const normalizeCoords = (lat: any, lng: any, round = true): { lat: number; lng: number } | undefined => {
-	const nLat = normalizeLat(lat, round);
-	const nLng = normalizeLng(lng, round);
-	return (isNotNullish(nLat) && isNotNullish(nLng)) ? { lat: nLat, lng: nLng } : undefined;
-};
-
-/**
- * Validates and rounds elevation in meters to 3 decimal places.
- * @internal
- */
-const normalizeElevation = (elevation: any): number | undefined =>
-	isNumber(elevation) ? Math.round(elevation * 1000) / 1000 : undefined;
-
-/**
- * Resolves hemisphere: preserves explicit sphere if valid, or infers from latitude (+/- 0.001 band).
- * @internal
- */
-const resolveSphere = (sphere?: any, lat?: number): GeoSphere | undefined => {
-	if (sphere === 'north' || sphere === 'south' || sphere === 'equator') return sphere;
-	if (isNumber(lat)) return lat > 0.001 ? 'north' : (lat < -0.001 ? 'south' : 'equator');
-	return undefined;
-};
-
-/**
- * Parses and normalizes coordinate strings ("lat, lng") or coordinate arrays ([lat, lng]).
- * @internal
- */
-const parseCoordinatePair = (input: any, normalize = true): { lat: number; lng: number } | undefined => {
-	if (isString(input) && input.includes(',')) {
-		const parts = input.split(',').map((s: string) => s.trim());
-		return parts.length >= 2 ? normalizeCoords(parts[0], parts[1], normalize) : undefined;
-	}
-
-	return (Array.isArray(input) && input.length >= 2)
-		? normalizeCoords(input[0], input[1], normalize)
-		: undefined;
-};
-
-/**
- * Assembles a clean, normalized GeoConfig object omitting empty or undefined fields.
- * @internal
- */
-const assembleGeoConfig = (
-	coords: { lat: number; lng: number } | { latitude: number; longitude: number },
-	meta?: Partial<GeoConfig>
-): GeoConfig => {
-	const lat = 'lat' in coords ? coords.lat : coords.latitude!;
-	const lng = 'lng' in coords ? coords.lng : coords.longitude!;
-	const nLat = normalizeLat(lat);
-	const nLng = normalizeLng(lng);
-	const sphere = resolveSphere(meta?.sphere, nLat ?? lat);
-	const elevation = normalizeElevation(meta?.elevation);
-
-	return {
-		latitude: nLat ?? lat,
-		longitude: nLng ?? lng,
-		...(sphere ? { sphere } : {}),
-		...(isText(meta?.city) ? { city: meta.city.trim() } : {}),
-		...(isText(meta?.country) ? { country: meta.country.trim() } : {}),
-		...(elevation !== undefined ? { elevation } : {}),
-		...(isText(meta?.timezone) ? { timezone: meta.timezone.trim() } : {}),
-	};
-};
-
-/**
- * Safely extracts custom non-geographic properties from an object.
- * @internal
- */
-export const extractCustomProperties = (
-	source: any,
-	excludedKeys: readonly string[] = GEO_PROPERTIES
-): Record<string, any> => {
-	const custom: Record<string, any> = {};
-	if (isReference(source)) {
-		for (const key of Object.keys(source)) {
-			if (isSafeKey(key) && !excludedKeys.includes(key)) {
-				custom[key] = source[key];
-			}
-		}
-	}
-	return custom;
-};
-
-/**
- * Extracts and coerces latitude and longitude from input object (options, config, or instance)
- * into a canonical `{ latitude, longitude, ... }` GeoConfig object.
- * Enforces coordinate boundaries (-90 to 90 for lat, -180 to 180 for lng), 3-decimal rounding,
- * and automatic hemisphere inference ('north' | 'south' | 'equator').
- * 
- * @param input - Optional object containing coordinate or geo properties
- */
-export const coerceGeo = (input?: any): GeoConfig | undefined => {
-	const pair = parseCoordinatePair(input);
-	if (pair)
-		return assembleGeoConfig(pair);
-
-	if (isPrimitive(input)) return undefined;
-
-	const geo = input.geo ?? input;
-	const cfg = input.config?.geo ?? input.config;
-
-	const lat = evaluate<number>(
-		geo?.latitude, geo?.lat,
-		input.latitude, input.lat,
-		cfg?.latitude, cfg?.lat
-	);
-
-	const lng = evaluate<number>(
-		geo?.longitude, geo?.lng, geo?.lon, geo?.long,
-		input.longitude, input.lng, input.lon, input.long,
-		cfg?.longitude, cfg?.lng, cfg?.lon, cfg?.long
-	);
-
-	const elevation = evaluate<number>(geo?.elevation, input.elevation, cfg?.elevation);
-	const sphere = evaluate<GeoSphere>(geo?.sphere, input.sphere, cfg?.sphere);
-	const country = evaluate<string>(geo?.country, input.country, cfg?.country);
-	const city = evaluate<string>(geo?.city, input.city, cfg?.city);
-	const timezone = evaluate<string>(geo?.timezone, geo?.tz, input.timezone, input.tz, cfg?.timezone, cfg?.tz);
-
-	const result: MutableGeoConfig = {};
-	const nLat = normalizeLat(lat);
-	const nLng = normalizeLng(lng);
-	if (nLat !== undefined) result.latitude = nLat;
-	if (nLng !== undefined) result.longitude = nLng;
-	const nElevation = normalizeElevation(elevation);
-	if (nElevation !== undefined) result.elevation = nElevation;
-
-	const resolvedSphere = resolveSphere(sphere, result.latitude);
-	if (resolvedSphere) result.sphere = resolvedSphere;
-
-	if (isString(country)) result.country = country;
-	if (isString(city)) result.city = city;
-	if (isString(timezone)) result.timezone = timezone;
-
-	const explicitGeo = isReference(input.geo) ? input.geo : (isReference(input.config?.geo) ? input.config.geo : undefined);
-	const customKeys = extractCustomProperties(explicitGeo);
-	Object.assign(result, customKeys);
-
-	return Object.keys(result).length > 0 ? result : undefined;
-};
-
-/**
- * Helper to resolve storage cache keys for single-tenant default or multi-tenant scoped lookups.
- * @internal
- */
-const resolveCacheKey = (keyOrOpts?: string | Record<string, any>): string => {
-	if (isText(keyOrOpts)) {
-		const trimmed = keyOrOpts.trim();
-		return (trimmed.startsWith(MAP_KEY))
-			? trimmed
-			: `${MAP_KEY}:${trimmed}`;
-	}
-	if (keyOrOpts && isObject(keyOrOpts)) {
-		const provider = keyOrOpts.provider ?? activeGeoProvider;
-		const providerPrefix = provider && isText(provider.name)
-			? `provider:${provider.name}`
-			: undefined;
-		const k = keyOrOpts.key ?? keyOrOpts.ip ?? keyOrOpts.query;
-		if (isText(k)) {
-			const trimmedKey = k.trim();
-			return providerPrefix
-				? `${MAP_KEY}:${providerPrefix}:${trimmedKey}`
-				: `${MAP_KEY}:${trimmedKey}`;
-		}
-		if (providerPrefix) {
-			return `${MAP_KEY}:${providerPrefix}`;
-		}
-	} else if (activeGeoProvider && isText(activeGeoProvider.name)) {
-		return `${MAP_KEY}:provider:${activeGeoProvider.name}`;
-	}
-	return MAP_KEY;
-}
-
-/**
- * Synchronously retrieves stashed geolocation from storage or memory cache if present.
- * Supports optional tenant key or options object for multi-tenant isolation.
- *
- * @param keyOrOpts - Optional tenant key or lookup options containing key/ip
- * @returns Cached GeoConfig or undefined
- */
-export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConfig | undefined => {
-	const cacheKey = resolveCacheKey(keyOrOpts);
-	try {
-		const raw = getStorage<any>(cacheKey) ??
-			(hasKey((globalThis as any)?.localStorage, 'getItem', isCallable) ? (globalThis as any).localStorage.getItem(cacheKey) : undefined);
-		if (!raw) return undefined;
-
-		const parsed = isString(raw) && (raw.startsWith('{') || raw.startsWith('['))
-			? JSON.parse(raw)
-			: raw;
-
-		if (isObject(parsed)) {
-			if (isNumber(parsed._expires) && Date.now() > parsed._expires) {
-				clearStashedGeo(keyOrOpts);
-				return undefined;
-			}
-		}
-
-		const pair = parseCoordinatePair(parsed);
-		if (pair)
-			return assembleGeoConfig(pair);
-
-		if (isObject(parsed)) {
-			const rawCoords = parsed.geolocation?.coords ?? parsed.coords ?? parsed;
-			const lat = rawCoords?.latitude ?? rawCoords?.lat;
-			const lng = rawCoords?.longitude ?? rawCoords?.lng ?? rawCoords?.lon ?? rawCoords?.long;
-			const coords = normalizeCoords(lat, lng);
-			if (coords) {
-				const elevation = parsed.elevation ?? rawCoords.elevation;
-				return assembleGeoConfig(coords, {
-					elevation,
-					sphere: parsed.sphere,
-					country: parsed.country,
-					city: parsed.city,
-					timezone: parsed.timezone,
-				});
-			}
-		}
-	} catch {
-		// ignore storage access errors
-	}
-	return undefined;
-}
-
-/**
- * Explicitly stashes geolocation coordinates in storage with an optional TTL (default: 24 hours).
- * Supports optional tenant key or options object for multi-tenant isolation.
- *
- * @param coords - Geolocation coordinates and metadata to stash
- * @param ttl - Time-to-live in milliseconds (default: 24 hours)
- * @param keyOrOpts - Optional tenant key or lookup options containing key/ip
- */
-export const stashGeo = (
-	coords: GeoConfig,
-	ttl = DEFAULT_GEO_TTL,
-	keyOrOpts?: string | Record<string, any>
-): void => {
-	const cacheKey = resolveCacheKey(keyOrOpts);
-	const payload = (isNumber(ttl) && ttl > 0)
-		? { ...coords, _expires: Date.now() + ttl }
-		: coords;
-	setStorage(cacheKey, payload, { ttl });
-}
-
-/**
- * Clears stashed geolocation coordinates from storage.
- * Supports optional tenant key or options object for multi-tenant isolation.
- *
- * @param keyOrOpts - Optional tenant key or lookup options containing key/ip
- */
-export const clearStashedGeo = (keyOrOpts?: string | Record<string, any>): void => {
-	const cacheKey = resolveCacheKey(keyOrOpts);
-	setStorage(cacheKey, undefined);
-};
-
-let activeGeoProvider: GeoProvider | undefined;
-
-/**
- * Sets the active custom geolocation provider gateway.
- * 
- * @param provider - GeoProvider implementation or undefined to restore default provider
- */
-export function setGeoProvider(provider?: GeoProvider): void {
-	activeGeoProvider = provider;
-}
-
-/**
- * Gets the currently registered custom geolocation provider.
- */
-export function getGeoProvider(): GeoProvider | undefined {
-	return activeGeoProvider;
-}
-
-/**
  * Universal geolocation lookup dispatcher.
  * Automatically delegates to custom provider, browser `geoLocation()`, or server `serverGeoLocation()`.
  * When coordinates are resolved, stashes the result in storage with a 24-hour TTL for fast cached lookups.
- * 
+ *
  * @param opts - Lookup options passed down to environment handler (e.g. `{ refresh: true, key: 'tenant-1', provider }`)
  */
 export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLookupResult> => {
-	const provider = opts.provider ?? activeGeoProvider;
+	const provider = opts.provider ?? getGeoProvider();
 	const useCache = opts.refresh !== true;
 
 	if (useCache) {
-		const stashed = getStashedGeo(opts);
+		const stashed = getStashedGeo({ ...opts, provider });
 		if (stashed && isNumber(stashed.latitude) && isNumber(stashed.longitude)) {
 			const { latitude, longitude, ...rest } = stashed;
 			const cachedRes: GeoLookupResult = {
@@ -479,7 +76,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 			const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 			if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
 				try {
-					const reversed = await reverseGeocode(cachedRes, opts);
+					const reversed = await reverseGeocode(cachedRes, provider ? { ...opts, provider } : opts);
 					if (reversed) {
 						if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
 						if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
@@ -510,9 +107,40 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		}
 	}
 
+	let usedFallback = false;
 	if (!res || res.error) {
 		if (opts.fallback === false && (provider || res?.error))
 			return res && res.error ? res : { error: 'Geolocation resolution failed and fallback is disabled' };
+
+		usedFallback = Boolean(provider);
+		if (usedFallback && useCache) {
+			const fallbackStashed = getStashedGeo({ ...opts, provider: undefined });
+			if (fallbackStashed && isNumber(fallbackStashed.latitude) && isNumber(fallbackStashed.longitude)) {
+				const { latitude, longitude, ...rest } = fallbackStashed;
+				const cachedRes: GeoLookupResult = {
+					...rest,
+					status: 'cached',
+					lat: latitude,
+					lng: longitude,
+					latitude,
+					longitude,
+				};
+				const shouldReverse = opts.reverse === true || opts.autoReverse === true;
+				if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
+					try {
+						const reverseOpts = provider ? { ...opts, provider } : opts;
+						const reversed = await reverseGeocode(cachedRes, reverseOpts);
+						if (reversed) {
+							if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
+							if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
+						}
+					} catch (err: any) {
+						(cachedRes as any).reverseError = err?.message ?? String(err);
+					}
+				}
+				return cachedRes;
+			}
+		}
 
 		const { type } = getContext();
 		switch (type) {
@@ -552,10 +180,12 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		res.longitude = coords.lng;
 		res.sphere = sphere;
 
+		const baseFallbackPayload = usedFallback ? assembleGeoConfig(coords, res) : undefined;
 		const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 		if (shouldReverse && (!res.city || !res.country)) {
 			try {
-				const reversed = await reverseGeocode(res, opts);
+				const reverseOpts = provider ? { ...opts, provider } : opts;
+				const reversed = await reverseGeocode(res, reverseOpts);
 				if (reversed) {
 					if (!res.city && isText(reversed.city)) res.city = reversed.city;
 					if (!res.country && isText(reversed.country)) res.country = reversed.country;
@@ -565,10 +195,11 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 			}
 		}
 
-		const stashPayload = assembleGeoConfig(coords, res);
+		const stashPayload = usedFallback ? baseFallbackPayload! : assembleGeoConfig(coords, res);
 		try {
 			const ttl = isNumber(opts.ttl) ? opts.ttl : DEFAULT_GEO_TTL;
-			stashGeo(stashPayload, ttl, opts);
+			const stashOpts = usedFallback ? { ...opts, provider: undefined } : { ...opts, provider };
+			stashGeo(stashPayload, ttl, stashOpts);
 		} catch {
 			// ignore storage errors
 		}
@@ -617,9 +248,10 @@ export const getSpatialCacheKey = (lat: number, lng: number, sourceOrOpts?: stri
 	if (isText(sourceOrOpts))
 		return `${bucket}:${sourceOrOpts.trim()}`;
 
+	const activeProvider = getGeoProvider();
 	if (isObject(sourceOrOpts)) {
 		const hasExplicitProvider = hasOwn(sourceOrOpts, 'provider');
-		const provider = hasExplicitProvider ? sourceOrOpts.provider : activeGeoProvider;
+		const provider = hasExplicitProvider ? sourceOrOpts.provider : activeProvider;
 		const providerName = provider && isText(provider.name) ? provider.name.trim() : undefined;
 		const rawEndpoint = isText(sourceOrOpts.reverseEndpoint ?? sourceOrOpts.reverseGeoEndpoint)
 			? (sourceOrOpts.reverseEndpoint ?? sourceOrOpts.reverseGeoEndpoint).trim()
@@ -628,8 +260,8 @@ export const getSpatialCacheKey = (lat: number, lng: number, sourceOrOpts?: stri
 		if (providerName && endpoint) return `${bucket}:${providerName}:${endpoint}`;
 		if (providerName) return `${bucket}:${providerName}`;
 		if (endpoint) return `${bucket}:${endpoint}`;
-	} else if (activeGeoProvider && isText(activeGeoProvider.name)) {
-		return `${bucket}:${activeGeoProvider.name.trim()}`;
+	} else if (activeProvider && isText(activeProvider.name)) {
+		return `${bucket}:${activeProvider.name.trim()}`;
 	}
 	return bucket;
 };
@@ -637,7 +269,7 @@ export const getSpatialCacheKey = (lat: number, lng: number, sourceOrOpts?: stri
 /**
  * Reverse geocodes coordinates to address or location metadata using the active or provided GeoProvider.
  * Employs 2-decimal spatial deduplication with BoundedCache (24h TTL).
- * 
+ *
  * @param coords - Coordinate input
  * @param opts - Options including optional provider override and { refresh: true }
  */
@@ -669,7 +301,7 @@ export async function reverseGeocode(
 	}
 
 	const hasExplicitProvider = hasOwn(opts, 'provider');
-	const provider = hasExplicitProvider ? opts?.provider : activeGeoProvider;
+	const provider = hasExplicitProvider ? opts?.provider : getGeoProvider();
 	if (provider && isFunction(provider.reverseGeocode)) {
 		try {
 			const res = await provider.reverseGeocode(coerced, opts);
@@ -784,7 +416,7 @@ export async function reverseGeocode(
 
 /**
  * Forward geocodes an address or place query string into coordinates using the active or provided GeoProvider.
- * 
+ *
  * @param query - Address or place search query
  * @param opts - Options including optional provider override
  */
@@ -792,7 +424,7 @@ export async function forwardGeocode(
 	query: string,
 	opts?: Record<string, any>
 ): Promise<ResolvedCoordinates | null> {
-	const provider = opts?.provider ?? activeGeoProvider;
+	const provider = opts?.provider ?? getGeoProvider();
 
 	return (provider && isFunction(provider.forwardGeocode))
 		? provider.forwardGeocode(query, opts)
@@ -805,7 +437,7 @@ export async function forwardGeocode(
  * or triggers `geoLookup()` if coordinates are omitted.
  * Supports opt-in reverse lookup (`{ reverse: true }`).
  * Enforces 3-decimal rounding and returns rich metadata when resolved.
- * 
+ *
  * @param input - Optional object containing coordinate properties
  * @param opts - Fallback geoLookup options if coordinates are missing from input
  */
@@ -843,7 +475,8 @@ export const resolveGeoCoordinates = async (
 		};
 	}
 
-	const stashed = effectiveOpts.refresh === true ? undefined : getStashedGeo(effectiveOpts);
+	const provider = effectiveOpts.provider ?? getGeoProvider();
+	const stashed = effectiveOpts.refresh === true ? undefined : getStashedGeo({ ...effectiveOpts, provider });
 	if (stashed && isNumber(stashed.latitude) && isNumber(stashed.longitude)) {
 		const shouldReverse = effectiveOpts.reverse === true || effectiveOpts.autoReverse === true;
 		if (shouldReverse && (!stashed.city || !stashed.country)) {

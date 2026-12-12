@@ -4,6 +4,8 @@ import { asString, asError } from '#library/coercion.library.js';
 import { isError, isString, isPlainObject, isText, RE_WHITESPACES } from '#library/assertion.library.js';
 import { bufferToBase64, base64ToBuffer, encodeBuffer, encodeText, decodeBuffer } from '#library/buffer.library.js';
 
+export { sha256Bytes, hmacSha256Hex, fastDigest } from './cipher/cipher.core.js';
+
 const crypto = globalThis.crypto;
 const subtle = crypto.subtle;
 

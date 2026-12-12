@@ -1,6 +1,6 @@
-import { clone, stringify } from '#library/serialize.library.js';
+import { clone } from '#library/runtime/serialize/serialize.core.js';
 import { asType } from '#library/type.library.js';
-import { isIntegerLike, isArrayLike, isNotNullish, isBigInt, isInteger, isIterable, isNullish, isString, isUndefined, isNumber, isNumeric, isError, isObject, RE_INTEGER } from '#library/assertion.library.js';
+import { isIntegerLike, isArrayLike, isNotNullish, isBigInt, isInteger, isIterable, isNullish, isString, isUndefined, isNumber, isNumeric, isError, isObject, isReference, isRegExp, RE_INTEGER } from '#library/assertion.library.js';
 import { hasKey, toArray } from '#library/primitive.library.js';
 import { trimAll } from '#library/string.library.js';
 
@@ -55,7 +55,21 @@ export function asString<T>(str?: T) {
 		? ''
 		: isBigInt(str)
 			? str.toString() + 'n'
-			: stringify(str);
+			: isString(str)
+				? str
+				: isReference(str)
+					? JSON.stringify(str, (_, v) =>
+						isString(v)
+							? v.startsWith('\0')
+								? `\0str:${v}`
+								: v
+							: isBigInt(v)
+								? `\0bi:${v}`
+								: isRegExp(v)
+									? `\0re:/${v.source}/${v.flags}`
+									: v,
+					) ?? ''
+					: String(str);
 }
 
 /**

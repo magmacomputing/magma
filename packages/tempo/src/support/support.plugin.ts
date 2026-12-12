@@ -4,16 +4,253 @@ import { asArray } from '#library/coercion.library.js';
 import { Enum } from '#library/enumerate.library.js';
 import { pad } from '#library/string.library.js';
 
-import { sym, $Internal, $setConfig, $setDiscovery, $setEvents, $setPeriods, $buildGuard } from './support.symbol.js';
+import { sym, isSandbox, $Internal, $setConfig, $setDiscovery, $setEvents, $setPeriods, $buildGuard } from './support.symbol.js';
 import { DISCOVERY, enums } from './support.enum.js';
 import { getRuntime, _lifecycle } from './support.runtime.js';
 import { setPatterns } from '../engine/engine.pattern.js';
 import { logWarn, logDebug, logError } from './support.util.js';
 
 import { registerPlugin } from '../plugin/plugin.util.js';
-import { registerTerm } from '../plugin/term/term.util.js';
+import type { registerTerm } from '../plugin/term/term.util.js';
 import type { TermPlugin } from '../plugin/term/term.type.js';
 import type { Tempo } from '../tempo.class.js';
+
+const $PendingTerm = Symbol.for('tempo.pendingTerm');
+
+/**
+ * Identifies whether a queued `$pendingAutoInstalls` entry is a Term plugin.
+ */
+const isTermPendingEntry = (entry: any): boolean => {
+	if (entry && (entry as any)[$PendingTerm]) return true;
+	const item = Array.isArray(entry) ? entry[0] : entry;
+	if (!item || (!isObject(item) && !isFunction(item))) return false;
+	const pluginType = (item as any)[sym.$PluginType] || (item as any).type;
+	if (pluginType) return pluginType === 'term';
+	return hasKey(item, 'define', isFunction) && hasKey(item, 'key');
+};
+
+const isPendingPluginLike = (arg: any): boolean =>
+	Array.isArray(arg) ||
+	isFunction(arg) ||
+	hasAnyOf(arg, 'install', 'define', sym.$PluginType);
+
+const isPendingPlainDict = (arg: any): boolean =>
+	isPlainObject(arg) &&
+	!ownKeys(arg).some(key => Enum.has(DISCOVERY, key)) &&
+	hasNoneOf(arg, 'name', 'key', 'install', 'define', sym.$PluginType) &&
+	ownKeys(arg).length > 0 &&
+	ownKeys(arg).every(k => isObject(arg[k]));
+
+const isPendingPluginTuple = (entry: any): boolean =>
+	Array.isArray(entry) &&
+	entry.length === 2 &&
+	!Array.isArray(entry[0]) &&
+	isPendingPluginLike(entry[0]) &&
+	isObject(entry[1]) &&
+	!isPendingPlainDict(entry[1]) &&
+	!isPendingPluginLike(entry[1]);
+
+const flattenPendingEntries = (arr: any[]): any[] => {
+	const out: any[] = [];
+	for (const item of arr) {
+		if (item && (item as any)[$PendingTerm]) {
+			out.push(item);
+		} else if (isPendingPluginTuple(item)) {
+			out.push(item);
+		} else if (Array.isArray(item)) {
+			out.push(...flattenPendingEntries(item));
+		} else if (item != null) {
+			out.push(item);
+		}
+	}
+	return out;
+};
+
+let _reinitDepth = 0;
+let _reinitActive = false;
+const _reinitVisited = new Set<string>();
+const _reinitQueue: Array<() => void> = [];
+
+/**
+ * Re-initializes `TempoClass` with `baseConfig` while preserving `userProvidedKeys`
+ * and replaying any previously registered plugins and terms.
+ *
+ * @internal
+ */
+export function reinitPreservingState(
+	TempoClass: any,
+	baseConfig: Record<string, any>,
+	options: string | { excludeModuleName?: string; preserveUserKeys?: boolean } = {}
+): void {
+	const { excludeModuleName, preserveUserKeys = true } = typeof options === 'string'
+		? { excludeModuleName: options, preserveUserKeys: true }
+		: options;
+	if (_reinitDepth > 0) {
+		if (!excludeModuleName || !_reinitVisited.has(excludeModuleName)) {
+			_reinitQueue.push(() => reinitPreservingState(TempoClass, baseConfig, options));
+		}
+		return;
+	}
+	if (_lifecycle.initialising) {
+		const pendingReinit = getRuntime().modules['$pendingReinit'] ??= [];
+		pendingReinit.push((initOptions?: Record<string, any>) => {
+			const { plugins: _plugins, ...overrides } = initOptions ?? {};
+			const currentState = TempoClass?.[$Internal]?.();
+			const explicitPluginOpts = currentState?.config?.pluginOptions;
+			const mergedPluginOpts = (baseConfig.pluginOptions || overrides.pluginOptions || explicitPluginOpts)
+				? {
+					...(baseConfig.pluginOptions ?? {}),
+					...(explicitPluginOpts ?? {}),
+					...(overrides.pluginOptions ?? {}),
+				}
+				: undefined;
+			reinitPreservingState(TempoClass, {
+				...baseConfig,
+				...overrides,
+				...(mergedPluginOpts ? { pluginOptions: mergedPluginOpts } : {}),
+			}, options);
+		});
+		return;
+	}
+	const isOuter = !_reinitActive;
+	if (isOuter) {
+		_reinitActive = true;
+		_reinitVisited.clear();
+	}
+	try {
+		if (excludeModuleName) _reinitVisited.add(excludeModuleName);
+		_reinitDepth++;
+		try {
+			const state = TempoClass?.[$Internal]?.();
+		const preserved: Record<string, any> = {};
+		if (preserveUserKeys) {
+			for (const k of state?.userProvidedKeys ?? []) {
+				if (state?.config && k in state.config) {
+					preserved[k] = state.config[k];
+				} else if (k === 'monthDay' && state?.parse?.monthDay) {
+					preserved[k] = isObject(state.parse.monthDay)
+						? ((state.parse.monthDay as any).isExplicit ? { active: Boolean(state.parse.monthDay.active) } : {})
+						: state.parse.monthDay;
+				} else if (k === 'planner' && state?.parse?.planner) {
+					preserved[k] = {
+						layoutOrder: [...(state.parse.planner.layoutOrder ?? [])],
+						preFilter: Boolean(state.parse.planner.preFilter),
+					};
+				} else if (k === 'layoutOrder' && state?.parse?.planner?.layoutOrder) {
+					preserved[k] = [...state.parse.planner.layoutOrder];
+				} else if (k === 'preFilter' && state?.parse?.planner) {
+					preserved[k] = Boolean(state.parse.planner.preFilter);
+				} else if (state?.parse && k in state.parse) {
+					preserved[k] = state.parse[k];
+				}
+			}
+		}
+		const existingPluginOpts = state?.config?.pluginOptions ?? {};
+		const existingPlugins = [...(state?.pluginsDb?.plugins ?? [])]
+			.filter((p: any) => p && (!excludeModuleName || p.name !== excludeModuleName));
+		const existingTerms = [...(state?.pluginsDb?.terms ?? [])];
+
+		TempoClass.init({
+			...baseConfig,
+			...preserved,
+		});
+
+		const nextState = TempoClass?.[$Internal]?.();
+		const termsToReplay = existingTerms.filter((t: any) =>
+			t && !nextState?.pluginsDb?.terms?.some((nt: any) => nt === t || (nt?.key && nt.key === t.key)),
+		);
+		const pluginsToReplay = existingPlugins.filter((p: any) =>
+			p && !nextState?.pluginsDb?.plugins?.some((np: any) => np === p || (np?.name && np.name === p.name)),
+		);
+		if (isFunction(TempoClass?.use)) {
+			if (termsToReplay.length > 0)
+				TempoClass.use(termsToReplay);
+			if (pluginsToReplay.length > 0) {
+				if (nextState?.config) {
+					nextState.config.pluginOptions ??= {};
+					for (const p of pluginsToReplay) {
+						if (p.name && Object.hasOwn(existingPluginOpts, p.name) && !Object.hasOwn(nextState.config.pluginOptions, p.name))
+							nextState.config.pluginOptions[p.name] = existingPluginOpts[p.name];
+					}
+				}
+				TempoClass.use(pluginsToReplay);
+			}
+		}
+		} finally {
+			_reinitDepth--;
+		}
+		if (isOuter) {
+			while (_reinitQueue.length > 0) {
+				const next = _reinitQueue.shift()!;
+				next();
+			}
+		}
+	} finally {
+		if (isOuter) {
+			_reinitActive = false;
+			_reinitVisited.clear();
+			_reinitQueue.length = 0;
+		}
+	}
+}
+
+/**
+ * Drains queued `$pendingAutoInstalls` entries onto `TempoClass`, optionally deferring or
+ * isolating term entries until `TermModule` is registered.
+ */
+export function drainPendingAutoInstalls(
+	TempoClass: any,
+	options: { deferTerms?: boolean; onlyTerms?: boolean } = {}
+): void {
+	const rtModules = getRuntime().modules;
+	const pending = rtModules['$pendingAutoInstalls'];
+	if (!Array.isArray(pending) || pending.length === 0) return;
+
+	const initialSource = rtModules['$pendingAutoInstallsSource'];
+	const { deferTerms = false, onlyTerms = false } = options;
+	const hasTermModule = isFunction((rtModules['TermModule'] as any)?.registerTerm);
+	const shouldDeferTerms = deferTerms && !hasTermModule;
+
+	const flattened = flattenPendingEntries(pending);
+	const toInstall: any[] = [];
+	const remaining: any[] = [];
+	for (const entry of flattened) {
+		const isTerm = isTermPendingEntry(entry);
+		if (onlyTerms ? !isTerm : (shouldDeferTerms && isTerm)) {
+			remaining.push(entry);
+		} else {
+			toInstall.push(entry);
+		}
+	}
+
+	pending.splice(0, pending.length, ...remaining);
+	for (let i = 0; i < toInstall.length; i++) {
+		if (rtModules['$pendingAutoInstallsSource'] !== initialSource) return;
+		const entry = toInstall[i];
+		try {
+			if (entry && (entry as any)[$PendingTerm]) {
+				const term = (entry as any)[$PendingTerm];
+				const target = (entry as any).target ?? TempoClass;
+				target.use(term);
+				if (TempoClass && target !== TempoClass && !isSandbox(target)) {
+					TempoClass.use(term);
+				}
+			} else {
+				TempoClass.use(entry);
+			}
+		} catch (err) {
+			if (rtModules['$pendingAutoInstallsSource'] === initialSource) {
+				const activePending = Array.isArray(rtModules['$pendingAutoInstalls'])
+					? rtModules['$pendingAutoInstalls']
+					: (rtModules['$pendingAutoInstalls'] = []);
+				for (const item of toInstall.slice(i)) {
+					if (!activePending.includes(item)) activePending.push(item);
+				}
+			}
+			throw err;
+		}
+	}
+}
 
 /**
  * Applies plugins, terms, modules, and discovery configurations to a Tempo class or sandbox subclass.
@@ -309,6 +546,8 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 					}
 					case 'term': {
 						if (!assertContract(isFunction(plugin.define), `[Tempo] Invalid term object: missing 'define()' method.`)) return;
+						if (!isFunction((getRuntime().modules['TermModule'] as any)?.registerTerm) && !_lifecycle.initialising)
+							throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
 
 						const config = plugin as TermPlugin;
 						const state = (TempoClass as any)[$Internal]();
@@ -362,15 +601,28 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							}
 						};
 
+						const register = (term: TermPlugin, targetState: any) => {
+							const termMod = getRuntime().modules['TermModule'] as { registerTerm: typeof registerTerm } | undefined;
+							if (!isFunction(termMod?.registerTerm)) {
+								if (_lifecycle.initialising) {
+									const pending = getRuntime().modules['$pendingAutoInstalls'] ??= [];
+									pending.push({ [$PendingTerm]: term, target: TempoClass });
+									return;
+								}
+								throw new Error('TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
+							}
+							termMod.registerTerm(term, targetState);
+						};
 						const hasTermInState = state.pluginsDb?.terms?.some((t: TermPlugin) => t?.key === config.key) ?? false;
+
 						if (rt.termMap.get(config.key) === config) {
 							if (!isEmpty(resolvedOptions)) {
 								rt.termMap.set(config.key, termConfig);
 								if (config.scope) rt.termMap.set(config.scope, termConfig);
-								registerTerm(termConfig, state);
+								register(termConfig, state);
 								syncTermAliases();
 							} else if (!hasTermInState) {
-								registerTerm(termConfig, state);
+								register(termConfig, state);
 								syncTermAliases();
 							}
 							return;
@@ -383,10 +635,10 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 								if (!isEmpty(resolvedOptions)) {
 									rt.termMap.set(config.key, termConfig);
 									if (config.scope) rt.termMap.set(config.scope, termConfig);
-									registerTerm(termConfig, state);
+									register(termConfig, state);
 									syncTermAliases();
 								} else if (!hasTermInState) {
-									registerTerm(termConfig, state);
+									register(termConfig, state);
 									syncTermAliases();
 								}
 								return;
@@ -416,7 +668,7 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							rt.versions[`${name}Term`] = config.version;
 						}
 
-						registerTerm(termConfig, (TempoClass as any)[$Internal]());
+						register(termConfig, (TempoClass as any)[$Internal]());
 
 						// 1a. sync with alias engine
 						syncTermAliases();

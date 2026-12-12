@@ -16,7 +16,7 @@ Let's build an `audit` plugin. We want to add an `.audit` namespace that provide
 ```typescript
 // audit.ts
 import { defineNamespace } from 'tempo-kit/plugin/sdk';
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 
 export const AuditNamespace = defineNamespace({
   // 1. Define the property name where this namespace will live on the Tempo instance
@@ -75,7 +75,7 @@ import { defineNamespace } from 'tempo-kit/plugin/sdk';
 
 // ... (AuditNamespace implementation) ...
 
-declare module 'tempo-kit/core' {
+declare module 'tempo-kit' {
   interface Tempo {
     audit: {
       retentionPeriod: string;
@@ -91,7 +91,7 @@ declare module 'tempo-kit/core' {
 Developers can now import your plugin, register it once, and enjoy your clean, isolated API!
 
 ```typescript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { MutateModule } from 'tempo-kit/mutate';
 import { AuditNamespace } from './audit.js';
 
@@ -125,7 +125,7 @@ A world-class plugin doesn't force developers to choose—it provides both! You 
 
 ```typescript
 // 1. The Pure Functions (The FP layer)
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { MutateModule } from 'tempo-kit/mutate';
 
 Tempo.use(MutateModule);
@@ -157,7 +157,7 @@ If you are building a highly-specialized internal plugin and want to mathematica
 ```typescript
 // secret.ts
 import { defineNamespace } from 'tempo-kit/plugin/sdk';
-import type { Tempo } from 'tempo-kit/core';
+import type { Tempo } from 'tempo-kit/lite';
 
 export const InternalTools = Symbol('internal');
 
@@ -171,7 +171,7 @@ export const SecretPlugin = defineNamespace({
 
 ```typescript
 // Consumer's code
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { FormatModule } from 'tempo-kit/format';
 // The consumer must import BOTH the Plugin (to extend Tempo) and the Symbol (to access the namespace)
 import { SecretPlugin, InternalTools } from './secret.js';

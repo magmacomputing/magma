@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 
 import { Immutable, Mutable, Serializable, Branded } from '#library/decorator.library.js';
 import { asArray, asError } from '#library/coercion.library.js';
-import { getStorage, setStorage, isTestEnvironment } from '#library/storage.library.js';
+import { getJsonStorage, setJsonStorage, isTestEnvironment } from '#library/runtime/storage/storage.core.js';
 import { secure, proxify, delegate, indexedArray, dynamicProxy } from '#library/proxy.library.js';
 import { getContext, CONTEXT } from '#library/utility.library.js';
 import { ownKeys, ownEntries, ownValues, unwrap, hasOwn, hasAnyOf, hasNoneOf, defineProp } from '#library/primitive.library.js';
@@ -11,20 +11,19 @@ import { ifDefined } from '#library/object.library.js';
 import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
-import { clone } from '#library/serialize.library.js';
+import { clone, storageReplacer, storageReviver } from '#library/runtime/serialize/serialize.core.js';
 import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
 import { evaluate } from '#library/evaluation.library.js';
-import { getStashedGeo, coerceGeo } from '#library/mapper.library.js';
-import { Interval } from '#library/scheduling/interval.class.js';
 import { Enum } from '#library/enumerate.library.js';
 import { LOG } from '#library/logger.class.js';
+import type { getStashedGeo, coerceGeo } from '#library/mapper.core.js';
 import type { Secure } from '#library/type.library.js';
 
 import { interpret, ensureModule, type TempoPlugin } from './plugin/plugin.util.js'
-import { getTermRange } from './plugin/term/term.util.js';
+import type { getTermRange } from './plugin/term/term.util.js';
 import type { TermPlugin } from './plugin/term/term.type.js';
 
 import { AliasEngine } from './engine/engine.alias.js';
@@ -32,12 +31,13 @@ import { PatternCompiler } from './engine/engine.pattern.js';
 import { createMasterGuard } from './engine/engine.guard.js';
 import { DEFAULT_LAYOUT_CLASS, resolveLayoutOrder, getLayoutOrder } from './engine/engine.layout.js';
 
-import { resolveConfig, resolveConfigSync } from './config/config.resolve.js';
+import type { resolveConfig } from './config/config.resolve.js';
 import { $Identity, $Discover, $LogConfig } from '#library/symbol.library.js';
 
 import { resolveMonthDay, setProperty, proto } from './support/support.util.js';
 import { datePattern } from './support/support.default.js';
-import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, usePlugin, createSandbox, _lifecycle, ClassStates } from '#tempo/support';
+import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
+import type { createSandbox } from './module/module.sandbox.js';
 import * as t from './tempo.type.js';												// namespaced types (Tempo.*)
 
 declare module '#library/type.library.js' {
@@ -84,13 +84,7 @@ let _global = {} as Internal.State;
 /** cache for next-available 'usr' Token key */
 let _usrCount = 0;
 
-
-const intervalProxyHandler: ProxyHandler<typeof Interval> = {
-	construct(target, args: any[]) {
-		const parse = (arg: t.DateTime | null) => arg === null ? null : (arg instanceof Tempo ? arg : new Tempo(arg));
-		return new (target as any)(parse(args[0]), parse(args[1]));
-	}
-}
+const RE_ISO_INSTANT_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
 
 /**
  * A powerful wrapper around `Temporal.ZonedDateTime` for flexible parsing and intuitive manipulation of date-time objects.
@@ -100,7 +94,7 @@ const intervalProxyHandler: ProxyHandler<typeof Interval> = {
 @Immutable
 @Branded($Identity, 'Tempo')
 export class Tempo {
-	/** Interval class for checking overlaps and bounds between Temporal points */	static Interval = cast<t.IntervalConstructor>(new Proxy(Interval, intervalProxyHandler));
+	/** Interval class attached by full/core/interval entry points */	static get Interval(): t.IntervalConstructor { return getRuntime().modules['Interval']; }
 
 	/** Live registry enumerations */													static get enums() { return enums }
 	/** Enum reflection and helper suite */										static get Enum() { return Enum }
@@ -234,7 +228,8 @@ export class Tempo {
 			if (isNotNullish(evaluatedSphere)) return evaluatedSphere as t.COMPASS;
 		}
 
-		const geo = coerceGeo(options) ?? shape.config.geo ?? getStashedGeo();
+		const geoMod = getRuntime().modules['GeoModule'] as { coerceGeo: typeof coerceGeo; getStashedGeo: typeof getStashedGeo } | undefined;
+		const geo = geoMod?.coerceGeo(options) ?? shape.config.geo ?? geoMod?.getStashedGeo();
 		if (isNotNullish(geo?.sphere)) return geo.sphere as t.COMPASS;
 		if (isNumber(geo?.latitude))
 			return (geo.latitude > 0.001 ? 'north' : (geo.latitude < -0.001 ? 'south' : 'equator')) as t.COMPASS;
@@ -600,7 +595,11 @@ export class Tempo {
 	static extend<R>(fn: (sandbox: t.TempoSandbox) => R): R;
 	static extend<R>(options: t.Options, fn: (sandbox: t.TempoSandbox) => R): R;
 	static extend<R>(arg1?: t.Options | ((sandbox: t.TempoSandbox) => R), arg2?: (sandbox: t.TempoSandbox) => R): t.TempoSandbox | R {
-		return createSandbox(this, arg1, arg2);
+		const factory = getRuntime().modules['SandboxModule'] as typeof createSandbox | undefined;
+		if (!isFunction(factory))
+			throw new Error('Tempo.extend() requires SandboxModule. Register it via Tempo.use(SandboxModule) or import from "tempo-kit".');
+
+		return factory(this, arg1, arg2);
 	}
 
 	/**
@@ -616,7 +615,10 @@ export class Tempo {
 	 * before initializing the engine.
 	 */
 	static async bootstrap(options?: { cwd?: string, configFile?: string }): Promise<typeof Tempo> {
-		const config = await resolveConfig(options);
+		const cfgMod = getRuntime().modules['ConfigModule'] as { resolveConfig: typeof resolveConfig } | undefined;
+		if (!isFunction(cfgMod?.resolveConfig))
+			throw new Error('Tempo.bootstrap() requires ConfigModule. Register it via Tempo.use(ConfigModule) or import from "tempo-kit".');
+		const config = await cfgMod.resolveConfig(options);
 		this.init(config || {});
 		await this.ready();
 		return this;
@@ -687,6 +689,11 @@ export class Tempo {
 			getRuntime().termMap.clear();													// clear term lookup map
 			registryReset();																			// purge formats and numbers
 
+			const rtModules = getRuntime().modules;
+			if (rtModules['$pendingAutoInstallsSource'] && rtModules['$pendingAutoInstallsSource'] !== normalizedDiscovery)
+				rtModules['$pendingAutoInstalls'] = [];
+			rtModules['$pendingAutoInstallsSource'] = normalizedDiscovery;
+
 			// 3. Apply configuration via unified setters (non-destructive merge)
 			this[$setConfig](state, {
 				calendar,
@@ -715,10 +722,21 @@ export class Tempo {
 			const isPlainConfigDict = (item: any) =>
 				isPlainObject(item) &&
 				!ownKeys(item).some(key => Enum.has(DISCOVERY, key)) &&
-				hasNoneOf(item, 'name', 'key', 'install', 'define', sym.$PluginType);
+				hasNoneOf(item, 'name', 'key', 'install', 'define', sym.$PluginType) &&
+				ownKeys(item).length > 0 &&
+				ownKeys(item).every(k => isObject(item[k]));
+
+			const isPluginTuple = (item: any): item is [any, Record<string, any>] =>
+				Array.isArray(item) &&
+				item.length === 2 &&
+				!Array.isArray(item[0]) &&
+				isInstallable(item[0]) &&
+				isPlainObject(item[1]) &&
+				!isPlainConfigDict(item[1]) &&
+				hasNoneOf(item[1], 'name', 'key', 'install', 'define', sym.$PluginType);
 
 			const extractConfigDicts = (plugins: any): any => {
-				if (!Array.isArray(plugins)) return plugins;
+				if (!Array.isArray(plugins) || isPluginTuple(plugins)) return plugins;
 				const remaining: any[] = [];
 				for (const item of plugins) {
 					if (isPlainConfigDict(item)) {
@@ -731,8 +749,25 @@ export class Tempo {
 				return remaining;
 			};
 
-			if (userDiscovery?.plugins && isInstallable(userDiscovery.plugins))
-				this.use(extractConfigDicts(userDiscovery.plugins));
+			if (userDiscovery?.plugins && isInstallable(userDiscovery.plugins)) {
+				const installable = extractConfigDicts(userDiscovery.plugins);
+				const entries = isPluginTuple(installable) ? [installable] : asArray(installable);
+				if (rtModules['$startupHydrating'] || (!rtModules['SandboxModule'] && !rtModules['Tempo'])) {
+					const pending = rtModules['$pendingAutoInstalls'] ??= [];
+					for (const item of entries) {
+						if (!pending.some((p: any) => p === item))
+							pending.push(item);
+					}
+				} else {
+					const pending = rtModules['$pendingAutoInstalls'];
+					if (Array.isArray(pending) && pending.length > 0) {
+						rtModules['$pendingAutoInstalls'] = pending.filter(
+							(p: any) => !entries.some((it: any) => it === p),
+						);
+					}
+					this.use(installable);
+				}
+			}
 
 			if (options.plugins && isInstallable(options.plugins))
 				this.use(extractConfigDicts(options.plugins));
@@ -743,11 +778,20 @@ export class Tempo {
 			setPatterns(state);																		// rebuild the global patterns (Master Guard etc)
 
 			_lifecycle.ready = true;
-			if (isBase)
+			_lifecycle.initialising = false;
+			_lifecycle.bootstrap = false;
+			const pendingReinit = getRuntime().modules['$pendingReinit'];
+			const hadPendingReinit = Array.isArray(pendingReinit) && pendingReinit.length > 0;
+			if (hadPendingReinit) {
+				getRuntime().modules['$pendingReinit'] = [];
+				for (const fn of pendingReinit) fn(options);
+			}
+			if (isBase && !hadPendingReinit)
 				notifyConfigChange(state.config);
 			return this;
 		} catch (err) {
 			_lifecycle.ready = false;
+			getRuntime().modules['$pendingReinit'] = [];
 			throw err;
 		} finally {
 			_lifecycle.initialising = false;
@@ -780,12 +824,12 @@ export class Tempo {
 
 	/** @internal Reads options from persistent storage (e.g., localStorage). */
 	static readStore(key: string = this[$Internal]().config.store || (Symbol.keyFor($Tempo) as string)) {
-		return getStorage<t.Options>(key, {});
+		return getJsonStorage<t.Options>(key, {}, storageReviver);
 	}
 
 	/** @internal Writes configuration into persistent storage. */
 	static writeStore(config?: t.Options, key: string = this[$Internal]().config.store || (Symbol.keyFor($Tempo) as string)) {
-		return setStorage(key, config);
+		return setJsonStorage(key, config, { replacer: storageReplacer });
 	}
 
 	/** @internal lookup or registers a new `Symbol` for a given key. */
@@ -1175,8 +1219,7 @@ export class Tempo {
 			setPatterns(state);
 		});
 
-		const syncConfig = resolveConfigSync();
-		Tempo.init(syncConfig || {});																						// synchronously initialize the library
+		Tempo.init({});																					// synchronously initialize the library
 		getRuntime().logger = logTempo;
 	}
 
@@ -1449,7 +1492,10 @@ export class Tempo {
 						const define = (keyOnly: boolean) => {
 							try {
 								const result = term.define.call(this, keyOnly, undefined, key);
-								const res = Array.isArray(result) ? getTermRange(this, result, keyOnly) : result;
+								const termMod = Array.isArray(result) ? getRuntime().modules['TermModule'] as { getTermRange: typeof getTermRange } | undefined : undefined;
+								if (Array.isArray(result) && !isFunction(termMod?.getTermRange))
+									throw new Error('Range-based terms require TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
+								const res = Array.isArray(result) ? termMod!.getTermRange(this, result, keyOnly) : result;
 								return isObject(res) ? secure(res) : res;
 							} catch (err: unknown) {
 								const error = asError(err);
@@ -1501,7 +1547,10 @@ export class Tempo {
 					const define = (keyOnly: boolean, anchor?: any, alias?: string) => {
 						try {
 							const result = term.define ? term.define.call(this, keyOnly, anchor, alias) : undefined;
-							const res = Array.isArray(result) ? getTermRange(this, result, keyOnly, anchor) : result;
+							const termMod = Array.isArray(result) ? getRuntime().modules['TermModule'] as { getTermRange: typeof getTermRange } | undefined : undefined;
+							if (Array.isArray(result) && !isFunction(termMod?.getTermRange))
+								throw new Error('Range-based terms require TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".');
+							const res = Array.isArray(result) ? termMod!.getTermRange(this, result, keyOnly, anchor) : result;
 							return isObject(res) ? secure(res) : res;
 						} catch (err: unknown) {
 							const error = asError(err);
@@ -1553,9 +1602,10 @@ export class Tempo {
 	/** Internationalization namespace (info, locale) */			get intl(): TempoIntlNamespace { return getIntlNamespace(this.locale, this.tz); }
 	/** Resolved BCP 47 locale (e.g., 'en-US') */							get locale(): string { return Tempo.#locale(this.#local.config.locale ?? (this as any)[$Internal]().config.locale) }
 	#getRawGeo(): t.GeoConfig | undefined {
+		const geoMod = getRuntime().modules['GeoModule'] as { getStashedGeo: typeof getStashedGeo } | undefined;
 		return this.#local.config.geo
 			?? (this as any)[$Internal]().config.geo
-			?? getStashedGeo();
+			?? geoMod?.getStashedGeo();
 	}
 
 	/** Resolved geographic coordinates object ({ latitude, longitude, elevation, sphere, ... }) */
@@ -1680,6 +1730,7 @@ export class Tempo {
 	/** @hidden */																						sub(tempo?: t.MutateAdd, options?: t.Options): Tempo { return this.subtract(tempo, options); }
 	/** @hidden */																						minus(tempo?: t.MutateAdd, options?: t.Options): Tempo { return this.subtract(tempo, options); }
 	/** returns a new `Tempo` with specific offsets. */				set(tempo?: t.MutateSet, options?: t.Options): Tempo { return this.#resolve(() => interpret(this, 'MutateModule', 'set', false, tempo, options) ?? this); }
+	/** @hidden */																						with(tempo?: t.MutateSet, options?: t.Options): Tempo { return this.set(tempo, options); }
 
 	/** checks whether this `Tempo` matches `now` at the requested unit or options precision. */
 	equals(unitOrOptions: t.CompareUnit | t.CompareOptions): boolean;
@@ -1771,7 +1822,8 @@ export class Tempo {
 			setProperty(this.#local.config, 'sphere', evalSphere);
 		}
 
-		const explicitGeo = coerceGeo(options);
+		const geoMod = getRuntime().modules['GeoModule'] as { coerceGeo: typeof coerceGeo } | undefined;
+		const explicitGeo = geoMod?.coerceGeo(options);
 		if (isNotNullish(explicitGeo)) {
 			setProperty(this.#local.config, 'geo', explicitGeo);
 			this.#local.userProvidedKeys.add('geo');
@@ -1842,6 +1894,7 @@ export class Tempo {
 			try {
 				const tz = (this.#local.config.timeZone as string) ?? 'UTC';
 				if ((tempo as string).includes('[')) return Temporal.ZonedDateTime.from(tempo as string);
+				if (RE_ISO_INSTANT_OFFSET.test(tempo as string)) return Temporal.Instant.from(tempo as string).toZonedDateTimeISO(tz);
 				return Temporal.PlainDateTime.from(tempo as string).toZonedDateTime(tz);
 			} catch { /* ignore and throw below */ }
 		}
@@ -1891,7 +1944,7 @@ export class Tempo {
 function isOptionsObject(arg: any): arg is t.Options {
 	if (!isPlainObject(arg)) return false;
 
-	const keys = ownKeys(arg);															// if it contains any 'mutation' keys, then it's not (just) an options object
+	const keys = ownKeys(arg);																// if it contains any 'mutation' keys, then it's not (just) an options object
 	if (keys.some(key => Enum.has(enums.MUTATION, key)))
 		return false;
 
@@ -1916,6 +1969,7 @@ export interface TempoTermRegistry {
 	[key: string]: any;
 }
 
+// Keep in sync with `namespace Tempo` in `./lite.index.ts`.
 export namespace Tempo {
 	/** Represents any value that can be parsed as a date/time */
 	export type DateTime = t.DateTime;

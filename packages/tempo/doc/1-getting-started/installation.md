@@ -221,10 +221,10 @@ For non-ESM environments using classic `<script>` tags, the UMD bundles attach t
 
 ## 🧪 Granular "Lite" Builds (Advanced)
 
-If you are extremely concerned about bundle size, you can bypass the "Batteries Included" entry point and import only the core engine. You then manually opt-in to the modules you need.
+If you are concerned about bundle size, import from **`tempo-kit/lite`** instead of the "Batteries Included" entry point. It registers **zero** optional modules by default (`43.9 KB` gzipped vs `82.1 KB` for `tempo-kit`), and you opt into only the modules you use:
 
 ```javascript
-import { Tempo } from 'tempo-kit/core';
+import { Tempo } from 'tempo-kit/lite';
 import { MutateModule } from 'tempo-kit/mutate';
 
 // Opt-in to specific functionality
@@ -234,7 +234,7 @@ const t = new Tempo().add({ days: 1 });
 ```
 
 ::: warning
-When using the Lite build, the `Tempo` class will have almost no methods (like `.add()`, `.set()`, or `.format()`) until you explicitly call `Tempo.use()` with the appropriate module.
+When using `tempo-kit/lite`, the `Tempo` class has no optional methods (`.format()`, `.add()`, `.set()`, `.until()`, `Tempo.extend()`, `Tempo.bootstrap()`, or custom Terms) until you explicitly register the corresponding module via `Tempo.use()`.
 :::
 
 ---

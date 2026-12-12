@@ -32,6 +32,7 @@ export const REGEX_ESCAPE = /[.*+?^${}()|[\]\\]/g;
 export const REGEX_DOT = /\./g;
 const RE_OFFSET_WITH_SECONDS = /^[+-]\d{2}:\d{2}:\d{2}$/;
 const RE_OFFSET_COMPACT_SECONDS = /^[+-]\d{6}$/;
+const RE_GMT_OFFSET = /^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/i;
 
 /** Escapes special regex characters in a literal string. */
 export function escapeRegex(str: string): string {
@@ -91,14 +92,14 @@ export function resolveParseContext(
 		}
 		tz = norm;
 	} else if (tz_name) {
-		const m = tz_name.match(/^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/i);
+		const m = tz_name.match(RE_GMT_OFFSET);
 		if (m) {
 			const sign = m[1];
 			const hours = m[2].padStart(2, '0');
 			const mins = m[3] ? m[3] : '00';
 			tz = `${sign}${hours}:${mins}`;
 		} else {
-			tz = tz_name;
+			tz = tz_name.toUpperCase() === 'Z' ? 'UTC' : tz_name;
 		}
 	}
 

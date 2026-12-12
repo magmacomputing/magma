@@ -7,16 +7,24 @@
  */
 import { Tempo } from './tempo.class.js';
 import { onRegistryReset, enums, getRuntime } from '#tempo/support';
+import './support/support.startup.js';
 
 import { ParseModule } from '#tempo/parse';
 import { FormatModule } from '#tempo/format';
 
 import { MutateModule } from '#tempo/mutate';
 import { DurationModule } from '#tempo/duration';
+import { SandboxModule } from './module/module.sandbox.js';
+import { TermModule } from './module/module.term.js';
+import { ConfigModule } from './module/module.config.js';
+import { GeoModule } from './module/module.geo.js';
 import { QuarterTerm } from '#tempo/terms/quarter';
 import { SeasonTerm } from '#tempo/terms/season';
 import { TimelineTerm } from '#tempo/terms/timeline';
 import { defineModule } from './plugin/plugin.util.js';
+import { bindInterval } from './interval.index.js';
+
+bindInterval(Tempo);
 
 const CivicTerms = [QuarterTerm, SeasonTerm, TimelineTerm];
 
@@ -38,15 +46,23 @@ export const TermsModule = defineModule({
 });
 
 // Batteries Included: Register standard modules
-const core = [ParseModule, FormatModule, MutateModule, DurationModule, TermsModule];
+const core = [ParseModule, FormatModule, MutateModule, DurationModule, TermModule, TermsModule, SandboxModule, ConfigModule, GeoModule];
 
 getRuntime().modules['Tempo'] = Tempo;
 onRegistryReset(() => {
 	getRuntime().modules['Tempo'] = Tempo;
+	try {
 	Tempo.use(core);
+} finally {
+	getRuntime().modules['$startupHydrating'] = false;
+}
 });
 
-Tempo.use(core);
+try {
+	Tempo.use(core);
+} finally {
+	getRuntime().modules['$startupHydrating'] = false;
+}
 
 const pending = getRuntime().modules['$pendingAutoInstalls'];
 if (Array.isArray(pending) && pending.length > 0) {

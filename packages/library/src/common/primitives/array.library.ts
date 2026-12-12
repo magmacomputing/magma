@@ -1,8 +1,10 @@
 import { asString, nullishToValue } from '#library/coercion.library.js';
 import { extract, ownEntries } from '#library/primitive.library.js';
-import { stringify } from '#library/serialize.library.js';
-import { isNumber, isDate, isObject, isNotNullish, isUndefined, isFunction, isCallable } from '#library/assertion.library.js';
+import { isNumber, isDate, isObject, isNotNullish, isUndefined, isNull, isBoolean, isBigInt, isSymbol, isRegExp, isFunction, isCallable } from '#library/assertion.library.js';
 import type { Property } from '#library/type.library.js';
+
+const RE_ESCAPE_BACKSLASH = /\\/g;
+const RE_ESCAPE_DOT = /\./g;
 
 // adapted from https://jsbin.com/insert/4/edit?js,output
 /**
@@ -62,7 +64,7 @@ export interface SortBy {
 export function sortBy<T extends Property<T>>(...keys: (PropertyKey | SortBy)[]) {
 	const sortOptions = keys																	// coerce string => SortBy
 		.flat()																									// flatten Array-of-Array
-		.map(key => isObject(key) ? key : { field: stringify(key) })	// build Array of sort-options
+		.map(key => isObject(key) ? key : { field: String(key) })	// build Array of sort-options
 
 	return (left: T, right: T) => {
 		let result = 0 as -1 | 0 | 1;														// 0 = same, -1 = left<right, +1 = left>right
@@ -126,6 +128,66 @@ const groupByImpl = <T>(arr: T[], fn: (itm: T, idx?: number) => PropertyKey): Re
 
 type GroupFn<T> = (value: T, index?: number) => PropertyKey;
 
+const LOCAL_SYM_IDS = new WeakMap<symbol, number>();
+let _nextSymId = 0;
+
+function getSymbolGroupId(sym: symbol): string {
+	const globalKey = Symbol.keyFor(sym);
+	if (!isUndefined(globalKey))
+		return `\0gsym:${globalKey}`;
+	let id = LOCAL_SYM_IDS.get(sym);
+	if (isUndefined(id)) {
+		id = ++_nextSymId;
+		LOCAL_SYM_IDS.set(sym, id);
+	}
+	return `\0lsym:${id}`;
+}
+
+/** @internal */
+export function groupKeyPart(val: unknown): string {
+	if (isUndefined(val))
+		return '';
+	if (isNull(val))
+		return '\0null';
+	if (isBoolean(val))
+		return `\0bool:${val}`;
+	if (isBigInt(val))
+		return `\0bigint:${val}`;
+	if (isSymbol(val))
+		return getSymbolGroupId(val);
+	if (val instanceof Set)
+		return `\0set:${asString(Array.from(val))}`;
+	if (val instanceof Map)
+		return `\0map:${asString(Array.from(val.entries()))}`;
+	if (isRegExp(val))
+		return `\0re:${val.toString()}`;
+	return asString(val);
+}
+
+/** @internal */
+export function escapeGroupKey(part: string): string {
+	return part.replace(RE_ESCAPE_BACKSLASH, '\\\\').replace(RE_ESCAPE_DOT, '\\.');
+}
+
+/** @internal */
+export function splitGroupKey(key: string): string[] {
+	const parts: string[] = [];
+	let current = '';
+	for (let i = 0; i < key.length; i++) {
+		const ch = key[i];
+		if (ch === '\\' && i + 1 < key.length) {
+			current += key[++i];
+		} else if (ch === '.') {
+			parts.push(current);
+			current = '';
+		} else {
+			current += ch;
+		}
+	}
+	parts.push(current);
+	return parts;
+}
+
 /**
  * Groups an array by the return value of a callback function.
  * 
@@ -138,6 +200,7 @@ type GroupFn<T> = (value: T, index?: number) => PropertyKey;
  * ```
  */
 export function byKey<T>(arr: T[], grpFn: GroupFn<T>): Record<PropertyKey, T[]>;
+
 /**
  * Groups an array of objects by a sequence of key fields.
  * 
@@ -149,6 +212,7 @@ export function byKey<T>(arr: T[], grpFn: GroupFn<T>): Record<PropertyKey, T[]>;
  * const groups = byKey(users, 'department', 'role');
  * ```
  */
+
 export function byKey<T extends Property<any>>(arr: T[], key1: keyof T, ...keys: (keyof T)[]): Record<PropertyKey, T[]>;
 export function byKey<T extends Property<any>>(arr: T[], ...keys: (keyof T)[]): Record<PropertyKey, T[]>;
 export function byKey<T>(arr: T[], fnKey: GroupFn<T> | any, ...keys: any[]) {
@@ -160,10 +224,12 @@ export function byKey<T>(arr: T[], fnKey: GroupFn<T> | any, ...keys: any[]) {
 		.flat();																								// flatten Array-of-Array
 
 	return groupByImpl(arr, (itm: any) =>											// group an array into an object with named keys
-		keyed
-			.map(key => isUndefined(itm[key]) ? '' : stringify(itm[key]))
-			.join('.')
-	)
+		keyed.length === 1
+			? groupKeyPart(itm[keyed[0]])
+			: keyed
+				.map(key => escapeGroupKey(groupKeyPart(itm[key])))
+				.join('.'),
+	);
 }
 
 /**

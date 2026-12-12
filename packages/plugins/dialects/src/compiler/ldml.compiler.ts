@@ -14,6 +14,7 @@ import {
 
 const FORMAT_CACHE = new WeakCache<string, FormatterFn>();
 const PARSE_REGEX_CACHE = new WeakCache<string, RegExp>();
+const TEMPO_PARSE_REGEX_CACHE = new WeakCache<string, RegExp>();
 
 export const LDML_TOKENS = [
 	'ZZZZZ', 'yyyy', 'YYYY', 'MMMM', 'LLLL', 'EEEE', 'cccc', 'GGGG', 'ZZZZ', 'zzzz',
@@ -27,7 +28,8 @@ export const LDML_TOKENS = [
 
 export type LdmlToken = ValueOf<typeof LDML_TOKENS>
 
-const LDML_TOKEN_REGEX = new RegExp(`'(''|[^'])*'|(${LDML_TOKENS.join('|')})`, 'g');
+/** @internal */
+export const LDML_TOKEN_REGEX = new RegExp(`'(''|[^'])*'|(${LDML_TOKENS.join('|')})`, 'g');
 
 function getZdtIsoWeek(z: Temporal.ZonedDateTime) {
 	const plainDate = (z as any).withCalendar ? (z as any).withCalendar('iso8601').toPlainDate() : z.toPlainDate();
@@ -292,11 +294,18 @@ export function formatLdml(zdt: Temporal.ZonedDateTime, mask: string): string {
 	return formatter(zdt);
 }
 
+/** @internal */
+export interface LdmlSegment {
+	readonly token?: string;
+	readonly literal?: string;
+}
+
 /**
  * Compiles an LDML mask into a parsing RegExp with named capture groups.
  */
-export function compileLdmlParser(mask: string): RegExp {
-	let cached = PARSE_REGEX_CACHE.get(mask);
+export function compileLdmlParser(mask: string, segments?: readonly LdmlSegment[]): RegExp {
+	const cache = segments ? TEMPO_PARSE_REGEX_CACHE : PARSE_REGEX_CACHE;
+	let cached = cache.get(mask);
 	if (cached) return cached;
 
 	const groupCounts: Record<string, number> = {};
@@ -307,23 +316,8 @@ export function compileLdmlParser(mask: string): RegExp {
 	};
 
 	let pattern = '';
-	let lastIndex = 0;
-
-	for (const match of mask.matchAll(LDML_TOKEN_REGEX)) {
-		const index = match.index!;
-		if (index > lastIndex) {
-			const literal = mask.slice(lastIndex, index);
-			pattern += escapeRegex(literal);
-		}
-
-		const token = match[0];
-		if (token.startsWith("'")) {
-			const unquoted = token.length === 2 && token === "''"
-				? "'"
-				: token.slice(1, -1).replace(/''/g, "'");
-			pattern += escapeRegex(unquoted);
-		} else {
-			switch (token) {
+	const appendToken = (token: string) => {
+		switch (token) {
 				case 'yyyy':
 					pattern += group('yyyy', '[+-]?\\d{4,6}|\\d{4}');
 					break;
@@ -501,25 +495,52 @@ export function compileLdmlParser(mask: string): RegExp {
 				case 'zzz':
 				case 'zz':
 				case 'z':
-					pattern += group('tz_name', '[A-Za-z0-9_/+.-]+');
+					pattern += group('tz_name', '(?:[+-]\\d{2}(?::?\\d{2})?|[A-Za-z0-9_/+.-]+)');
 					break;
 
 				default:
 					pattern += escapeRegex(token);
 					break;
+		}
+	};
+
+	if (segments) {
+		for (const seg of segments) {
+			if (seg.literal !== undefined)
+				pattern += escapeRegex(seg.literal);
+			else if (seg.token)
+				appendToken(seg.token);
+		}
+	} else {
+		let lastIndex = 0;
+		for (const match of mask.matchAll(LDML_TOKEN_REGEX)) {
+			const index = match.index!;
+			if (index > lastIndex) {
+				const literal = mask.slice(lastIndex, index);
+				pattern += escapeRegex(literal);
 			}
+
+			const token = match[0];
+			if (token.startsWith("'")) {
+				const unquoted = token.length === 2 && token === "''"
+					? "'"
+					: token.slice(1, -1).replace(/''/g, "'");
+				pattern += escapeRegex(unquoted);
+			} else {
+				appendToken(token);
+			}
+
+			lastIndex = index + token.length;
 		}
 
-		lastIndex = index + token.length;
-	}
-
-	if (lastIndex < mask.length) {
-		const trailing = mask.slice(lastIndex);
-		pattern += escapeRegex(trailing);
+		if (lastIndex < mask.length) {
+			const trailing = mask.slice(lastIndex);
+			pattern += escapeRegex(trailing);
+		}
 	}
 
 	const rx = new RegExp(`^${pattern}$`, 'i');
-	PARSE_REGEX_CACHE.set(mask, rx);
+	cache.set(mask, rx);
 	return rx;
 }
 
@@ -539,7 +560,7 @@ export function parseLdml(
 	mask: string,
 	options: DialectOptions = {}
 ): Temporal.ZonedDateTime | undefined {
-	const rx = compileLdmlParser(mask);
+	const rx = compileLdmlParser(mask, options._ldmlSegments);
 	const match = rx.exec(input.trim());
 	if (!match || !match.groups) return undefined;
 
@@ -590,10 +611,33 @@ export function parseLdml(
 	const era_long = getGroup('era_long');
 	if (era || era_long) {
 		const e = (era || era_long)!.trim().toLowerCase();
-		if (e === 'bc' || e === 'before christ') {
+		const isBc = e === 'bc' || e === 'bce' || e === 'before christ';
+		const isAd = e === 'ad' || e === 'ce' || e === 'anno domini';
+		if (!isBc && !isAd) return undefined;
+
+		if (options.isoEra) {
+			if (isBc) {
+				if (!yyyy && yyVal) {
+					const yyNum = parseInt(yyVal, 10);
+					if (ctx.today.year <= 0) {
+						if (ctx.pivot < 0 || ctx.pivot >= 100)
+							return undefined;
+						const refBcYear = 1 - ctx.today.year;
+						let resolvedBcYear = resolveTwoDigitYear(yyNum, ctx.pivot, ctx.today.with({ year: refBcYear }));
+						if (resolvedBcYear <= 0)
+							resolvedBcYear += Math.ceil((1 - resolvedBcYear) / 100) * 100;
+						year = 1 - resolvedBcYear;
+					} else {
+						year = 1 - (yyNum === 0 ? 100 : yyNum);
+					}
+				} else if (year > 0) {
+					year = 1 - year;
+				}
+			} else if (year <= 0) {
+				return undefined;
+			}
+		} else if (isBc) {
 			year = 1 - year;
-		} else if (e !== 'ad' && e !== 'anno domini') {
-			return undefined;
 		}
 	}
 
@@ -616,14 +660,32 @@ export function parseLdml(
 	} else if (weekOfYear) {
 		const isoWeek = parseInt(weekOfYear, 10);
 		if (isoWeek < 1 || isoWeek > 53) return undefined;
-		const isoDay = resolveIsoDay();
-		if (isoDay === undefined) return undefined;
-		const targetDate = fromIsoWeek(year, isoWeek, isoDay);
-		const check = getIsoWeek(targetDate);
-		if (check.yearOfWeek !== year || check.weekOfYear !== isoWeek) return undefined;
-		year = targetDate.year;
-		month = targetDate.month;
-		day = targetDate.day;
+		if ((mm || month_name || month_abbr) && (dd || dd_ord)) {
+			const explicitMonth = mm ? parseInt(mm, 10) : resolveMonth(month_name || month_abbr!);
+			const explicitDay = parseInt((dd || dd_ord)!, 10);
+			if (!explicitMonth) return undefined;
+			try {
+				const explicitDate = Temporal.PlainDate.from({ year, month: explicitMonth, day: explicitDay }, { overflow: 'reject' });
+				if (getIsoWeek(explicitDate).weekOfYear !== isoWeek) return undefined;
+				if (weekdayNum || weekdayName || weekdayAbbr) {
+					const explicitIsoDay = resolveIsoDay();
+					if (explicitIsoDay === undefined || explicitIsoDay !== explicitDate.dayOfWeek) return undefined;
+				}
+				month = explicitMonth;
+				day = explicitDay;
+			} catch {
+				return undefined;
+			}
+		} else {
+			const isoDay = resolveIsoDay();
+			if (isoDay === undefined) return undefined;
+			const targetDate = fromIsoWeek(year, isoWeek, isoDay);
+			const check = getIsoWeek(targetDate);
+			if (check.yearOfWeek !== year || check.weekOfYear !== isoWeek) return undefined;
+			year = targetDate.year;
+			month = targetDate.month;
+			day = targetDate.day;
+		}
 	} else if (doy || doy_ord) {
 		const res = resolveDayOfYear(year, parseInt((doy || doy_ord)!, 10));
 		if (!res) return undefined;

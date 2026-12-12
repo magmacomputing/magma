@@ -1,7 +1,6 @@
 import { Immutable, StringTag } from '#library/decorator.library.js';
 import { isFunction, isCallable } from '#library/assertion.library.js';
 import { Enum } from './enumerate.library.js';
-import { Finalizer } from './finalizer.class.js';
 import type { ValueOf } from '#library/type.library.js';
 
 /**
@@ -638,7 +637,7 @@ const activeEffectWatchers = new Set<Watcher>();
 /**
  * Runs a side-effect function immediately and re-runs it on a microtask whenever
  * any reactive signals read during its evaluation change.
- * 
+ *
  * Supports returning a cleanup callback: `() => void | (() => void)`.
  * Returns an `EffectSubscription` with `.dispose()` and `[Symbol.dispose]()`.
  */
