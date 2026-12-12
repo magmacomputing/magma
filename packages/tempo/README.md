@@ -113,11 +113,11 @@ While the native Temporal API gives you perfect primitives (`ZonedDateTime`, `Pl
 
 ### The Missing Domain Layer
 
-*   **🗣️ Natural Language & Smart Parsing**: Parse natural language phrases (e.g. "next Friday 3pm", "two days ago") with zero-cost lazy evaluation and functional aliases.
-*   **🎨 Expressive Formatting**: Bracketed layout masks (`{wkd}, {mon} {dd:ord}`) with modifiers (`:ord` with configurable localized ordinal dictionaries, `:roman`, `:compact`) and semantic Term tokens (`{#quarter}`)—without `Intl.DateTimeFormat` boilerplate.
-*   **🌍 Zero-Bundle Localization**: Multi-language date parsing and formatting powered natively by ECMAScript `Intl`—no heavy static locale dictionaries required.
-*   **🧩 Extensible & AI-Ready**: Modular plugin ecosystem for astronomical cycles (`celestial`), fiscal quarters (`FiscalTerm`), schedulers (`ticker`), and LLM-powered parsing (`ai`).
-*   **🏗️ Future-Proof & Ultra-Lightweight**: Built natively on the ECMAScript `Temporal` foundation with zero external dependencies and full tree-shaking support.
+*   **🗣️ [Natural Language & Smart Parsing](https://tempo-kit.web.app/doc/2-core-concepts/tempo.parse)**: Parse natural language phrases (e.g. "next Friday 3pm", "two days ago") with zero-cost lazy evaluation and functional aliases.
+*   **🎨 [Expressive Formatting](https://tempo-kit.web.app/doc/2-core-concepts/tempo.format)**: Bracketed layout masks (`{wkd}, {mon} {dd:ord}`) with modifiers (`:ord` with configurable localized ordinal dictionaries, `:roman`, `:compact`) and semantic Term tokens (`{#quarter}`)—without `Intl.DateTimeFormat` boilerplate.
+*   **🌍 [Zero-Bundle Localization](https://tempo-kit.web.app/doc/4-advanced-reference/tempo.intl)**: Multi-language date parsing and formatting powered natively by ECMAScript `Intl`—no heavy static locale dictionaries required.
+*   **🧩 [Extensible & AI-Ready](https://tempo-kit.web.app/doc/3-extending-tempo/ecosystem)**: Modular plugin ecosystem for astronomical cycles (`celestial`), fiscal quarters (`FiscalTerm`), schedulers (`ticker`), and LLM-powered parsing (`ai`).
+*   **🏗️ [Future-Proof & Ultra-Lightweight](https://tempo-kit.web.app/doc/5-architecture-and-internals/architecture)**: Built natively on the ECMAScript `Temporal` foundation with zero external dependencies and full tree-shaking support.
 
 <details>
 <summary><b>🚀 Beyond Basic Dates: Hard Problems Solved by Plugins</b></summary>
