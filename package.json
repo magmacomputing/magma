@@ -82,10 +82,10 @@
   },
   "overrides": {
     "esbuild": "^0.28.0",
-    "mermaid": "^12.3.0"
+    "mermaid": "^12.4.1"
   },
   "allowScripts": {
-    "@swc/core@1.15.47": true,
+    "@swc/core@1.16.30": true,
     "esbuild@0.28.2": true
   },
   "dependencies": {

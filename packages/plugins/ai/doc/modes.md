@@ -48,7 +48,7 @@ const dt = await parseAI('next friday at 3pm', {
 Regardless of the execution mode chosen, the AI dispatch engine actively monitors per-provider rate-limiting metadata across all network responses (`x-ratelimit-remaining-requests`, `x-ratelimit-remaining-tokens`, `x-ratelimit-reset-requests`, `retry-after`).
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Incoming Request\n(Any AiMode)"] --> B{"Check Provider Farm\nCooldown State"}
     B -- "Exhausted (remaining === 0\n& resetAt > now)" --> C["🚫 Proactively Filter Out\n(Skip 429 endpoints)"]
     B -- "Ready / High Quota" --> D["✅ Active Provider Pool"]

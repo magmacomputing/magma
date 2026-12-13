@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme';
 import { useData, withBase } from 'vitepress';
-import { computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 declare const __V4_ROUTES__: string[];
 
@@ -57,15 +57,40 @@ function syncV4SwitchLinks() {
 	}
 }
 
+const zoomedSvg = ref<string | null>(null);
+
+function handleMermaidClick(e: MouseEvent) {
+	const target = e.target as Element | null;
+	const mermaidWrap = target?.closest('.vp-doc .mermaid');
+	const svg = mermaidWrap?.querySelector('svg');
+	if (!svg) return;
+
+	const clone = svg.cloneNode(true) as SVGElement;
+	clone.style.removeProperty('max-width');
+	clone.style.width = '100%';
+	clone.style.height = 'auto';
+	zoomedSvg.value = clone.outerHTML;
+}
+
+function handleKeydown(e: KeyboardEvent) {
+	if (e.key === 'Escape' && zoomedSvg.value) {
+		zoomedSvg.value = null;
+	}
+}
+
 onMounted(() => {
 	syncV4SwitchLinks();
 	document.addEventListener('pointerdown', syncV4SwitchLinks, true);
 	document.addEventListener('focusin', syncV4SwitchLinks, true);
+	document.addEventListener('click', handleMermaidClick);
+	document.addEventListener('keydown', handleKeydown);
 });
 
 onUnmounted(() => {
 	document.removeEventListener('pointerdown', syncV4SwitchLinks, true);
 	document.removeEventListener('focusin', syncV4SwitchLinks, true);
+	document.removeEventListener('click', handleMermaidClick);
+	document.removeEventListener('keydown', handleKeydown);
 });
 
 watch(v4CounterpartHref, async () => {
@@ -80,6 +105,26 @@ watch(v4CounterpartHref, async () => {
       <img :src="logoUrl" alt="Tempo Logo" class="custom-navbar-logo" />
     </template>
   </Layout>
+  <Teleport to="body">
+    <div
+      v-if="zoomedSvg"
+      class="tempo-mermaid-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Zoomed Mermaid diagram"
+      @click="zoomedSvg = null"
+    >
+      <div class="tempo-mermaid-lightbox-inner" @click.stop>
+        <button
+          type="button"
+          class="tempo-mermaid-lightbox-close"
+          aria-label="Close diagram"
+          @click="zoomedSvg = null"
+        >✕</button>
+        <div class="tempo-mermaid-lightbox-svg" v-html="zoomedSvg" />
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>

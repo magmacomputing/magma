@@ -98,7 +98,7 @@ By default, `@tempo-kit/plugin-ai` lazily fetches provider defaults (model IDs, 
 To execute AI functions within client-side browser applications safely, route requests through a secure self-hosted backend proxy or unified AI Gateway (such as a Cloudflare Worker, Next.js API route, Express server, OpenRouter, Portkey, or LiteLLM):
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Browser ["Client-Side Browser (SPA)"]
         Client["Tempo AI Plugin<br/>(initAI / parseAI / diffAI)"]
     end

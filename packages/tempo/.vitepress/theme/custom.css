@@ -193,4 +193,74 @@ mjx-container {
   border-color: rgba(16, 185, 129, 0.38) !important;
 }
 
+/* Click-to-zoom Mermaid diagrams */
+.vp-doc .mermaid {
+  cursor: zoom-in;
+  border-radius: 8px;
+  transition: box-shadow 0.15s ease;
+}
+
+.vp-doc .mermaid svg foreignObject p,
+.tempo-mermaid-lightbox-svg svg foreignObject p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.vp-doc .mermaid:hover {
+  box-shadow: 0 0 0 1px var(--vp-c-brand-1);
+}
+
+.tempo-mermaid-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  cursor: zoom-out;
+}
+
+.tempo-mermaid-lightbox-inner {
+  position: relative;
+  max-width: 94vw;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 28px;
+  border-radius: 12px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  cursor: default;
+}
+
+.tempo-mermaid-lightbox-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tempo-mermaid-lightbox-close:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.tempo-mermaid-lightbox-svg svg {
+  display: block;
+  min-width: min(960px, 86vw);
+  width: 100%;
+  height: auto;
+}
+
 
