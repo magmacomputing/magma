@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.1] - 2026-12-14
+
+### Fixed
+- **`esm.sh` Pre-Import Term Bootstrap Guard (`term.util.ts`)**: Guarded `registerTerm()` so calls without an explicit `state` (such as `defineTerm()` evaluating `QuarterTerm`, `SeasonTerm`, or `TimelineTerm` during unbundled `esm.sh` pre-imports) queue into `$pendingAutoInstalls` when `TermModule` is not yet installed, rather than emitting `sym.$Register` prematurely and throwing `TermPlugin registration requires TermModule`. Direct `Tempo.use(termPlugin)` calls without `TermModule` continue to throw as expected.
+- **REPL & Showcase Theme Sync (`repl/index.html`, `repl/showcase.html`, `tempo.repl.md`)**: Separated theme initialization and cross-frame `BroadcastChannel` / `MutationObserver` sync from `<script type="module">` CDN imports, prioritized the parent VitePress `.dark` state when embedded, and updated `<iframe>` containers in `tempo.repl.md` to use VitePress theme CSS variables.
+
 ## [5.2.0] - 2026-12-11
 
 ### Added
