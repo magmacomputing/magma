@@ -2,6 +2,18 @@
   "hosting": {
     "public": ".vitepress/dist",
     "cleanUrls": true,
+    "redirects": [
+      {
+        "source": "/api",
+        "destination": "/api/",
+        "type": 301
+      },
+      {
+        "source": "/api/library",
+        "destination": "/api/library/",
+        "type": 301
+      }
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",
