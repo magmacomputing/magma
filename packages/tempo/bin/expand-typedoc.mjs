@@ -151,6 +151,27 @@ if (docsBase !== '/magma/') {
 	}
 }
 
+// Rewrite relative asset/base paths on TypeDoc directory index pages so they resolve
+// properly when Firebase cleanUrls serves /api and /api/library without a trailing slash.
+const indexFixes = [
+	{ file: path.resolve(tempoDir, 'public/api/index.html'), base: '/api/' },
+	{ file: path.resolve(tempoDir, 'public/api/library/index.html'), base: '/api/library/' }
+];
+
+for (const { file, base } of indexFixes) {
+	if (!fs.existsSync(file)) continue;
+	const html = fs.readFileSync(file, 'utf-8');
+	const updated = html
+		.replaceAll('data-base="./"', `data-base="${base}"`)
+		.replaceAll('href="assets/', `href="${base}assets/`)
+		.replaceAll('src="assets/', `src="${base}assets/`)
+		.replaceAll('href="index.html"', `href="${base}index.html"`);
+	if (updated !== html) {
+		fs.writeFileSync(file, updated, 'utf-8');
+		console.log(`✅ Rebased relative assets in ${path.relative(tempoDir, file)} -> ${base}`);
+	}
+}
+
 function escapeHtml(str) {
 	return str
 		.replace(/&/g, '&amp;')
