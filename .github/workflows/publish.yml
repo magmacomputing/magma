@@ -370,6 +370,9 @@ jobs:
             (cd "$(dirname "$pkg_json")" && npm publish --access public --provenance --tag "$tag")
             if [ "$pkg" = "tempo-kit" ]; then
               echo "PUBLISHED_TEMPO_KIT=true" >> "$GITHUB_ENV"
+              if [ "$tag" = "latest" ]; then
+                echo "PUBLISHED_TEMPO_KIT_VERSION=$ver" >> "$GITHUB_ENV"
+              fi
             fi
           }
 
@@ -381,4 +384,9 @@ jobs:
         if: env.PUBLISHED_TEMPO_KIT == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy-docs.yml --ref main
+        run: |
+          if [ -n "${PUBLISHED_TEMPO_KIT_VERSION:-}" ]; then
+            gh workflow run deploy-docs.yml --ref main -f "published_version=${PUBLISHED_TEMPO_KIT_VERSION}"
+          else
+            gh workflow run deploy-docs.yml --ref main
+          fi

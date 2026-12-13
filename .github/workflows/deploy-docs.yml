@@ -1,16 +1,12 @@
 name: Deploy Documentation
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'packages/tempo/**'
-      - 'packages/functions/**'
-      - 'packages/plugins/**'
-      - 'packages/library/**'
-      - '.github/workflows/deploy-docs.yml'
-      - 'package.json'
-      - 'package-lock.json'
+    inputs:
+      published_version:
+        description: 'Published tempo-kit version (overrides npm view lookup)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -46,7 +42,14 @@ jobs:
         run: npm run build:library && npm run build:functions && npm run build:terms
 
       - name: Resolve Latest Published Version
-        run: echo "TEMPO_PUBLISHED_VERSION=$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)" >> "$GITHUB_ENV"
+        env:
+          INPUT_PUBLISHED_VERSION: ${{ inputs.published_version }}
+        run: |
+          VER="${INPUT_PUBLISHED_VERSION}"
+          if [ -z "$VER" ]; then
+            VER="$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)"
+          fi
+          echo "TEMPO_PUBLISHED_VERSION=$VER" >> "$GITHUB_ENV"
 
       - name: Build Tempo Docs (Root Base)
         run: npm run docs:build --workspace=tempo-kit

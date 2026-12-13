@@ -14,6 +14,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { version } = pkg;
+const publishedVersion = process.env.TEMPO_PUBLISHED_VERSION?.trim() || version;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const versionFile = resolve(__dirname, '../src/tempo.version.ts');
@@ -32,7 +33,7 @@ writeFileSync(versionFile, content, 'utf-8');
 const esmHtmlFile = resolve(__dirname, '../public/demo/esm_sh.index.html');
 if (existsSync(esmHtmlFile)) {
 	let html = readFileSync(esmHtmlFile, 'utf-8');
-	html = html.replace(/https:\/\/esm\.sh\/(?:@magmacomputing\/tempo|tempo-kit)@[^\"]+/, `https://esm.sh/tempo-kit@${version}`);
+	html = html.replace(/https:\/\/esm\.sh\/tempo-kit@[^\"]+/, `https://esm.sh/tempo-kit@${publishedVersion}`);
 	writeFileSync(esmHtmlFile, html, 'utf-8');
 }
 
