@@ -14,7 +14,7 @@ Explore live formatting, chained mutations, hemisphere-aware astronomical season
 <iframe
   src="../../repl/showcase.html"
   sandbox="allow-scripts allow-modals allow-same-origin"
-  style="width: 100%; height: 1180px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: #0b0f19; margin-top: 16px; margin-bottom: 20px;"
+  style="width: 100%; height: 1180px; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: var(--vp-c-bg-soft); margin-top: 16px; margin-bottom: 20px;"
   title="Tempo Interactive Showcase"
   loading="lazy"
 ></iframe>
@@ -36,7 +36,7 @@ An instant scratchpad for testing custom algorithms, experimental plugin imports
 <iframe
   src="../../repl/index.html"
   sandbox="allow-scripts allow-modals allow-same-origin"
-  style="width: 100%; height: 860px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: #0b0f19; margin-top: 16px; margin-bottom: 20px;"
+  style="width: 100%; height: 860px; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: var(--vp-c-bg-soft); margin-top: 16px; margin-bottom: 20px;"
   title="Tempo Interactive REPL"
   loading="lazy"
 ></iframe>

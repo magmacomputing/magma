@@ -1349,7 +1349,12 @@
 			}
 		});
 
-		// Theme Management & Cross-Frame Sync
+		// Boot
+		initRuntime();
+	</script>
+
+	<script>
+		// Theme Management & Cross-Frame Sync (independent of module/CDN loading)
 		const btnThemeToggle = document.getElementById('btnThemeToggle');
 		const themeIcon = document.getElementById('themeIcon');
 		let themeChannel;
@@ -1372,14 +1377,17 @@
 
 		function initTheme() {
 			let saved = null;
-			try { saved = localStorage.getItem('tempo-theme'); } catch { }
 
-			if (!saved) {
+			if (window.parent && window.parent !== window) {
 				try {
-					const parentDocEl = window.parent?.document?.documentElement;
+					const parentDocEl = window.parent.document?.documentElement;
 					if (parentDocEl)
 						saved = parentDocEl.classList.contains('dark') ? 'dark' : 'light';
 				} catch { }
+			}
+
+			if (!saved) {
+				try { saved = localStorage.getItem('tempo-theme'); } catch { }
 			}
 
 			if (!saved) {
@@ -1414,9 +1422,6 @@
 		});
 
 		initTheme();
-
-		// Boot
-		initRuntime();
 	</script>
 </body>
 

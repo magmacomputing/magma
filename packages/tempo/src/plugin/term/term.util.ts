@@ -900,6 +900,13 @@ export function registerTerm(term: TermPlugin, state?: any) {
 	if (state) rt.addTerm(state, term);
 	else if (rt.state) rt.addTerm(rt.state, term);
 
+	if (!state && !isFunction((rt.modules['TermModule'] as any)?.registerTerm)) {
+		const pending = (rt.modules['$pendingAutoInstalls'] ??= []);
+		if (Array.isArray(pending) && !pending.includes(term))
+			pending.push(term);
+		return;
+	}
+
 	rt.emit(sym.$Register, term);
 }
 
