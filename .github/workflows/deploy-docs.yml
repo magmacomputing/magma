@@ -14,80 +14,15 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
-  group: "pages"
+  group: "firebase-docs"
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # fetch all history for git-based plugins
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install Dependencies
-        run: npm ci --legacy-peer-deps
-
-      - name: Build Upstream Packages
-        run: npm run build:library && npm run build:functions && npm run build:terms
-
-      - name: Resolve Latest Published Version
-        run: echo "TEMPO_PUBLISHED_VERSION=$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)" >> "$GITHUB_ENV"
-
-      - name: Build Tempo Docs
-        run: npm run docs:build --workspace=tempo-kit
-
-      - name: Build Tempo-Fns Docs
-        run: npm run docs:build --workspace=tempo-fns
-
-      - name: Merge Documentation Sites
-        run: |
-          mkdir -p packages/tempo/.vitepress/dist/functions
-          cp -r packages/functions/doc/.vitepress/dist/* packages/tempo/.vitepress/dist/functions/
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
-      - name: Upload Artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          # Point to the VitePress build output
-          path: packages/tempo/.vitepress/dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-      # Disabled while magmacomputing/tempo-workspace is not in active use (requires TEMPO_WORKSPACE_DISPATCH_TOKEN).
-      # - name: Trigger tempo-workspace AI Context Deploy
-      #   uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0 # v3.0.0
-      #   with:
-      #     token: ${{ secrets.TEMPO_WORKSPACE_DISPATCH_TOKEN }}
-      #     repository: magmacomputing/tempo-workspace
-      #     event-type: sync-ai-context
-
   deploy-firebase:
     runs-on: ubuntu-latest
     env:

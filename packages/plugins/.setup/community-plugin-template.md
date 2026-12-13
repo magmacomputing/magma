@@ -310,7 +310,7 @@ This is a **Community** plugin. It is completely free and open-source for person
 
 ### Primary Landing Page Structure Details (`README.md` & `doc/index.md`)
 
-- **Logo**: `![Tempo Plugin](https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/public/plugin-logo.svg)` (for README) or `![Tempo Plugin](/plugin-logo.svg)` (for docs, styled with max-width: 90px).
+- **Logo**: `![Tempo Plugin](https://tempo-kit.web.app/plugin-logo.svg)` (for README) or `![Tempo Plugin](/plugin-logo.svg)` (for docs, styled with max-width: 90px).
 - **Header**: `# @tempo-kit/plugin-[name]`
 - **Badges**: Standard visual indicators placed immediately below the Header. Badges must be aligned horizontally in a **single centered row** using `<p align="center">` with `style="display: inline-block; margin: 0 4px;"`:
   - **`README.md` (5 Badges)**: NPM Version, Peer Dependency, License, TypeScript Ready, and Docs VitePress:

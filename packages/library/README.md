@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/magmacomputing/magma/main/packages/tempo/public/library-logo.svg" width="48" height="48" style="vertical-align:middle; display:inline-block; margin-right:8px;" alt="Tempo Library Logo" /> Magma Library (Internal Reference)
+# <img src="https://tempo-kit.web.app/library-logo.svg" width="48" height="48" style="vertical-align:middle; display:inline-block; margin-right:8px;" alt="Tempo Library Logo" /> Magma Library (Internal Reference)
 
 > [!NOTE]
 > **Internal Reference Package**: `packages/library` is an internal monorepo utility suite used across Tempo packages. It is **not** published as a standalone package on npm, and is provided in the documentation as a reference guide for internal architectural utilities and shared routines.
@@ -85,9 +85,9 @@ const restored = objectify(json); // Fully restored types!
 
 For deep dives into specific APIs, explore the generated module reference or the user guides:
 
-- **Common Utilities**: [Common API Reference](https://magmacomputing.github.io/magma/api/library/modules/common.index.html) · [User Guide](https://magmacomputing.github.io/magma/doc/6-utility-library/tempo.library.html) · [GitHub Source](https://github.com/magmacomputing/magma/tree/main/packages/library/doc/common/)
-- **Browser-Specific**: [Browser API Reference](https://magmacomputing.github.io/magma/api/library/modules/browser.index.html) · [GitHub Source](https://github.com/magmacomputing/magma/tree/main/packages/library/doc/browser/)
-- **Server/Node.js**: [Server API Reference](https://magmacomputing.github.io/magma/api/library/modules/server.index.html) · [GitHub Source](https://github.com/magmacomputing/magma/tree/main/packages/library/doc/server/)
+- **Common Utilities**: [Common API Reference](https://tempo-kit.web.app/api/library/modules/common.index.html) · [User Guide](https://tempo-kit.web.app/doc/6-utility-library/tempo.library.html) · [GitHub Source](https://github.com/magmacomputing/magma/tree/main/packages/library/doc/common/)
+- **Browser-Specific**: [Browser API Reference](https://tempo-kit.web.app/api/library/modules/browser.index.html) · [GitHub Source](https://github.com/magmacomputing/magma/tree/main/packages/library/doc/browser/)
+- **Server/Node.js**: [Server API Reference](https://tempo-kit.web.app/api/library/modules/server.index.html) · [GitHub Source](https://github.com/magmacomputing/magma/tree/main/packages/library/doc/server/)
 
 ---
 

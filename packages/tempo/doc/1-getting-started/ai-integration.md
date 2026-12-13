@@ -17,7 +17,13 @@ Add Tempo to Cursor's native documentation index:
    - **URL**: `https://tempo-kit.web.app/llms.txt`
 
 > [!TIP]
-> Once added, type `@Tempo` in any Cursor chat or prompt window to inject exact API syntax rules into your conversation.
+> Once added, type `@Tempo` in any Cursor chat or prompt window to inject exact API syntax rules into your conversation. You can also drop the rule block below into `.cursorrules`, or into `.cursor/rules/tempo.mdc` with `alwaysApply: true` YAML frontmatter so Cursor applies it automatically:
+>
+> ```yaml
+> ---
+> alwaysApply: true
+> ---
+> ```
 
 ---
 
@@ -26,10 +32,10 @@ In VS Code, configure GitHub Copilot Chat by adding a `.github/copilot-instructi
 
 ```markdown
 # Tempo AI Rules
-- Always use `Tempo` from `tempo-kit`.
-- Never instantiate legacy JavaScript `Date`. Tempo expects native `Temporal` or polyfill.
-- All mutating methods (`.add()`, `.subtract()`, `.set()`) return a brand-new, frozen `Tempo` instance.
-- Refer to https://tempo-kit.web.app/llms.txt for full layout token grammar.
+- Always use `Tempo` from `tempo-kit` (or functional helpers from `tempo-fns`) and official `@tempo-kit/plugin-*` packages.
+- Do NOT confuse with `@formkit/tempo` (legacy `Date` wrapper). Prefer native `Temporal` primitives (or `@js-temporal/polyfill`) over legacy JavaScript `Date` for date-time logic, reserving `Date` for external API interoperability.
+- All mutating methods (`.add()`, `.subtract()`, `.set()`) return a brand-new, immutable `Tempo` instance.
+- Refer to https://tempo-kit.web.app/llms.txt for exact getters, layout tokens, and plugin initialization syntax.
 ```
 
 When prompting Copilot Chat in VS Code:
