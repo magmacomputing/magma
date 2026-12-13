@@ -104,17 +104,17 @@ flowchart TD
     end
 
     subgraph Backend ["Self-Hosted Proxy / AI Gateway"]
-        Proxy["Your Backend API / AI Gateway<br/>• User Authentication & Rate Limits<br/>• Secure Secret Management"]
+        Proxy["Backend API / AI Gateway<br/>Auth, Rate Limits & Secrets"]
     end
 
     subgraph Providers ["Upstream LLM Providers"]
-        LLM["Groq • OpenAI • Gemini • Anthropic"]
+        LLM["Groq • OpenAI<br/>Gemini • Anthropic"]
     end
 
-    Client -- "1. HTTPS (TLS 1.2+)<br/>Bearer Token / Auth Header" --> Proxy
-    Proxy -- "2. HTTPS (TLS 1.2+)<br/>Private Provider API Key" --> LLM
-    LLM -- "3. HTTPS (TLS 1.2+)<br/>Raw JSON Completion" --> Proxy
-    Proxy -- "4. HTTPS (TLS 1.2+)<br/>Validated Payload" --> Client
+    Client -- "1. HTTPS (Bearer / Auth)" --> Proxy
+    Proxy -- "2. HTTPS (Provider API Key)" --> LLM
+    LLM -- "3. HTTPS (JSON Completion)" --> Proxy
+    Proxy -- "4. HTTPS (Validated Payload)" --> Client
 ```
 
 ### 1. Browser Configuration Example

@@ -1,0 +1,56 @@
+tempo-kit:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/tempo/src/**'
+          - 'packages/tempo/bin/**'
+          - 'packages/tempo/test/**'
+          - 'packages/tempo/package.json'
+
+tempo-fns:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/functions/**'
+
+plugins:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugins/**'
+
+library:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/library/**'
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/tempo/doc/**'
+          - 'packages/tempo/.vitepress/**'
+          - 'packages/tempo/public/**'
+          - '**/*.md'
+  - head-branch:
+      - '^docs?/'
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'package.json'
+          - 'package-lock.json'
+          - 'packages/*/package.json'
+          - 'packages/plugins/*/package.json'
+
+bug:
+  - head-branch:
+      - '^fix/'
+      - '^bugfix/'
+      - '^hotfix/'
+
+enhancement:
+  - head-branch:
+      - '^feat/'
+      - '^feature/'

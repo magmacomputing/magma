@@ -49,6 +49,10 @@ jobs:
           if [ -z "$VER" ]; then
             VER="$(npm view tempo-kit dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)"
           fi
+          if [ -z "$VER" ]; then
+            echo "❌ Error: Could not resolve published tempo-kit version from input or npm registry."
+            exit 1
+          fi
           echo "TEMPO_PUBLISHED_VERSION=$VER" >> "$GITHUB_ENV"
 
       - name: Build Tempo Docs (Root Base)

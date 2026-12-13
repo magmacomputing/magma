@@ -195,15 +195,43 @@ mjx-container {
 
 /* Click-to-zoom Mermaid diagrams */
 .vp-doc .mermaid {
+  position: relative;
   cursor: zoom-in;
   border-radius: 8px;
   transition: box-shadow 0.15s ease;
 }
 
+.tempo-mermaid-zoom-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.tempo-mermaid-zoom-btn:hover,
+.tempo-mermaid-zoom-btn:focus-visible {
+  opacity: 1;
+  border-color: var(--vp-c-brand-1);
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
 .vp-doc .mermaid svg foreignObject p,
 .tempo-mermaid-lightbox-svg svg foreignObject p {
   margin: 0;
-  line-height: 1.35;
+  line-height: 1.4;
+  font-size: 14px;
 }
 
 .vp-doc .mermaid:hover {
