@@ -39,6 +39,8 @@ export const TermsModule = defineModule({
 	name: 'TermsModule',
 	/** Installs standard civic terms into the Tempo class */
 	install(this: typeof Tempo, TempoClass: typeof Tempo) {
+		if (!(getRuntime().modules['TermModule'] as any)?.registerTerm)
+			TempoClass.use(TermModule);
 		getRuntime().modules['TermsModule'] = true;
 		onRegistryReset(() => { TempoClass.use(CivicTerms); });
 		TempoClass.use(CivicTerms);
