@@ -1611,7 +1611,15 @@ console.log('Inspected (${selectedTermProp}):', ${selectedTermProp});`;
 			}
 		});
 
-		// Theme Management & Cross-Frame Sync
+		// Init
+		tzLabel.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		statusDot.classList.remove('loading');
+		statusText.textContent = `Tempo ${Tempo.version ?? '4.x'} + Plugins ready`;
+		evaluate();
+	</script>
+
+	<script>
+		// Theme Management & Cross-Frame Sync (independent of module/CDN loading)
 		const btnThemeToggle = document.getElementById('btnThemeToggle');
 		const themeIcon = document.getElementById('themeIcon');
 		let themeChannel;
@@ -1634,14 +1642,17 @@ console.log('Inspected (${selectedTermProp}):', ${selectedTermProp});`;
 
 		function initTheme() {
 			let saved = null;
-			try { saved = localStorage.getItem('tempo-theme'); } catch { }
 
-			if (!saved) {
+			if (window.parent && window.parent !== window) {
 				try {
-					const parentDocEl = window.parent?.document?.documentElement;
+					const parentDocEl = window.parent.document?.documentElement;
 					if (parentDocEl)
 						saved = parentDocEl.classList.contains('dark') ? 'dark' : 'light';
 				} catch { }
+			}
+
+			if (!saved) {
+				try { saved = localStorage.getItem('tempo-theme'); } catch { }
 			}
 
 			if (!saved) {
@@ -1676,12 +1687,6 @@ console.log('Inspected (${selectedTermProp}):', ${selectedTermProp});`;
 		});
 
 		initTheme();
-
-		// Init
-		tzLabel.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
-		statusDot.classList.remove('loading');
-		statusText.textContent = `Tempo ${Tempo.version ?? '4.x'} + Plugins ready`;
-		evaluate();
 	</script>
 </body>
 

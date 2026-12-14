@@ -11,19 +11,19 @@ The `@tempo-kit/plugin-ai` plugin is engineered with a **"Privacy and Security b
 ```mermaid
 flowchart TD
     subgraph Input ["1. Ingress & Transport"]
-        User["User Prompt / Event Data"] -->|"HTTPS / TLS 1.3 Enforcement"| Transport["Secure Transport Layer"]
+        User["User Prompt / Event Data"] -->|"HTTPS / TLS 1.3"| Transport["Secure Transport Layer"]
     end
 
-    subgraph Memory ["2. In-Memory Processing & Storage"]
-        Transport --> Schema["Rigid Schema Validation & Grounding"]
-        Schema --> Runtime["In-Memory Execution<br/>(Full Fidelity Access)"]
-        Runtime --> Cache["Partitioned Multi-Tier Cache<br/>(Namespaced by Tenant/TZ/Locale)"]
+    subgraph Memory ["2. In-Memory & Storage"]
+        Transport --> Schema["Schema Validation<br/>& Grounding"]
+        Schema --> Runtime["In-Memory Execution<br/>(Full Fidelity)"]
+        Runtime --> Cache["Multi-Tier Cache<br/>(Tenant / TZ / Locale)"]
     end
 
-    subgraph Egress ["3. Egress & Smart Debugging"]
-        Runtime --> ProxyMeta["Proxy-Wrapped Result Objects<br/>(attachCustomInspect)"]
-        ProxyMeta --> Logic["Application Business Logic<br/>(100% Raw Data Access)"]
-        ProxyMeta -->|"console.log() / util.inspect"| Logger["Smart Logger (logDebug)<br/>• NODE_ENV=production: Auto-Masked PII<br/>• NODE_ENV=development: Full Diagnostic Logs"]
+    subgraph Egress ["3. Egress & Debugging"]
+        Runtime --> ProxyMeta["Proxy-Wrapped Results<br/>(attachCustomInspect)"]
+        ProxyMeta --> Logic["Business Logic<br/>(Raw Data Access)"]
+        ProxyMeta -->|"console.log / inspect"| Logger["Smart Logger (logDebug)<br/>Prod: Auto-Masked PII<br/>Dev: Full Diagnostics"]
     end
 ```
 

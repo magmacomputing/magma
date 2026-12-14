@@ -44,6 +44,16 @@ export default withMermaid(defineConfig({
   base: docsBase,
   title: "Tempo",
   description: "The Professional Date-Time Library for the JavaScript Temporal API",
+  mermaid: {
+    themeVariables: {
+      fontSize: '14px',
+    },
+    flowchart: {
+      htmlLabels: true,
+      padding: 15,
+      wrappingWidth: 320,
+    },
+  },
   srcDir: '.',
   srcExclude: ['**/plan/**', '**/archive/**', '**/bench/**', '**/scratch/**', 'CHANGELOG.md'],
   head: [

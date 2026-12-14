@@ -1,0 +1,27 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: 🚀 Features & Enhancements
+      labels:
+        - enhancement
+    - title: 🐛 Bug Fixes
+      labels:
+        - bug
+    - title: 📦 Packages
+      labels:
+        - tempo-kit
+        - tempo-fns
+        - plugins
+        - library
+    - title: 📚 Documentation
+      labels:
+        - documentation
+    - title: 🔧 Dependencies & CI
+      labels:
+        - dependencies
+        - ci
+    - title: Other Changes
+      labels:
+        - '*'

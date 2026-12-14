@@ -108,9 +108,9 @@
     }
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "rollup": "^4.68.3",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "rollup": "^4.71.0",
     "vitepress": "^1.6.4",
-    "vue": "^3.5.45"
+    "vue": "^3.5.47"
   }
 }

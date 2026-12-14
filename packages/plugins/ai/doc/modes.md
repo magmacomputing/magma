@@ -48,12 +48,12 @@ const dt = await parseAI('next friday at 3pm', {
 Regardless of the execution mode chosen, the AI dispatch engine actively monitors per-provider rate-limiting metadata across all network responses (`x-ratelimit-remaining-requests`, `x-ratelimit-remaining-tokens`, `x-ratelimit-reset-requests`, `retry-after`).
 
 ```mermaid
-flowchart LR
-    A["Incoming Request\n(Any AiMode)"] --> B{"Check Provider Farm\nCooldown State"}
-    B -- "Exhausted (remaining === 0\n& resetAt > now)" --> C["🚫 Proactively Filter Out\n(Skip 429 endpoints)"]
+flowchart TD
+    A["Incoming Request<br/>(Any AiMode)"] --> B{"Provider Farm<br/>Cooldown?"}
+    B -- "Exhausted (active cooldown)" --> C["🚫 Filter Out<br/>(Skip 429 endpoints)"]
     B -- "Ready / High Quota" --> D["✅ Active Provider Pool"]
-    C -. "If ALL in cooldown" .-> D
-    D --> E["Dispatch via Selected Mode\n(Fallback, Race, Hedged, etc.)"]
+    C -. "If all in cooldown" .-> D
+    D --> E["Dispatch via Mode<br/>(Fallback, Race, Hedged, etc.)"]
 ```
 
 ### Proactive Cooldown Avoidance
@@ -71,22 +71,22 @@ Before dispatching any request:
 
 ```mermaid
 flowchart TD
-    Start(["Where does this run?"]) --> UI["User-facing\n(search bar, chatbot, form)"]
-    Start --> Batch["Background / batch\n(ingestion, ETL, reports)"]
-    Start --> Audit["High-stakes audit\n(legal, financial, scheduling)"]
+    Start(["Where does this run?"]) --> UI["User-facing<br/>(search, chat, form)"]
+    Start --> Batch["Background / batch<br/>(ETL, reports)"]
+    Start --> Audit["High-stakes audit<br/>(legal, finance)"]
 
-    UI --> MultiUI{"Multiple providers\nor API keys?"}
-    MultiUI -- No --> Fallback["⬇️ AiMode.Fallback\nDefault • Most cost-efficient"]
-    MultiUI -- Yes --> CostSpeed{"Latency sensitive\nor cost concern?"}
-    CostSpeed -- "Fastest response (high cost)" --> Race["🏁 AiMode.Race\nAbsolute fastest response"]
-    CostSpeed -- "Staggered concurrency (lower cost)" --> Hedged["⏳ AiMode.Hedged\nStaggered latency hedging"]
+    UI --> MultiUI{"Multiple providers<br/>or keys?"}
+    MultiUI -- No --> Fallback["⬇️ AiMode.Fallback<br/>Most cost-efficient"]
+    MultiUI -- Yes --> CostSpeed{"Latency vs.<br/>cost?"}
+    CostSpeed -- "Fastest (higher cost)" --> Race["🏁 AiMode.Race<br/>Fastest response"]
+    CostSpeed -- "Staggered (lower cost)" --> Hedged["⏳ AiMode.Hedged<br/>Staggered hedging"]
 
-    Batch --> Quota{"Quota pressure\nor multiple keys?"}
-    Quota -- "Spread evenly" --> RR["🔄 AiMode.RoundRobin\nCyclic key rotation"]
-    Quota -- "Avoid 429 proactively" --> Adaptive["📡 AiMode.Adaptive\nTelemetry-driven ordering"]
-    Quota -- "Single key, simple" --> Fallback["⬇️ AiMode.Fallback\nDefault • Most cost-efficient"]
+    Batch --> Quota{"Quota pressure<br/>or multi-key?"}
+    Quota -- "Spread evenly" --> RR["🔄 AiMode.RoundRobin<br/>Cyclic key rotation"]
+    Quota -- "Avoid 429s" --> Adaptive["📡 AiMode.Adaptive<br/>Telemetry ordering"]
+    Quota -- "Single key" --> Fallback["⬇️ AiMode.Fallback<br/>Most cost-efficient"]
 
-    Audit --> Consensus["🗳️ AiMode.Consensus\nCross-LLM voting • Highest accuracy"]
+    Audit --> Consensus["🗳️ AiMode.Consensus<br/>Cross-LLM voting"]
 ```
 
 ---
