@@ -8,8 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [5.2.2] - 2026-12-14
 
+### Added
+- **`CivicTerms` Export (`tempo.index.ts`)**: Exported `CivicTerms` (`[QuarterTerm, SeasonTerm, TimelineTerm]`) from `tempo-kit` for explicit `Tempo.use(CivicTerms)` opt-in usage alongside `TermModule`.
+
 ### Fixed
-- **`TermsModule` Auto-Install Ordering (`tempo.index.ts`)**: `TermsModule.install()` now ensures `TermModule` is installed first (`if (!TempoClass.hasModule('TermModule')) TempoClass.use(TermModule)`), preventing unbundled `esm.sh` module evaluation from throwing `TermPlugin registration requires TermModule` when `TermsModule` auto-installs before `Tempo.use(core)`.
+- **`TermsModule` Auto-Install Ordering (`tempo.index.ts`)**: `TermsModule.install()` now ensures `TermModule` is installed first (`if (!(getRuntime().modules['TermModule'] as any)?.registerTerm) TempoClass.use(TermModule)`), preventing unbundled `esm.sh` module evaluation from throwing `TermPlugin registration requires TermModule` when `TermsModule` auto-installs before `Tempo.use(core)`.
+
+### Deprecated
+- **`TermsModule` (`tempo.index.ts`)**: Marked `@deprecated` in favor of `CivicTerms` (alongside `TermModule`); scheduled for removal in `v6.0.0`.
 
 ## [5.2.1] - 2026-12-14
 

@@ -26,13 +26,20 @@ import { bindInterval } from './interval.index.js';
 
 bindInterval(Tempo);
 
-const CivicTerms = [QuarterTerm, SeasonTerm, TimelineTerm];
+/**
+ * Built-in civic term plugins (`QuarterTerm`, `SeasonTerm`, `TimelineTerm`).
+ * Pass to `Tempo.use(CivicTerms)` when opting into civic terms on `tempo-kit/lite`
+ * (alongside `TermModule`).
+ */
+export const CivicTerms = [QuarterTerm, SeasonTerm, TimelineTerm];
 
 /**
  * TermsModule provides the standard civic term definitions for Tempo (`#quarter`, `#season`, `#timeOfDay`).
  *
  * This module automatically registers standard civic temporal terms and ensures
  * they are re-registered on registry resets.
+ *
+ * @deprecated Use `CivicTerms` (alongside `TermModule`) instead; `TermsModule` is scheduled for removal in `v6.0.0`.
  */
 export const TermsModule = defineModule({
 	/** Module name identifier */
