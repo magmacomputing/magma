@@ -32,23 +32,22 @@ return t.format('{yyyy}-{mmm}-{dd}');`,
 
 	weekend: {
 		label: 'Preset: Weekend Check (Cookbook)',
-		code: `// 🗓️ Weekend Checking (from Tempo Cookbook)
+		code: `// 🗓️ Locale-Aware Weekend Checking (from Tempo Cookbook)
 const today = new Tempo();
 console.log('Today:', today.format('{www}, {dd} {mon}'));
-console.log('ISO Day of Week (1..7):', today.dow);
 
-// 1. Simple ISO check (Sat = 6, Sun = 7)
-const isIsoWeekend = today.dow >= 6;
-console.log('Is ISO Weekend?', isIsoWeekend);
+// 1. Built-in predicates for the current locale
+console.log('Is weekend (default)?', today.is.weekend());
+console.log('Is weekday (default)?', today.is.weekday());
 
-// 2. Locale-Aware check using t.intl.info.weekend
-const us = new Tempo({ locale: 'en-US' });
-const sa = new Tempo({ locale: 'ar-SA' });
+// 2. Regional comparison on a Friday (2026-12-04)
+const us = new Tempo('2026-12-04', { locale: 'en-US' }); // Sat/Sun [6, 7]
+const sa = new Tempo('2026-12-04', { locale: 'ar-SA' }); // Fri/Sat [5, 6]
 
-console.log('en-US Weekend Days:', JSON.stringify(us.intl.info.weekend)); // [6, 7] (Saturday, Sunday)
-console.log('ar-SA Weekend Days:', JSON.stringify(sa.intl.info.weekend)); // [5, 6] (Friday, Saturday)
+console.log('en-US Friday -> weekend?', us.is.weekend(), '| weekday?', us.is.weekday());
+console.log('ar-SA Friday -> weekend?', sa.is.weekend(), '| weekday?', sa.is.weekday());
 
-return \`Today is \${today.format('{www}')}. Weekend in US? \${us.intl.info.weekend.includes(today.dow)}\`;`,
+return \`Today (\${today.format('{www}')}): weekend = \${today.is.weekend()}\`;`,
 	},
 
 	quarters: {

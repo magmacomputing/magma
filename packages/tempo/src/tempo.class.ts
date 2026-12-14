@@ -1258,7 +1258,7 @@ export class Tempo {
 	static [$errored] = $errored;
 
 	/** @internal */	static [TermError](config: Internal.Config, term: string): void {
-		const hint = Tempo.#terms.length === 0 ? ". (No term plugins are registered—did you forget to call Tempo.use(TermsModule)?)" : "";
+		const hint = Tempo.#terms.length === 0 ? ". (No term plugins are registered—did you forget to register TermModule and CivicTerms via Tempo.use([TermModule, CivicTerms])?)" : "";
 		const msg = `Unknown Term identifier: ${term}${hint}`;
 		logError(msg, config);
 	}

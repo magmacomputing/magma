@@ -203,7 +203,7 @@ const val = Tempo.extend((sb) => sb.now());
 In v5.0.0, the Term system undergoes a breaking architectural refinement to align with international standards and provide clean, encapsulated range objects:
 
 * **Opt-in Requirement for Cultural & Astrological Terms:**
-  * `TermsModule` now registers only standard `CivicTerms` (`QuarterTerm`, `SeasonTerm`, `TimelineTerm`) by default.
+  * `tempo-kit` now registers only standard `CivicTerms` (`QuarterTerm`, `SeasonTerm`, `TimelineTerm`) by default.
   * Cultural and astrological terms (`ZodiacTerm`, `EasternTerm`) have been extracted into the standalone `@tempo-kit/plugin-cultural` package, while corporate fiscal quarters (`FiscalTerm`) are opt-in via `tempo-kit/terms`.
   * Code relying on automatic `t.term.zodiac` or `t.term.shengxiao` registration will evaluate to `undefined` unless `@tempo-kit/plugin-cultural` is installed and registered.
 * **`QuarterTerm` (`qtr` / `quarter`) strictly ISO 8601-2 aligned:**

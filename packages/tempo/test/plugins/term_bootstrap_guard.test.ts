@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo';
+import { Tempo, TermsModule } from '#tempo';
 import { TermModule } from '../../src/module/module.term.js';
 import { defineTerm } from '#tempo/plugin/term/term.util.js';
 import { getRuntime } from '#tempo/support';
@@ -53,5 +53,14 @@ describe('defineTerm bootstrap guard (esm.sh pre-import order)', () => {
 		expect(() => Tempo.use(DirectTerm as any)).toThrow(
 			'TermPlugin registration requires TermModule. Register it via Tempo.use(TermModule) or import from "tempo-kit".'
 		);
+	});
+
+	it('ensures TermsModule installs TermModule first when TermModule is not yet registered', () => {
+		Tempo.unloadModule('TermModule');
+		Tempo.unloadModule('TermsModule');
+
+		expect(() => Tempo.use(TermsModule)).not.toThrow();
+		expect(Tempo.hasModule('TermModule')).toBe(true);
+		expect(Tempo.hasModule('TermsModule')).toBe(true);
 	});
 });

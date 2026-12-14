@@ -1,7 +1,8 @@
 name: PR Labeler
 
 on:
-  pull_request_target:
+  pull_request:
+    branches: [main, 'release/**']
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -17,5 +18,5 @@ jobs:
     steps:
       - uses: actions/labeler@v5
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          repo-token: ${{ github.token }}
           sync-labels: false

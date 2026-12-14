@@ -7,6 +7,11 @@ on:
         required: false
         type: string
         default: ''
+      channel_id:
+        description: 'Firebase Hosting channel (live or preview channel name)'
+        required: false
+        type: string
+        default: 'live'
 
 permissions:
   contents: read
@@ -71,7 +76,7 @@ jobs:
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TEMPO_KIT }}
-          channelId: live
+          channelId: ${{ inputs.channel_id || 'live' }}
           projectId: tempo-kit
           entryPoint: ./packages/tempo
 
