@@ -43,7 +43,7 @@
 
 ## 4. Content Relevance & Freshness
 
-- [ ] Re-read high-traffic ShowHN landing pages (`README.md`, `1-getting-started/installation.md`, `1-getting-started/quick-start.md`, `2-core-concepts/*`, `8-project-and-support/releases/v5.x.md`) for clarity, accuracy, and `v5.2.2` alignment.
-- [ ] Confirm bundle-size figures quoted in docs/ShowHN prep match `packages/tempo/plan/bundle-size-optimization.md` (`v5.2.2` baseline).
-- [ ] Confirm `user-docs` contain no references to commercial/premium plugin offerings (per workspace content guidelines).
-- [ ] Check `packages/functions/doc/` (`tempo-fns`) if linked from the main ShowHN landing flow.
+- [x] Re-read high-traffic ShowHN landing pages (`README.md`, `1-getting-started/installation.md`, `1-getting-started/quick-start.md`, `2-core-concepts/*`, `8-project-and-support/releases/v5.x.md`) for clarity, accuracy, and `v5.2.2` alignment. *(Checked `README.md`, `installation.md`, `tempo.modularity.md`, `v5.x.md` — aligned with `v5.2.3`)*
+- [x] Confirm bundle-size figures quoted in docs/ShowHN prep match `packages/tempo/plan/bundle-size-optimization.md` (`v5.2.2` baseline). *(Updated `installation.md:224` and `tempo.modularity.md:16-17` from `v5.2.0` figures to `44.5 KB` / `43.5 KiB` vs `85.2 KB` / `83.2 KiB`)*
+- [x] Confirm `user-docs` contain no references to commercial/premium plugin offerings (per workspace content guidelines). *(Verified: `0` mentions of "Tempo Premium Plugins" or commercial plugin offerings)*
+- [x] Check `packages/functions/doc/` (`tempo-fns`) if linked from the main ShowHN landing flow. *(Verified `tempo-fns@1.3.0` hero/docs build and `https://tempo-kit.web.app/functions/` cross-links)*

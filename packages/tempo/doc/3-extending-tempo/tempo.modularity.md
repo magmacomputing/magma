@@ -13,8 +13,8 @@ If you are using module entry points, use this rule of thumb:
 
 ## Lite vs. Full {#core-vs-full}
 
-* **tempo-kit/lite** *(Recommended for minimal bundles)*: The ultra-lean Tempo engine. Includes ISO / native `Temporal` construction and basic getters, with **zero** optional modules (and no `Interval` — import from `tempo-kit/interval` if needed) pre-registered.
-* **tempo-kit**: The "batteries included" version (`82.1 KB` gzipped). Includes all standard modules (`ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`, `SandboxModule`, `TermModule`, `ConfigModule`, `GeoModule`, and `CivicTerms`).
+* **tempo-kit/lite** *(Recommended for minimal bundles)*: The ultra-lean Tempo engine (`44.5 KB` / `43.5 KiB` gzipped). Includes ISO / native `Temporal` construction and basic getters, with **zero** optional modules (and no `Interval` — import from `tempo-kit/interval` if needed) pre-registered.
+* **tempo-kit**: The "batteries included" version (`85.2 KB` / `83.2 KiB` gzipped). Includes all standard modules (`ParseModule`, `FormatModule`, `MutateModule`, `DurationModule`, `SandboxModule`, `TermModule`, `ConfigModule`, `GeoModule`, and `CivicTerms`).
 
 ```typescript
 import { Tempo } from 'tempo-kit/lite';
