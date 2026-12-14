@@ -21,10 +21,6 @@ import { Tempo } from 'tempo-kit';
 import { NtpPlugin } from '@tempo-kit/plugin-ntp';
 import { TickerPlugin } from '@tempo-kit/plugin-ticker';
 
-Tempo.use(NtpPlugin, TickerPlugin);
-import { NtpPlugin } from '@tempo-kit/plugin-ntp';
-import { TickerPlugin } from '@tempo-kit/plugin-ticker';
-
 // 1. Install both plugins
 Tempo.use(NtpPlugin, { server: '/api/time' });
 Tempo.use(TickerPlugin);
@@ -56,7 +52,15 @@ import { Tempo } from 'tempo-kit';
 import { NtpPlugin } from '@tempo-kit/plugin-ntp';
 import { TickerPlugin } from '@tempo-kit/plugin-ticker';
 
-Tempo.use(NtpPlugin, TickerPlugin);
+// Prerequisite: deploy a reachable HTTP time endpoint returning a `Date` or `Server-Timing` header
+Tempo.use(NtpPlugin, { server: 'https://time.example.com/api/time', syncInterval: '15m' });
+Tempo.use(TickerPlugin);
+
+// Calibrate against an NTP/time endpoint before starting the distributed ticker
+await Tempo.ntp.sync();
+if (!Tempo.ntp.isCalibrated) {
+  throw new Error('NTP calibration failed; refusing to start unsynchronized distributed ticker.');
+}
 
 // Trigger on every 5-minute atomic boundary
 const synchronizedJob = Tempo.ticker({
