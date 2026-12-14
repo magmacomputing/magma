@@ -87,9 +87,9 @@ async function closeMermaidZoom() {
 function syncMermaidZoomButtons() {
 	const diagrams = document.querySelectorAll('.vp-doc .mermaid');
 	for (const diagram of diagrams) {
-		if (!(diagram instanceof HTMLElement) || diagram.dataset.zoomReady === 'true') continue;
+		if (!(diagram instanceof HTMLElement)) continue;
+		if (diagram.querySelector('.tempo-mermaid-zoom-btn')) continue;
 		if (!diagram.querySelector('svg')) continue;
-		diagram.dataset.zoomReady = 'true';
 
 		const btn = document.createElement('button');
 		btn.type = 'button';
