@@ -97,8 +97,8 @@ export type Snippet = typeof Snippet
  * @internal
  */
 export const datePattern = {
-	dmy: '{mod}?(?:{dd}(?:{sep}?{mm}|{sep}{Rm})({sep}?{yy})?|{evt}|(?<slk>{slk})|{wkd}){afx}?',
-	mdy: '{mod}?(?:{mm}{sep}?{dd}({sep}?{yy})?|{evt}|(?<slk>{slk})|{wkd}){afx}?'
+	dmy: '{mod}?(?:{dd}(?:{sep}?{mm}|{sep}{Rm})((?:,\\s*|{sep}?){yy})?|{evt}|(?<slk>{slk})|{wkd}){afx}?',
+	mdy: '{mod}?(?:{mm}{sep}?{dd}((?:,\\s*|{sep}?){yy})?|{evt}|(?<slk>{slk})|{wkd}){afx}?'
 }
 
 /** @internal Tempo Layout registry */
@@ -114,8 +114,8 @@ export const Layout = looseIndex<symbol, string>()({
 	[Token.tm]: '({hh}{mi}?{ss}?{ff}?{mer}?|{per})',					// clock or period
 	[Token.dtm]: '({dt})(?:(?:{sep}+|T)({tm}))?{tz}?{brk}?',	// calendar/event and clock/period
 	[Token.tmd]: '({tm})(?:(?:{sep}+|T)({dt}))?{tz}?{brk}?',	// clock/period and calendar/event
-	[Token.dmy]: '{mod}?({wkd}{sep}+)?{dd}{sep}?{mm}({sep}?{yy})?{era}?{afx}?{sfx}?{brk}?',// day-month(-year)
-	[Token.mdy]: '{mod}?({wkd}{sep}+)?{mm}{sep}?{dd}({sep}?{yy})?{era}?{afx}?{sfx}?{brk}?',// month-day(-year)
+	[Token.dmy]: '{mod}?({wkd}{sep}+)?{dd}{sep}?{mm}((?:,\\s*|{sep}?){yy})?{era}?{afx}?{sfx}?{brk}?',// day-month(-year)
+	[Token.mdy]: '{mod}?({wkd}{sep}+)?{mm}{sep}?{dd}((?:,\\s*|{sep}?){yy})?{era}?{afx}?{sfx}?{brk}?',// month-day(-year)
 	[Token.ymd]: '{mod}?({wkd}{sep}+)?{yy}{sep}?{mm}({sep}?{dd})?{era}?{afx}?{sfx}?{brk}?',// year-month(-day)
 	[Token.off]: '{mod}?{dd}{afx}?',													// day of month, with optional offset
 	[Token.rel]: '{nbr}{sep}?{unt}{sep}?{afx}',								// relative duration (e.g. 2 days ago)

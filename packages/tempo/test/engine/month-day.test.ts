@@ -82,4 +82,22 @@ describe('Tempo: Month-Day Parsing (Ambiguity Support)', () => {
 		expect(t.parse.monthDay.active).toBe(true);
 		expect(t.mm).toBe(4);
 	});
+
+	it('should parse comma-separated month-day-year and day-month-year strings', () => {
+		const mdy = new Tempo('May 20, 2026', { timeZone: 'Australia/Sydney' });
+		expect(mdy.yy).toBe(2026);
+		expect(mdy.mm).toBe(5);
+		expect(mdy.dd).toBe(20);
+
+		const mdyTime = new Tempo('May 20, 2026 at 3pm', { timeZone: 'Australia/Sydney' });
+		expect(mdyTime.yy).toBe(2026);
+		expect(mdyTime.mm).toBe(5);
+		expect(mdyTime.dd).toBe(20);
+		expect(mdyTime.hh).toBe(15);
+
+		const dmy = new Tempo('20 May, 2026', { timeZone: 'Australia/Sydney' });
+		expect(dmy.yy).toBe(2026);
+		expect(dmy.mm).toBe(5);
+		expect(dmy.dd).toBe(20);
+	});
 });

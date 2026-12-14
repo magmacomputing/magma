@@ -18,8 +18,7 @@ interface ClockState {
  * The master clock that continuously writes the current system time to a SharedArrayBuffer.
  * This should only be instantiated once on the main thread (or a master worker).
  */
-@Singleton
-export class AtomicClock {
+class _AtomicClock {
 	#buffer: SharedArrayBuffer;
 	#view: BigInt64Array;
 	#interval: number;
@@ -102,3 +101,6 @@ export class AtomicClock {
 		Atomics.store(this.#view, 0, nowNano);
 	}
 }
+
+export const AtomicClock = Singleton()(_AtomicClock) as typeof _AtomicClock;
+export type AtomicClock = _AtomicClock;

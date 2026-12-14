@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.3] - 2026-12-15
+
+### Fixed
+- **Comma-Space Date Separator Parsing (`support.default.ts`)**: Allowed `(?:,\s*|{sep}?)` before `{yy}` in `datePattern` (`dmy`, `mdy`) and `Layout` (`Token.dmy`, `Token.mdy`) so comma-separated dates such as `"May 20, 2026"`, `"May 20, 2026 at 3pm"`, and `"20 May, 2026"` parse cleanly without introducing nested quantifiers.
+- **REPL Importmap Cleanup (`repl/index.html`, `repl/showcase.html`)**: Reverted temporary `?bundle` and `?external=tempo-kit` `esm.sh` importmap parameters back to clean unbundled `esm.sh` specifiers.
+- **Public Favicon (`public/favicon.ico`)**: Added a multi-size (`16x16`, `32x32`, `48x48`) favicon asset to resolve `/favicon.ico` 404s on `/demo/`, `/repl/`, and `/api/` pages.
+
 ## [5.2.2] - 2026-12-14
 
 ### Added

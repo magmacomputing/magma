@@ -157,10 +157,10 @@ export function alignToVideoFrame(rawTimestampMs: number, fps: 60 | 25 = 60): Te
   return t.snap({ ms: stepMs });
 }
 
-// Subtitle cue recorded with system clock jitter at 42ms
-const rawCue = 42;
+// Subtitle cue recorded with system clock jitter at :42ms (epoch ms >= 8 digits)
+const rawCue = 1700000000042;
 const aligned = alignToVideoFrame(rawCue, 60);
 
-console.log('Original ms:', rawCue);      // 42
+console.log('Original ms:', rawCue % 1000);  // 42
 console.log('Aligned frame ms:', aligned.ms); // 34 (17 * 2 = 34ms frame boundary)
 ```

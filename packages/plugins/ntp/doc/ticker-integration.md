@@ -21,6 +21,10 @@ import { Tempo } from 'tempo-kit';
 import { NtpPlugin } from '@tempo-kit/plugin-ntp';
 import { TickerPlugin } from '@tempo-kit/plugin-ticker';
 
+Tempo.use(NtpPlugin, TickerPlugin);
+import { NtpPlugin } from '@tempo-kit/plugin-ntp';
+import { TickerPlugin } from '@tempo-kit/plugin-ticker';
+
 // 1. Install both plugins
 Tempo.use(NtpPlugin, { server: '/api/time' });
 Tempo.use(TickerPlugin);
@@ -49,6 +53,10 @@ By passing `ntp: true` alongside cron schedules or duration steps, all participa
 
 ```typescript
 import { Tempo } from 'tempo-kit';
+import { NtpPlugin } from '@tempo-kit/plugin-ntp';
+import { TickerPlugin } from '@tempo-kit/plugin-ticker';
+
+Tempo.use(NtpPlugin, TickerPlugin);
 
 // Trigger on every 5-minute atomic boundary
 const synchronizedJob = Tempo.ticker({

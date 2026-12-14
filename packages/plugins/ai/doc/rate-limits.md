@@ -86,14 +86,14 @@ When processing arrays of inputs, an unparseable input or provider failure on on
 * **For Structured Functions (`formatAI`, `extractAI`, `diffAI`, `contextAI`)**: Failed array items return the typed `TempoAiError` object directly in that array position.
 
 ```typescript
+import { parseAI, formatAI, TempoAiError } from '@tempo-kit/plugin-ai';
+
 // 1. parseAI with softErrors returns invalid Tempo instances
 const dates = await parseAI(["Thanksgiving 2026", "INVALID_PROMPT_STRING"], { softErrors: true });
 console.log(dates[0].isValid); // true
 console.log(dates[1].isValid); // false
 
 // 2. Structured functions return TempoAiError objects into the array
-import { formatAI, TempoAiError } from '@tempo-kit/plugin-ai';
-
 const formatted = await formatAI([validDate, invalidDate], 'casual tone', { softErrors: true });
 if (formatted[1] instanceof TempoAiError) {
   console.warn(`Format failed with code: ${formatted[1].code}`);

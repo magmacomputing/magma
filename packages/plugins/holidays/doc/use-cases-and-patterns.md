@@ -88,7 +88,9 @@ Settlement cannot occur until the second valid banking day following the trade.
 
 ```typescript
 import { Tempo } from 'tempo-kit';
-import { addBusinessDays, isBusinessDay } from '@tempo-kit/plugin-holidays';
+import { HolidaysPlugin } from '@tempo-kit/plugin-holidays';
+
+Tempo.use(HolidaysPlugin);
 
 export function calculateTradeSettlement(tradeDateIso: string, marketCountry: string): {
   tradeDate: string;

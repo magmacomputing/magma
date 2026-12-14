@@ -24,7 +24,9 @@ const events = [
   new Tempo('2026-06-15T12:00:00', { timeZone: 'UTC' }),              // 12:00Z
 ];
 
-events.sort(Tempo.compare).map((t) => `${t.tz} (${t.iso})`);
+events
+  .sort(Tempo.compare)
+  .map((t) => `${t.tz} (${t.iso})`);
 // → [
 //   'Australia/Sydney (2026-06-15T10:00:00Z)',
 //   'Asia/Tokyo (2026-06-15T11:30:00Z)',
