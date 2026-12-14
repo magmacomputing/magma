@@ -39,7 +39,7 @@ export const CivicTerms = [QuarterTerm, SeasonTerm, TimelineTerm];
  * This module automatically registers standard civic temporal terms and ensures
  * they are re-registered on registry resets.
  *
- * @deprecated Use `CivicTerms` (alongside `TermModule`) instead; `TermsModule` is scheduled for removal in `v6.0.0`.
+ * @deprecated Use `CivicTerms` (alongside `TermModule`) instead; `TermsModule` is scheduled for removal in `v6.0.0`. Note: unlike `TermsModule`, `Tempo.init()` does not automatically restore directly registered `CivicTerms`—pass them via `Tempo.init({ plugins: [...] })` or re-register after `Tempo.init()`.
  */
 export const TermsModule = defineModule({
 	/** Module name identifier */
