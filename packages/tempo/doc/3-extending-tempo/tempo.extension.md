@@ -16,7 +16,7 @@ This guide will teach you the "Tempo-way" of authoring a custom plugin by buildi
 We want to add an `.addBusinessDays()` method to the Tempo instance that adds or subtracts a specific number of working days (defaulting to 1), skipping weekends automatically.
 
 ```typescript
-const t = new Tempo('2026-05-22'); // Friday
+const t = new Tempo('2026-05-22', { locale: 'en-US' }); // Friday
 console.log(t.addBusinessDays(2).format('{www}')); // Output: 'Tue'
 ```
 

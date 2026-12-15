@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`Enum.create()` (`enumerate.library.ts`)**: Added `Enum.create()` as the primary enum constructor (paralleling `Object.create()`), while retaining `Enum.from()` as an `@internal` supported alias.
 
+### Changed
+- **Tempo-Aligned Storage Namespaces (`filestore.library.ts`, `mapper.library.ts`, `mapper.core.ts`)**: Renamed default ephemeral storage keys and temp directory from `_magma_*` / `magma_*` to `_tempo_*` / `tempo_*`:
+  - `DEFAULT_ROOT_DIR`: `magma_filestore` → `tempo_filestore` (under `os.tmpdir()`)
+  - Browser `MapStore` `MAP_KEY`: `_magma_browser_map_` → `_tempo_browser_map_`
+  - Geo cache `MAP_KEY`: `_magma_geo_` → `_tempo_geo_`
+  - *Migration note*: Existing ephemeral cache entries or temp files under the previous `_magma_*` / `magma_filestore` names are not read after upgrading.
+
 ## [5.0.0] - 2026-12-01
 
 ### Added & Architecture

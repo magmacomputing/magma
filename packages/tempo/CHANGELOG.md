@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`Enum.create()` (`tempo-kit/library`, `enumerate.library.ts`)**: Added `Enum.create()` as the primary constructor on `Enum` (keeping `Enum.from()` as an `@internal` supported alias) and updated the Enumerators guide (`tempo.enumerators.md`, `tempo.library.md`, `glossary.json`).
 
+### Changed
+- **Tempo-Aligned Storage Namespaces (`tempo-kit/library`)**: Updated internal ephemeral storage keys and temp sandbox directory from `magma` prefixes (`_magma_geo_`, `_magma_browser_map_`, `magma_filestore`) to `_tempo_geo_`, `_tempo_browser_map_`, and `tempo_filestore`. Existing cached entries or temp files under the old names are not read after upgrading.
+
 ## [5.2.3] - 2026-12-15
 
 ### Fixed
