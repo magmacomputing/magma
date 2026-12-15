@@ -61,7 +61,7 @@ import { Tempo } from 'tempo-kit';
 import { createEasternTerm } from '@tempo-kit/plugin-cultural/eastern';
 
 // Initialize at startup with your application config & terms before registering the lunisolar override
-// (calling bare Tempo.init() mid-app would reset timeZone to UTC and clear existing term registrations)
+// (calling bare Tempo.init() mid-app would reset timeZone to the runtime default and clear existing term registrations)
 Tempo.init({ timeZone: 'Asia/Shanghai' });
 Tempo.use(createEasternTerm({ boundary: 'lunisolar' }));
 
