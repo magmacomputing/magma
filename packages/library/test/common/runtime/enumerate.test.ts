@@ -409,4 +409,13 @@ describe('Prototype Method Cleanliness (v5.0.0 Architecture)', () => {
 		const MERGED_CHILD = Enum.merge(CHILD, { Guest: 0 });
 		expect(Enum.entries(MERGED_CHILD)).toEqual([['Viewer', 1], ['Admin', 2], ['Guest', 0]]);
 	});
+
+	it('supports Enum.create() as primary constructor alongside Enum.from() alias', () => {
+		const Status = Enum.create(['Active', 'Inactive', 'Pending']);
+		expect(Enum.isEnum(Status)).toBe(true);
+		expect(Status.Active).toBe(0);
+		expect(Status.Pending).toBe(2);
+		expect(Enum.keys(Status)).toEqual(['Active', 'Inactive', 'Pending']);
+		expect(Enum.create).toBe(Enum.from);
+	});
 });
