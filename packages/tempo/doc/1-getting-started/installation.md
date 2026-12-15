@@ -221,7 +221,7 @@ For non-ESM environments using classic `<script>` tags, the UMD bundles attach t
 
 ## 🧪 Granular "Lite" Builds (Advanced)
 
-If you are concerned about bundle size, import from **`tempo-kit/lite`** instead of the "Batteries Included" entry point. It registers **zero** optional modules by default (`43.9 KB` gzipped vs `82.1 KB` for `tempo-kit`), and you opt into only the modules you use:
+If you are concerned about bundle size, import from **`tempo-kit/lite`** instead of the "Batteries Included" entry point. It registers **zero** optional modules by default (`44.5 KB` / `43.5 KiB` gzipped vs `85.2 KB` / `83.2 KiB` for `tempo-kit`), and you opt into only the modules you use:
 
 ```javascript
 import { Tempo } from 'tempo-kit/lite';

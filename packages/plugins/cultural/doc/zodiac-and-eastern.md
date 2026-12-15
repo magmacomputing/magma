@@ -60,6 +60,9 @@ Use `createEasternTerm({ boundary: 'lunisolar' })` to resolve the zodiac sign an
 import { Tempo } from 'tempo-kit';
 import { createEasternTerm } from '@tempo-kit/plugin-cultural/eastern';
 
+// Initialize at startup with your application config & terms before registering the lunisolar override
+// (calling bare Tempo.init() mid-app would reset timeZone to the runtime default and clear existing term registrations)
+Tempo.init({ timeZone: 'Asia/Shanghai' });
 Tempo.use(createEasternTerm({ boundary: 'lunisolar' }));
 
 // Feb 16, 2026 is the last day of the lunar Year of the Wood Snake (2025)

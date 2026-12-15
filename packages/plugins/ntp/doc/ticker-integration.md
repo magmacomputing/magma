@@ -49,6 +49,20 @@ By passing `ntp: true` alongside cron schedules or duration steps, all participa
 
 ```typescript
 import { Tempo } from 'tempo-kit';
+import { NtpPlugin } from '@tempo-kit/plugin-ntp';
+import { TickerPlugin } from '@tempo-kit/plugin-ticker';
+
+// Prerequisite: deploy a reachable HTTP time endpoint returning `Date` or `Server-Timing: clock=<epochMs>`.
+// For cross-origin browser requests, allow `X-Tempo-Sync` in CORS preflight and expose `Date` / `Server-Timing`
+// (or use a same-origin endpoint such as `/api/time`).
+Tempo.use(NtpPlugin, { server: 'https://time.example.com/api/time', syncInterval: '15m' });
+Tempo.use(TickerPlugin);
+
+// Calibrate against an NTP/time endpoint before starting the distributed ticker
+await Tempo.ntp.sync();
+if (!Tempo.ntp.isCalibrated) {
+  throw new Error('NTP calibration failed; refusing to start unsynchronized distributed ticker.');
+}
 
 // Trigger on every 5-minute atomic boundary
 const synchronizedJob = Tempo.ticker({

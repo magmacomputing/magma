@@ -1,7 +1,7 @@
 # Plan: Aggressive Bundle-Size Optimization (`tempo-kit` & `tempo-kit/lite`)
 
 > **Target Package**: `tempo-kit` (`packages/tempo`)  
-> **Baseline**: `v5.2.0` (`tempo-kit/lite` launched at `43.9 KB` gzipped, `-46.5%` vs `tempo-kit`)  
+> **Baseline**: `v5.2.2` (`tempo-kit/lite` at `44,544 B` / `43.5 KiB` [`44.5 KB`] gzipped, **`-47.7%`** vs `tempo-kit`)  
 > **SemVer Classification**:
 > - **Track A**: **Minor / Patch (`v5.x`)** — purely internal lazy-loading and module decoupling; `tempo-kit/lite`, `tempo-kit`, and `tempo-kit/interval` public contracts remain 100% backwards-compatible.
 > - **Track B**: **Major (`v6.0.0`)** — removal or aliasing of deprecated `tempo-kit/core`.
@@ -10,29 +10,29 @@
 
 ---
 
-## 1. `v5.2.0` Measured Baseline (Rollup + Terser, `@js-temporal/polyfill` externalized)
+## 1. `v5.2.2` Measured Baseline (Rollup + Terser, `@js-temporal/polyfill` & `tslib` externalized)
 
 | Entry | Raw | Minified | Gzipped | vs `tempo-kit` (full) | vs `tempo-kit/core` |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| `tempo-kit/lite` | `364,880 B` | `136,818 B` | `43,964 B` | **`-46.5%` gzip** | **`-15.2%` gzip** |
-| `tempo-kit/core` *(deprecated)* | `424,180 B` | `160,528 B` | `51,829 B` | `-36.9%` gzip | — |
-| `tempo-kit` (full) | `653,071 B` | `256,551 B` | `82,139 B` | — | — |
+| `tempo-kit/lite` | `369,388 B` | `138,787 B` | `44,544 B` (`43.5 KiB`) | **`-47.7%` gzip** | **`-16.0%` gzip** |
+| `tempo-kit/core` *(deprecated)* | `432,441 B` | `164,141 B` | `53,038 B` (`51.8 KiB`) | `-37.7%` gzip | — |
+| `tempo-kit` (full) | `674,199 B` | `265,909 B` | `85,163 B` (`83.2 KiB`) | — | — |
 
-### Top Static Contributors Inside `tempo-kit/lite` (`364.9 KB` Raw)
+### Top Static Contributors Inside `tempo-kit/lite` (`369.4 KB` Raw)
 
 | Module | Raw Bytes | Target Stack Layer | Notes |
 | :--- | ---: | :--- | :--- |
-| `packages/tempo/dist/tempo.class.js` | `74,528` | All | Core class + static helpers + init/pattern/alias wiring |
-| `packages/tempo/dist/support/support.init.js` | `23,251` | PR 3 | Init/discovery/locale bootstrapping |
-| `packages/tempo/dist/support/support.plugin.js` | `18,346` | — | Plugin/term/module registration & tuple handling |
-| `packages/tempo/dist/lib/runtime/proxy.library.js` | `15,805` | PR 4 | Proxy wrappers (`secure`, `proxify`, `delegate`, `indexedArray`, `dynamicProxy`) |
-| `packages/tempo/dist/support/support.default.js` | `15,708` | PR 1 | `datePattern`, `Snippet`, `Match`, `Default`, `Guard` |
-| `packages/tempo/dist/lib/runtime/international.library.js` | `14,949` | PR 3 | `Intl` locale/format/hemisphere helpers |
-| `packages/tempo/dist/lib/runtime/decorator.library.js` | `13,036` | PR 4 | `@Immutable`, `@Mutable`, `@Serializable`, `@Branded` |
-| `packages/tempo/dist/support/support.enum.js` | `13,015` | — | `enums` definitions |
-| `packages/tempo/dist/support/support.util.js` | `11,950` | — | Shared support helpers & logging |
-| `packages/tempo/dist/engine/engine.pattern.js` | `8,030` | PR 1 | `PatternCompiler` (pulled in by `Tempo.init` → `setPatterns`) |
-| `packages/tempo/dist/engine/engine.alias.js` | `6,886` | PR 2 | `AliasEngine` (pulled in by `tempo.class.ts` even without `MutateModule`/`TermModule`) |
+| `packages/tempo/dist/tempo.class.js` | `78,861` | All | Core class + static helpers + init/pattern/alias wiring |
+| `packages/tempo/dist/lib/runtime/international.library.js` | `30,240` | PR 3 | `Intl` locale/format/hemisphere helpers |
+| `packages/tempo/dist/support/support.plugin.js` | `27,188` | — | Plugin/term/module registration & tuple handling |
+| `packages/tempo/dist/support/support.init.js` | `24,958` | PR 3 | Init/discovery/locale bootstrapping |
+| `packages/tempo/dist/lib/runtime/proxy.library.js` | `18,231` | PR 4 | Proxy wrappers (`secure`, `proxify`, `delegate`, `indexedArray`, `dynamicProxy`) |
+| `packages/tempo/dist/lib/runtime/decorator.library.js` | `17,588` | PR 4 | `@Immutable`, `@Mutable`, `@Serializable`, `@Branded` |
+| `packages/tempo/dist/support/support.util.js` | `16,581` | — | Shared support helpers & logging |
+| `packages/tempo/dist/support/support.default.js` | `16,507` | PR 1 | `datePattern`, `Snippet`, `Match`, `Default`, `Guard` |
+| `packages/tempo/dist/support/support.enum.js` | `13,678` | — | `enums` definitions |
+| `packages/tempo/dist/engine/engine.pattern.js` | `8,689` | PR 1 | `PatternCompiler` (pulled in by `Tempo.init` → `setPatterns`) |
+| `packages/tempo/dist/engine/engine.alias.js` | `7,184` | PR 2 | `AliasEngine` (pulled in by `tempo.class.ts` even without `MutateModule`/`TermModule`) |
 
 ---
 
