@@ -1,5 +1,6 @@
 import { Tempo } from 'tempo-kit';
 import { getStorage } from '../src/cache.js';
+import { STORAGE_PREFIX } from '../src/preload.js';
 import {
 	HolidaysPlugin,
 	isPublicHoliday,
@@ -7,7 +8,6 @@ import {
 	getHolidayName,
 	getYearHolidays,
 	addBusinessDays,
-	businessDaysBetween,
 	workingHoursBetween,
 	preloadHolidayCalendar,
 	normalizeCountryCode,
@@ -425,7 +425,7 @@ describe('@tempo-kit/plugin-holidays', () => {
 			expect(items.length).toBeGreaterThan(5);
 
 			// Verify cached in runtime storage
-			const stored = getStorage<typeof items>('_magma_holidays_2026_AU');
+			const stored = getStorage<typeof items>(`${STORAGE_PREFIX}2026_AU`);
 			expect(stored).toBeDefined();
 			expect(stored!.length).toBe(items.length);
 		});
@@ -437,7 +437,7 @@ describe('@tempo-kit/plugin-holidays', () => {
 			expect(items.length).toBeGreaterThan(0);
 
 			// Verify storage cache
-			const stored = getStorage<typeof items>('_magma_holidays_2026_IT');
+			const stored = getStorage<typeof items>(`${STORAGE_PREFIX}2026_IT`);
 			expect(stored).toBeDefined();
 
 			// Test synchronous zero-latency recognition for Jan 1 (Capodanno) and May 1 (Festa del Lavoro) in IT

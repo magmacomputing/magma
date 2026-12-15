@@ -4,7 +4,8 @@ import { getPublicHolidays, type PublicHoliday } from 'tempo-fns';
 import { getCalendarHolidays, normalizeCountryCode, registerHolidayItems, hasBuiltinCalendar } from './registry.js';
 import type { HolidayItem, HolidayOptions } from './types.js';
 
-const STORAGE_PREFIX = '_magma_holidays_';
+/** @internal */
+export const STORAGE_PREFIX = '_tempo_holidays_';
 const TTL_24_HOURS = 24 * 60 * 60 * 1000;
 
 /**

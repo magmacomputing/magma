@@ -16,7 +16,7 @@ interface MapOpts {
 }
 
 /**
- * To avoid calling google.maps (for UI response-time and cost) we stash the current location.  
+ * To avoid calling google.maps (for UI response-time and cost) we stash the current location.
  * On subsequent attempts, we check whether the device has moved much before deciding to call google.maps again
  */
 interface MapStore {																				// a localStorage object
@@ -27,8 +27,9 @@ interface MapStore {																				// a localStorage object
 const defaults = { catch: true, debug: 0 } as MapOpts;			// default Options
 const context = getContext();																// browser / nodejs / google-apps
 const mapStore = {} as MapStore;														// static object to hold last position
-const MAP_KEY = '_magma_browser_map_';											// distinct browser MapStore localStorage key
 const log = new Logger('[Mapper]');
+/** @internal */
+export const MAP_KEY = '_tempo_browser_map_';								// distinct browser MapStore localStorage key
 
 let storePromise: Promise<void | WebStore> | null = null;
 const getStore = () => {
@@ -57,7 +58,7 @@ const getStore = () => {
 
 /**
  * Attempt geolocation via navigator.getCurrentPosition().
- * 
+ *
  * @param opts - Options for the geolocation attempt
  * @returns A promise resolving to the device's coordinates
  * @example
@@ -106,9 +107,9 @@ export const geoLocation = (opts = {} as MapOpts) =>
 			getStore().then((store) => store?.set(MAP_KEY, mapStore));		// stash currentPosition to localStorage
 		})
 
-/** 
+/**
  * Format coordinates as a GeocoderRequest["location"] object.
- * 
+ *
  * @param coords - Optional coordinates to format; defaults to current location
  * @returns A promise resolving to a GeocoderRequest
  * @example
@@ -132,9 +133,9 @@ export const geoCoords = (coords?: google.maps.GeocoderRequest) =>
 
 // the following functions need the Map API enabled on the web-site's index page
 // https://developers.google.com/maps/documentation/javascript/load-maps-js-api
-/** 
+/**
  * Make a 'maps' request to the Google Geocoding API.
- * 
+ *
  * @param coords - Coordinates to query
  * @param opts - Request options
  * @returns A promise resolving to the geocoder response
@@ -190,7 +191,7 @@ export const mapQuery = (coords?: google.maps.GeocoderRequest, opts = {} as MapO
 /**
  * Get Hemisphere ('north' | 'south' | null) for supplied coordinates
  * or current geolocation if none supplied.
- * 
+ *
  * @param coords - Optional coordinates
  * @param opts - Request options
  * @returns A promise resolving to the hemisphere string
@@ -227,7 +228,7 @@ export const mapHemisphere = (coords?: google.maps.GeocoderRequest, opts = {} as
 
 /**
  * Query google-maps for a best-guess address at supplied {lat,lng} coordinates.
- * 
+ *
  * @param coords - Optional coordinates; defaults to current location
  * @param opts - Request options
  * @returns A promise resolving to the best-guess address object

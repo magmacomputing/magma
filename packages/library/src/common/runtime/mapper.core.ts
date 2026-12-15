@@ -127,7 +127,8 @@ export interface CoordinateInput {
 	[key: string]: any;
 }
 
-const MAP_KEY = '_magma_geo_';
+/** @internal */
+export const MAP_KEY = '_tempo_geo_';
 /** @internal */
 export const DEFAULT_GEO_TTL = 24 * 60 * 60 * 1000;
 

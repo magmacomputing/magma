@@ -12,8 +12,8 @@ import { Logger } from '#library/logger.class.js';
 
 const log = new Logger('[ServerFileStore]');
 
-/** Default sandbox root directory on server (e.g. OS tmpdir / magma_filestore) */
-const DEFAULT_ROOT_DIR = path.join(os.tmpdir(), 'magma_filestore');
+/** Default sandbox root directory on server (e.g. OS tmpdir / tempo_filestore) */
+const DEFAULT_ROOT_DIR = path.join(os.tmpdir(), 'tempo_filestore');
 
 /**
  * Safely resolves and sandboxes a relative path within the base root directory.

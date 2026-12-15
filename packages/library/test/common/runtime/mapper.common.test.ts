@@ -6,6 +6,7 @@ import {
 	stashGeo,
 	clearStashedGeo,
 } from '../../../src/common/runtime/mapper.library.js';
+import { MAP_KEY as GEO_MAP_KEY } from '../../../src/common/runtime/mapper.core.js';
 import { setStorage, clearStorage } from '#library/storage.library.js';
 
 describe('common/runtime/mapper.library', () => {
@@ -206,7 +207,7 @@ describe('common/runtime/mapper.library', () => {
 	});
 
 	it('getStashedGeo in Node.js discovers coordinates set explicitly via setStorage', () => {
-		setStorage('_magma_geo_', {
+		setStorage(GEO_MAP_KEY, {
 			geolocation: { coords: { latitude: -33.8688, longitude: 151.2093 } },
 			city: 'Sydney',
 		});
@@ -219,7 +220,7 @@ describe('common/runtime/mapper.library', () => {
 	});
 
 	it('getStashedGeo in Node.js discovers coordinates set as JSON string in setStorage', () => {
-		setStorage('_magma_geo_', '{"latitude": 37.7749, "longitude": -122.4194, "city": "San Francisco"}');
+		setStorage(GEO_MAP_KEY, '{"latitude": 37.7749, "longitude": -122.4194, "city": "San Francisco"}');
 
 		const stashed = getStashedGeo();
 		expect(stashed).toBeDefined();
@@ -229,7 +230,7 @@ describe('common/runtime/mapper.library', () => {
 	});
 
 	it('getStashedGeo in Node.js supports comma-separated string coordinates in storage', () => {
-		setStorage('_magma_geo_', '51.5074, -0.1278');
+		setStorage(GEO_MAP_KEY, '51.5074, -0.1278');
 
 		const stashed = getStashedGeo();
 		expect(stashed).toBeDefined();

@@ -137,12 +137,12 @@ import { Tempo, defineProperties } from 'tempo-kit';
 
 const DateExtensions = defineProperties({
   // Auto-memoized getter (lazy per instance)
-  isWeekend: (t) => t.dow >= 6,
+  daysLeftInMonth: (t) => t.dim - t.dd,
 
   // Instance methods
   methods: {
     shiftDays(this: any, days: number) {
-      return this.add(`${days} days`);
+      return this.add({ days });
     },
   },
 }, 'DateExtensions');
