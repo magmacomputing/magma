@@ -52,7 +52,9 @@ import { Tempo } from 'tempo-kit';
 import { NtpPlugin } from '@tempo-kit/plugin-ntp';
 import { TickerPlugin } from '@tempo-kit/plugin-ticker';
 
-// Prerequisite: deploy a reachable HTTP time endpoint returning a `Date` or `Server-Timing` header
+// Prerequisite: deploy a reachable HTTP time endpoint returning `Date` or `Server-Timing: clock=<epochMs>`.
+// For cross-origin browser requests, allow `X-Tempo-Sync` in CORS preflight and expose `Date` / `Server-Timing`
+// (or use a same-origin endpoint such as `/api/time`).
 Tempo.use(NtpPlugin, { server: 'https://time.example.com/api/time', syncInterval: '15m' });
 Tempo.use(TickerPlugin);
 
