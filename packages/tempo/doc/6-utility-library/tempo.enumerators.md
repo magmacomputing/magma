@@ -227,6 +227,22 @@ Using Tempo's `Enum` is a deliberate choice for high-quality library design.
 
 ### The Losses (Trade-offs) for Tempo `Enum`
 * **Slightly More Boilerplate Definition:** Defining an `Enum` dictionary takes 2–3 lines of code (exporting the const, then exporting the `type` alias). TS native enums do both (value and type) as part of the `enum` keyword.
-* **Missing Nominal Typing:** TypeScript native enums offer "nominal" typing (e.g., `enum A { X }` cannot be passed to a function expecting `enum B { X }` even if the keys/structures match). Tempo `Enum`s rely on structural typing (union of literals), meaning TypeScript allows passing the raw string `'spring'` into a function rather than forcing you to strictly use `Tempo.SEASON.Spring`.
+* **Structural vs. Nominal Typing:** TypeScript native `enum`s are nominally typed (`enum A { X }` cannot be passed where `enum B { X }` is expected). Tempo `Enum`s use structural literal unions (allowing callers to pass `'spring'` directly without importing `SEASON`, and staying 100% compatible with Node's native type-stripping / `erasableSyntaxOnly`). In modern TS this is usually preferred, and is only a trade-off if you specifically want opaque nominal tokens (which can still be layered on at the type level via `Brand<...>`).
 * **Slight Runtime Overhead:** Instantiating the proxy/prototype wrapper and freezing it adds a microscopic runtime cost compared to evaluating a plain object literal, though parsing the library is typically a one-time engine cost.
 * **Explicit Object Values:** While `Enum.create(['A', 'B'])` auto-indexes from `0`, object-based definitions require explicit values for each key (unlike TS numeric enums that auto-increment from a starting number).
+
+#### Optional Nominal Branding (`Brand<T, B>`)
+If you specifically want nominal typing that rejects raw string/number literals at compile time, wrap the enum's value type with `Brand` from `tempo-kit/library`:
+
+```typescript
+import { Enum, type Brand, type ValueOf } from 'tempo-kit/library';
+
+const _SEASON = Enum.create({ Spring: 'spring', Summer: 'summer', Autumn: 'autumn', Winter: 'winter' });
+export type Season = Brand<ValueOf<typeof _SEASON>, 'Season'>;
+export const SEASON = _SEASON as unknown as Record<keyof typeof _SEASON, Season>;
+
+function setSeason(s: Season) { /* ... */ }
+
+setSeason(SEASON.Spring); // ✅ OK
+// setSeason('spring');   // ❌ Type error: raw string is not branded as 'Season'
+```
