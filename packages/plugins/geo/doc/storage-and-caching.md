@@ -58,7 +58,7 @@ const alphaCoords = Tempo.geo.get('tenant-alpha');
 Tempo.geo.clear('tenant-alpha');
 ```
 
-Under the hood, storage keys are partitioned under `_magma_geo_:<tenant-id>`, ensuring strict multi-tenant isolation.
+Under the hood, storage keys are partitioned under `_tempo_geo_:<tenant-id>`, ensuring strict multi-tenant isolation.
 
 ### Solution B: Instance-Level Scoping (Recommended)
 

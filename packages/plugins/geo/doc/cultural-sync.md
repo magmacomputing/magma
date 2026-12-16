@@ -82,6 +82,6 @@ console.log(resolveCulturalLocale({ countryCode: 'IT' })); // 'it-IT'
 
 ---
 
-## 4. Internationalization Synergy with `@magmacomputing/library`
+## 4. Internationalization Synergy with `tempo-kit/library`
 
-`resolveCulturalLocale` leverages `getLC()` from `#library/international.library.js`. It validates and memoizes `Intl.Locale` instances, applying defensive normalization to avoid runtime locale tag errors across different JavaScript runtimes.
+`resolveCulturalLocale` leverages `getLC()` from `tempo-kit/library`. It validates and memoizes `Intl.Locale` instances, applying defensive normalization to avoid runtime locale tag errors across different JavaScript runtimes.

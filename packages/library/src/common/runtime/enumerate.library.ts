@@ -67,6 +67,9 @@ function isChainFrozen(obj: unknown, checkAccessors = false): boolean {
  */
 const enumMethods = {
 	/** Create a frozen Enum instance from a dictionary or string array (preferred over `enumify`) */
+	create: enumify,
+
+	/** @internal Supported alias for `Enum.create(...)` */
 	from: enumify,
 
 	/** Check if a value is a genuine Enum instance (mirrors Array.isArray) */
@@ -225,14 +228,14 @@ export namespace Enum {
 }
 
 /**
- * @internal Prefer `Enum.from(...)`.
+ * @internal Prefer `Enum.create(...)`.
  * # Enumify
  * create a Proxy-based Registry (Enum) from an Object or Array.  
  * Enums are immutable (frozen) and provide methods for iteration, search, and extension.  
  * 
  * @example
  * ```typescript
- * const Status = Enum.from(['Active', 'Inactive', 'Pending']);
+ * const Status = Enum.create(['Active', 'Inactive', 'Pending']);
  * console.log(Status.Active);															// 0
  * console.log(Enum.has(Status, 'Active'));									// true
  * console.log(Enum.keys(Status));													// ['Active', 'Inactive', 'Pending']

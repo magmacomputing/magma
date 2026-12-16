@@ -9,14 +9,14 @@ This guide will teach you the "Tempo-way" of authoring a custom plugin by buildi
 > 👉 **[Read the Namespace Guide](./tempo.namespace.md)**
 
 > [!TIP] Adding Custom Getters or Methods?
-> If you only need to define custom getters (e.g., `t.isWeekend`) or instance methods without writing full `install(TempoClass)` boilerplate, use [`defineProperties`](./tempo.plugin.md) or [`defineProperty`](./tempo.plugin.md). It automatically lazy-loads and memoizes getters per instance while strictly enforcing Tempo's immutability guarantees.
+> If you only need to define custom getters (e.g., `t.daysLeftInMonth`) or instance methods without writing full `install(TempoClass)` boilerplate, use [`defineProperties`](./tempo.plugin.md) or [`defineProperty`](./tempo.plugin.md). It automatically lazy-loads and memoizes getters per instance while strictly enforcing Tempo's immutability guarantees.
 
 ## The Goal
 
 We want to add an `.addBusinessDays()` method to the Tempo instance that adds or subtracts a specific number of working days (defaulting to 1), skipping weekends automatically.
 
 ```typescript
-const t = new Tempo('2026-05-22'); // Friday
+const t = new Tempo('2026-05-22', { locale: 'en-US' }); // Friday
 console.log(t.addBusinessDays(2).format('{www}')); // Output: 'Tue'
 ```
 
@@ -61,8 +61,8 @@ export const BusinessDaysPlugin: TempoPlugin = definePlugin({
       while (remaining > 0) {
         next = next.add({ days: direction });
         
-        // Only count Monday-Friday as a valid jump
-        if (next.dow <= TempoClass.WEEKDAY.Fri) {
+        // Only count locale-aware weekdays (skipping t.intl.info.weekend)
+        if (!next.intl.info.weekend.includes(next.dow)) {
           remaining--;
         }
       }
@@ -118,7 +118,7 @@ export const BusinessDaysPlugin = (pluginOptions: BusinessDayOptions = {}): Temp
         
         while (remaining > 0) {
           next = next.add({ days: direction });
-          if (next.dow <= TempoClass.WEEKDAY.Fri) {
+          if (!next.intl.info.weekend.includes(next.dow)) {
             // We can now use 'pluginOptions' in our logic!
             if (!pluginOptions.skipHolidays /* || !isHoliday(next) */) {
                remaining--;

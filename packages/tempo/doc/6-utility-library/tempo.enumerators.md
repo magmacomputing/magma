@@ -1,23 +1,23 @@
-# Tempo Enumerators (`Enum.from`)
+# Tempo Enumerators (`Enum.create`)
 
-Tempo uses `Enum.from` to define enumerations rather than relying on native TypeScript `enum`s. This gives consumers of the library access to a robust set of iteration and lookup methods out-of-the-box.
+Tempo uses `Enum.create` to define enumerations rather than relying on native TypeScript `enum`s. This gives consumers of the library access to a robust set of iteration and lookup methods out-of-the-box.
 
 This guide explains how they are defined, how you use them as a consumer of the `Tempo` library, and why this design pattern was chosen.
 
 ## 1. How Tempo Enums are Defined
 
-Tempo's core enumerators (like Weekdays, Months, Seasons) are built using `Enum.from`.
+Tempo's core enumerators (like Weekdays, Months, Seasons) are built using `Enum.create`.
 
-Under the hood, `Enum.from` returns a **`Proxy`-wrapped, frozen object based on a null-prototype**:
+Under the hood, `Enum.create` returns a **`Proxy`-wrapped, frozen object based on a null-prototype**:
 1. **Null-Prototype Root (`Object.create(null)`):** The base prototype is completely detached from `Object.prototype`. Standard prototype properties like `toString`, `valueOf`, `constructor`, or `hasOwnProperty` do not exist on the object, eliminating key collision and prototype pollution risks.
 2. **Strict Runtime Immutability:** The object is locked down with `Object.freeze()` and wrapped in a read-only `Proxy` that rejects writes, deletions, or runtime property additions.
 3. **Prototypal Extensibility:** Even though each enum's top-level properties are read-only and immutable, enums remain extensible through JavaScript prototypal inheritance via `Enum.extend()`.
 
 ### Array-based Definitions
-When you pass an array to `Enum.from`, the strings become the **keys**, and the **values** are their zero-indexed positions:
+When you pass an array to `Enum.create`, the strings become the **keys**, and the **values** are their zero-indexed positions:
 
 ```typescript
-export const STATUS = Enum.from(['Active', 'Inactive', 'Pending']);
+export const STATUS = Enum.create(['Active', 'Inactive', 'Pending']);
 // Result: { Active: 0, Inactive: 1, Pending: 2 }
 ```
 
@@ -25,15 +25,15 @@ export const STATUS = Enum.from(['Active', 'Inactive', 'Pending']);
 When you need explicit values (such as 1-based calendar indices or custom string mappings), you pass an object literal directly:
 
 ```typescript
-export const WEEKDAY = Enum.from({
+export const WEEKDAY = Enum.create({
 	Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7
 });
 
-export const SEASON = Enum.from({ Summer: 'summer', Autumn: 'autumn', Winter: 'winter', Spring: 'spring' });
+export const SEASON = Enum.create({ Summer: 'summer', Autumn: 'autumn', Winter: 'winter', Spring: 'spring' });
 ```
 
 ### Lock-Down Flag (`frozen`)
-Both `Enum.from(source, frozen = true)` and `Enum.extend(base, source, frozen = true)` accept an optional `frozen` boolean:
+Both `Enum.create(source, frozen = true)` and `Enum.extend(base, source, frozen = true)` accept an optional `frozen` boolean:
 - **`true` (default):** Freezes the top-level target with `Object.freeze()` and wraps it in a read-only `Proxy` that rejects writes, deletions, and extensions (note: `deepFreeze` skips targets carrying the `Enumify` tag, so nested object values remain mutable through existing external references).
 - **`false`:** Leaves the underlying target object unfrozen/extensible while the returned `Proxy` wrapper still enforces read-only access for consumers.
 
@@ -48,7 +48,7 @@ The above types allow for the use of `Season` and `SEASON` to type function para
 
 When calling `Enum.*` reflection helpers (`Enum.has()`, `Enum.hasOwn()`, `Enum.get()`, `Enum.includes()`, `Enum.keyOf()`), rely on TypeScript inference or pass `typeof SEASON` as the generic argument rather than `KeyOf` or `ValueOf`.
 
-**Note:** TypeScript provides automatic typing for native `enum`s, whereas `Enum.from` uses `KeyOf` / `ValueOf` type helpers.
+**Note:** TypeScript provides automatic typing for native `enum`s, whereas `Enum.create` uses `KeyOf` / `ValueOf` type helpers.
 
 ## 2. Using Enums Outside of Tempo
 
@@ -128,7 +128,7 @@ for (const [key, val] of Tempo.WEEKDAY) {
 
 ## 3. Creating Custom Enums
 
-You can utilize the same `Enum.from` engine for your own application logic by importing `Enum` from the library subpath. This is particularly useful for maintaining consistent data patterns and iteration capabilities throughout your project.
+You can utilize the same `Enum.create` engine for your own application logic by importing `Enum` from the library subpath. This is particularly useful for maintaining consistent data patterns and iteration capabilities throughout your project.
 
 ### Basic Custom Enum
 
@@ -136,7 +136,7 @@ You can utilize the same `Enum.from` engine for your own application logic by im
 import { Enum } from 'tempo-kit/library';
 
 // 1. Define your Enum
-export const STATUS = Enum.from(['Pending', 'Active', 'Resolved', 'Archived']);
+export const STATUS = Enum.create(['Pending', 'Active', 'Resolved', 'Archived']);
 
 // 2. Use the static reflection helpers
 const allKeys = Enum.keys(STATUS);           // ['Pending', 'Active', 'Resolved', 'Archived']
@@ -154,7 +154,7 @@ Developers typically assume that freezing an object (`Object.freeze`) prevents a
 import { Enum } from 'tempo-kit/library';
 
 // Base enum (frozen and immutable)
-export const BASE_ROLE = Enum.from(['Viewer', 'Editor']);
+export const BASE_ROLE = Enum.create(['Viewer', 'Editor']);
 
 // Derive new enum with additional roles
 export const ADMIN_ROLE = Enum.extend(BASE_ROLE, { Admin: 2, SuperAdmin: 3 });
@@ -180,8 +180,8 @@ When you want to combine multiple enums, plain objects, or string arrays into a 
 ```typescript
 import { Enum } from 'tempo-kit/library';
 
-const BASE_TAGS = Enum.from(['core', 'date']);
-const PLUGIN_TAGS = Enum.from({ date: 10, astro: 20 });
+const BASE_TAGS = Enum.create(['core', 'date']);
+const PLUGIN_TAGS = Enum.create({ date: 10, astro: 20 });
 
 // Flattened left-to-right; later sources override earlier keys
 const ALL_TAGS = Enum.merge(BASE_TAGS, PLUGIN_TAGS, { custom: 30 });
@@ -222,11 +222,11 @@ Using Tempo's `Enum` is a deliberate choice for high-quality library design.
 * **Clean Namespace (Null-Prototype):** Native enums and plain objects inherit from `Object.prototype`, creating potential collisions with keys like `toString`, `valueOf`, or `constructor`. Tempo `Enum`s use a `null` prototype, keeping the namespace completely unpolluted.
 * **Prototypal Extensibility & Merging (`Enum.extend()` / `Enum.merge()`):** TypeScript native enums cannot be extended, inherited, or composed. Tempo `Enum`s can inherit from base enums via `Enum.extend()` or be combined via `Enum.merge()` without mutating the source enums.
 * **Predictable Serialization:** TypeScript numeric enums generate strange "reverse mappings" in compiled JS (e.g., `{ 0: "Up", "Up": 0 }`). This makes iterating over them or stringifying them to JSON very messy. Tempo `Enum` objects serialize cleanly and safely.
-* **Immutability:** `Enum.from` freezes the object at runtime (`Object.freeze`) and seals it with a `Proxy`. Standard TS enums can technically be mutated at runtime by malicious or sloppy ES code.
-* **NodeJS/ESM Compatibility:** Standard TS enums can cause friction with isolated module compilers (like Vite or esbuild) or when importing into vanilla JS. `Enum.from` generates 100% standard ES2015 JavaScript.
+* **Immutability:** `Enum.create` freezes the object at runtime (`Object.freeze`) and seals it with a `Proxy`. Standard TS enums can technically be mutated at runtime by malicious or sloppy ES code.
+* **NodeJS/ESM Compatibility:** Standard TS enums can cause friction with isolated module compilers (like Vite or esbuild) or when importing into vanilla JS. `Enum.create` generates 100% standard ES2015 JavaScript.
 
 ### The Losses (Trade-offs) for Tempo `Enum`
 * **Slightly More Boilerplate Definition:** Defining an `Enum` dictionary takes 2–3 lines of code (exporting the const, then exporting the `type` alias). TS native enums do both (value and type) as part of the `enum` keyword.
 * **Missing Nominal Typing:** TypeScript native enums offer "nominal" typing (e.g., `enum A { X }` cannot be passed to a function expecting `enum B { X }` even if the keys/structures match). Tempo `Enum`s rely on structural typing (union of literals), meaning TypeScript allows passing the raw string `'spring'` into a function rather than forcing you to strictly use `Tempo.SEASON.Spring`.
 * **Slight Runtime Overhead:** Instantiating the proxy/prototype wrapper and freezing it adds a microscopic runtime cost compared to evaluating a plain object literal, though parsing the library is typically a one-time engine cost.
-* **Explicit Object Values:** While `Enum.from(['A', 'B'])` auto-indexes from `0`, object-based definitions require explicit values for each key (unlike TS numeric enums that auto-increment from a starting number).
+* **Explicit Object Values:** While `Enum.create(['A', 'B'])` auto-indexes from `0`, object-based definitions require explicit values for each key (unlike TS numeric enums that auto-increment from a starting number).

@@ -1,5 +1,6 @@
 import { isString } from 'tempo-kit/library';
 import { getStorage } from './cache.js';
+import { STORAGE_PREFIX } from './preload.js';
 import { generateUsHolidays } from './calendars/us.js';
 import { generateAuHolidays } from './calendars/au.js';
 import { generateGbHolidays } from './calendars/gb.js';
@@ -153,7 +154,7 @@ export function getCalendarHolidays(year: number, options: HolidayOptions = {}):
 
 			// Check storage cache
 			if (!items) {
-				const storageKey = `_magma_holidays_${year}_${country}`;
+				const storageKey = `${STORAGE_PREFIX}${year}_${country}`;
 				const stored = getStorage<HolidayItem[]>(storageKey);
 				if (stored && Array.isArray(stored) && stored.length > 0) {
 					items = stored;
