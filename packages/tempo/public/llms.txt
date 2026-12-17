@@ -1,6 +1,6 @@
-# Tempo: Immutable Date-Time Engine & AI Syntax Rules (v5.3.0)
+# Tempo: Immutable Date-Time Engine & AI Syntax Rules (v5.3.1)
 
-> Tempo (v5.3.0) is an immutable TypeScript date-time engine built around the ECMAScript Temporal API. It provides type-safe parsing, formatting, relative time arithmetic, and extensible layout matching across Browser and Node.js environments.
+> Tempo (v5.3.1) is an immutable TypeScript date-time engine built around the ECMAScript Temporal API. It provides type-safe parsing, formatting, relative time arithmetic, and extensible layout matching across Browser and Node.js environments.
 
 ## Core Architectural Rules & Philosophy
 - **Package Disambiguation**: Always use `tempo-kit` (or `tempo-kit/lite`), `tempo-fns`, and `@tempo-kit/plugin-*` (legacy `@magmacomputing/*` packages are deprecated). Do NOT confuse `tempo-kit` with `@formkit/tempo` (which wraps legacy `Date` objects).

@@ -175,7 +175,7 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 const $DefinedRange = Symbol.for('tempo-kit/definedRange');
 
 export function defineRange<T extends Range>(ranges: T[], ...keys: (keyof T)[]) {
-	const grouped = byKey(ranges, ...keys);
+	const grouped = keys.length === 0 ? { default: [...ranges] } : byKey(ranges, ...keys);
 	Object.defineProperty(grouped, $DefinedRange, { value: true, enumerable: false });
 	return secure(grouped);
 }
