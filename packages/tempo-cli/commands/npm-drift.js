@@ -27,7 +27,12 @@ function compareSemver(a, b) {
 		if (ai === bi) continue;
 		const aNum = /^\d+$/.test(ai);
 		const bNum = /^\d+$/.test(bi);
-		if (aNum && bNum) return Number(ai) > Number(bi) ? 1 : -1;
+		if (aNum && bNum) {
+			const aVal = BigInt(ai);
+			const bVal = BigInt(bi);
+			if (aVal !== bVal) return aVal > bVal ? 1 : -1;
+			continue;
+		}
 		if (aNum !== bNum) return aNum ? -1 : 1;
 		return ai > bi ? 1 : -1;
 	}
