@@ -1711,6 +1711,9 @@ export class Tempo {
 	/** @internal */																					get #Tempo() { return this.constructor as typeof Tempo; }
 	/** @internal */																					get #now(): Temporal.Instant { return this.#instant ??= instant(); }
 
+	/** Format a `Tempo` or `Temporal` value (attached when `FormatModule` is installed). */
+	declare static format: (obj?: any, fmt?: any, options?: any) => any;
+
 	/** apply a custom format. */															format(fmt?: any, options?: any): string { return this.#resolve(() => interpret(this, 'FormatModule', () => `{${String(fmt)}}`, false, fmt, options)) as string; }
 	/** time duration until another date-time */
 	until(dateTimeOrOpts?: t.DateTime | t.Options, opts?: t.Options): t.Duration;

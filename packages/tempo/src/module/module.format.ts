@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 import { pad, toTitleCase } from '#library/string.library.js';
 import { deepMerge } from '#library/object.library.js';
 import { suffix, toRoman } from '#library/number.library.js';
-import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
+import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
@@ -198,6 +198,15 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 		case isPlainDateTime(obj):
 		case isPlainDate(obj):
 			zdt = (obj as any).toZonedDateTime(tz);
+			break;
+		case isPlainYearMonth(obj):
+			zdt = (obj as any).toPlainDate({ day: 1 }).toZonedDateTime(tz);
+			break;
+		case isPlainMonthDay(obj):
+			zdt = (obj as any).toPlainDate({ year: 1972 }).toZonedDateTime(tz);
+			break;
+		case isPlainTime(obj):
+			zdt = Temporal.PlainDate.from('1970-01-01').toZonedDateTime({ timeZone: tz, plainTime: obj as any });
 			break;
 		case obj === undefined:
 			zdt = Temporal.Now.zonedDateTimeISO(tz);
