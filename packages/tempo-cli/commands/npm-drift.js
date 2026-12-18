@@ -1,11 +1,35 @@
 import { fetchNpmJson, formatBytes, formatCount, getPublishablePackages, printTable } from './npm-shared.js';
 
+function parseSemver(v) {
+	const [coreAndPre] = String(v).trim().split('+');
+	const dashIdx = coreAndPre.indexOf('-');
+	const core = dashIdx === -1 ? coreAndPre : coreAndPre.slice(0, dashIdx);
+	const pre = dashIdx === -1 ? [] : coreAndPre.slice(dashIdx + 1).split('.');
+	const [major = 0, minor = 0, patch = 0] = core.split('.').map(Number);
+	return { major, minor, patch, pre };
+}
+
 function compareSemver(a, b) {
-	const parse = (v) => String(v).split('-')[0].split('.').map(Number);
-	const pa = parse(a);
-	const pb = parse(b);
-	for (let i = 0; i < 3; i++) {
-		if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+	const pa = parseSemver(a);
+	const pb = parseSemver(b);
+	for (const k of ['major', 'minor', 'patch']) {
+		if (pa[k] !== pb[k]) return pa[k] > pb[k] ? 1 : -1;
+	}
+	if (pa.pre.length === 0 && pb.pre.length === 0) return 0;
+	if (pa.pre.length === 0) return 1;
+	if (pb.pre.length === 0) return -1;
+	const len = Math.max(pa.pre.length, pb.pre.length);
+	for (let i = 0; i < len; i++) {
+		if (i >= pa.pre.length) return -1;
+		if (i >= pb.pre.length) return 1;
+		const ai = pa.pre[i];
+		const bi = pb.pre[i];
+		if (ai === bi) continue;
+		const aNum = /^\d+$/.test(ai);
+		const bNum = /^\d+$/.test(bi);
+		if (aNum && bNum) return Number(ai) > Number(bi) ? 1 : -1;
+		if (aNum !== bNum) return aNum ? -1 : 1;
+		return ai > bi ? 1 : -1;
 	}
 	return 0;
 }

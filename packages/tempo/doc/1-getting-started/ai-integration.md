@@ -62,7 +62,7 @@ For web-based LLM interfaces, reference or copy-paste the full, un-truncated doc
 When asking AI assistants to generate custom layout patterns for non-standard date-time formats, instruct the model to use Tempo's configuration syntax (`Tempo.init({ registry: { layouts: { ... } } })`) and layout tokens (`{yy}`, `{mm}`, `{dd}`, `{hh}`, `{mi}`, `{ss}`).
 
 ### Sample Prompt:
-> *"Using the rules from https://tempo-kit.web.app/llms.txt, register a custom Tempo layout for star-delimited dates (e.g., '08*04*2026') using `Tempo.init({ registry: { layouts: { ... } } })` and parse the date string using `new Tempo(...)`."*
+> *"Using the rules from https://tempo-kit.web.app/llms.txt, register a custom Tempo layout for star-delimited dates (e.g., `'08*04*2026'`) using `Tempo.init({ registry: { layouts: { ... } } })` and parse the date string using `new Tempo(...)`."*
 
 ### Generated Code (Actual Tempo Syntax):
 ```typescript
