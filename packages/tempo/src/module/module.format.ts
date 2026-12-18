@@ -902,7 +902,11 @@ export function format(obj?: any, fmt?: any, options?: any): any {
  * Format Module Plugin
  */
 // @ts-ignore
-export const FormatModule: Tempo.Module = defineInterpreterModule('FormatModule', function (this: Tempo, fmt: any, options?: any) {
-	if (!this.isValid) return '' as unknown as any;
-	return format(this, fmt, options);
-});
+export const FormatModule: Tempo.Module = defineInterpreterModule(
+	'FormatModule',
+	function (this: Tempo, fmt: any, options?: any) {
+		if (!this.isValid) return '' as unknown as any;
+		return format(this, fmt, options);
+	},
+	{ format },
+);
