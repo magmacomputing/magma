@@ -118,23 +118,28 @@ return \`Sydney -> London: \${distKm.toFixed(0)} km (Midpoint: \${mid.latitude.t
 	geo: {
 		label: 'Preset: Live Geolocation & Providers (Geo)',
 		plugin: 'geo',
-		code: `// 🌍 Live Geolocation & Pluggable Providers (@tempo-kit/plugin-geo)
+		code: `// 🌍 Live Geolocation, TimeZone & Subdivision Resolution (@tempo-kit/plugin-geo)
 // Note: In browser sandbox, resolves browser GPS or IP-based coordinates
 
+// 1. Live lookup with reverse geocoding
 const lookup = await Tempo.geo.lookup({ reverse: true });
-console.log('Detected City:', lookup.city ?? 'Local City', ',', lookup.country ?? 'Local Country');
-console.log('Coordinates:', lookup.lat, lookup.lng);
+console.log('Detected:', lookup.city ?? 'Local City', lookup.subdivision ?? '', lookup.country ?? 'Local Country');
+console.log('Coordinates:', lookup.lat, lookup.lng, '| TimeZone:', lookup.timezone ?? 'default');
 
-// Attach coordinates to a Tempo instance:
-const localTime = new Tempo('now', { geo: lookup });
-console.log('Astronomical Season:', localTime.term.szn);
-console.log('Moon Phase:', localTime.term.lunar.phase, localTime.term.lunar.emoji);
+// 2. Explicit coordinates auto-resolve timezone, subdivision & sphere via geoLocate()
+const nyc = await new Tempo('2026-06-21T12:00:00Z').geoLocate({ lat: 40.7128, lng: -74.006 });
+console.log('NYC TimeZone:', nyc.tz, '| Subdivision:', nyc.geo.subdivision, '| Sphere:', nyc.geo.sphere);
+console.log('NYC Local Time:', nyc.format('{www}, {dd} {mmm} {yyyy} {hh}:{mi} {tz}'));
 
-// Reverse Geocoding to place details:
-const place = await Tempo.geo.reverse({ lat: -33.8688, lng: 151.2093 });
-console.log('Reverse Geocoded Place:', place.city, place.country);
+// 3. Reverse geocode coordinates directly (includes city, subdivision, country & timezone)
+const sydney = await Tempo.geo.reverse({ lat: -33.8688, lng: 151.2093 });
+console.log('Sydney:', sydney.city, '| Subdivision:', sydney.subdivision, '| Country:', sydney.country, '| TZ:', sydney.timezone);
 
-return \`Located at \${lookup.city ?? 'Local City'} (\${lookup.lat?.toFixed(2)}°, \${lookup.lng?.toFixed(2)}°)\`;`,
+// 4. Open-ocean coordinates fall back to inverted-sign Etc/GMT±N
+const pacific = await Tempo.geo.reverse({ lat: 0, lng: 150.04 });
+console.log('Open Pacific TZ fallback:', pacific.timezone);
+
+return \`NYC: \${nyc.tz} (\${nyc.geo.subdivision}) | Sydney: \${sydney.subdivision} | Ocean: \${pacific.timezone}\`;`,
 	},
 
 	holidays: {

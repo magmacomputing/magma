@@ -74,12 +74,14 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 				longitude,
 			};
 			const shouldReverse = opts.reverse === true || opts.autoReverse === true;
-			if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
+			if (shouldReverse && (!isText(cachedRes.city) || !isText(cachedRes.country))) {
 				try {
 					const reversed = await reverseGeocode(cachedRes, provider ? { ...opts, provider } : opts);
 					if (reversed) {
-						if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
-						if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
+						if (!isText(cachedRes.city) && isText(reversed.city)) cachedRes.city = reversed.city;
+						if (!isText(cachedRes.country) && isText(reversed.country)) cachedRes.country = reversed.country;
+						if (!isText(cachedRes.subdivision) && isText(reversed.subdivision)) cachedRes.subdivision = reversed.subdivision;
+						if (!isText(cachedRes.timezone) && isText(reversed.timezone)) cachedRes.timezone = reversed.timezone;
 					}
 				} catch (err: any) {
 					(cachedRes as any).reverseError = err?.message ?? String(err);
@@ -126,15 +128,15 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 					longitude,
 				};
 				const shouldReverse = opts.reverse === true || opts.autoReverse === true;
-				if (shouldReverse && (!cachedRes.city || !cachedRes.country)) {
+				if (shouldReverse && (!isText(cachedRes.city) || !isText(cachedRes.country))) {
 					try {
 						const reverseOpts = provider ? { ...opts, provider } : opts;
 						const reversed = await reverseGeocode(cachedRes, reverseOpts);
 						if (reversed) {
-							if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
-							if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
-							if (!cachedRes.subdivision && isText(reversed.subdivision)) cachedRes.subdivision = reversed.subdivision;
-							if (!cachedRes.timezone && isText(reversed.timezone)) cachedRes.timezone = reversed.timezone;
+							if (!isText(cachedRes.city) && isText(reversed.city)) cachedRes.city = reversed.city;
+							if (!isText(cachedRes.country) && isText(reversed.country)) cachedRes.country = reversed.country;
+							if (!isText(cachedRes.subdivision) && isText(reversed.subdivision)) cachedRes.subdivision = reversed.subdivision;
+							if (!isText(cachedRes.timezone) && isText(reversed.timezone)) cachedRes.timezone = reversed.timezone;
 						}
 					} catch (err: any) {
 						(cachedRes as any).reverseError = err?.message ?? String(err);
@@ -184,7 +186,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 
 		const baseFallbackPayload = usedFallback ? assembleGeoConfig(coords, res) : undefined;
 		const shouldReverse = opts.reverse === true || opts.autoReverse === true;
-		if (shouldReverse && (!res.city || !res.country)) {
+		if (shouldReverse && (!isText(res.city) || !isText(res.country))) {
 			const original = res;
 			res = {
 				...original,
@@ -204,10 +206,10 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 				const reverseOpts = provider ? { ...opts, provider } : opts;
 				const reversed = await reverseGeocode(res, reverseOpts);
 				if (reversed) {
-					if (!res.city && isText(reversed.city)) res.city = reversed.city;
-					if (!res.country && isText(reversed.country)) res.country = reversed.country;
-					if (!res.subdivision && isText(reversed.subdivision)) res.subdivision = reversed.subdivision;
-					if (!res.timezone && isText(reversed.timezone)) res.timezone = reversed.timezone;
+					if (!isText(res.city) && isText(reversed.city)) res.city = reversed.city;
+					if (!isText(res.country) && isText(reversed.country)) res.country = reversed.country;
+					if (!isText(res.subdivision) && isText(reversed.subdivision)) res.subdivision = reversed.subdivision;
+					if (!isText(res.timezone) && isText(reversed.timezone)) res.timezone = reversed.timezone;
 				}
 			} catch (err: any) {
 				(res as any).reverseError = err?.message ?? String(err);

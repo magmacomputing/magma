@@ -211,8 +211,7 @@ export const GeoPlugin: TempoPlugin<GeoPluginOptions> = definePlugin({
 						customKeys[key] = (existingGeo as any)[key];
 				}
 
-				// 2. Extract call-site overrides (Option C)
-				const callSiteGeo = coerceGeo(opts) ?? {};
+				// 2. Reuse pre-await call-site coordinate overrides snapshot and extract custom keys (Option C)
 				if (isObject(opts)) {
 					for (const key of Object.keys(opts as object)) {
 						if (isSafeKey(key) && !NON_GEO_CONTROL_KEYS.includes(key as any)) {
