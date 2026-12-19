@@ -36,13 +36,13 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"geo": {
 		name: "@tempo-kit/plugin-geo",
-		version: "3.0.1",
-		loader: () => import("@tempo-kit/plugin-geo").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-geo" + "@3.0.1"))
+		version: "3.0.2",
+		loader: () => import("@tempo-kit/plugin-geo").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-geo" + "@3.0.2"))
 	},
 	"dialects": {
 		name: "@tempo-kit/plugin-dialects",
-		version: "2.0.2",
-		loader: () => import("@tempo-kit/plugin-dialects").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-dialects" + "@2.0.2"))
+		version: "2.1.0",
+		loader: () => import("@tempo-kit/plugin-dialects").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-dialects" + "@2.1.0"))
 	},
 	"holidays": {
 		name: "@tempo-kit/plugin-holidays",

@@ -715,5 +715,81 @@ describe('Tempo Plugin: Geo', () => {
 			expect(located.geo.fallback).toBeUndefined();
 			expect(located.geo.city).toBe('Frankfurt');
 		});
+
+		it('resolves timezone and subdivision from BigDataCloud response for explicit coords and shifts timeZone', async () => {
+			const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+				ok: true,
+				status: 200,
+				text: async () => JSON.stringify({
+					city: 'New York',
+					countryCode: 'US',
+					principalSubdivisionCode: 'US-NY',
+					localityInfo: {
+						informative: [
+							{ name: 'North America', description: 'continent in the Americas', order: 1 },
+							{ name: 'America/New_York', description: 'time zone', order: 5 },
+						],
+					},
+				}),
+			} as any);
+
+			try {
+				const t = new Tempo('2026-06-21T12:00:00Z');
+				const located = await t.geoLocate({ lat: 40.7128, lng: -74.006, refresh: true });
+				expect(located.geo.timezone).toBe('America/New_York');
+				expect(located.geo.subdivision).toBe('US-NY');
+				expect(located.geo.sphere).toBe('north');
+				expect(located.tz).toBe('America/New_York');
+				expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+				// Nearby coordinates hit the 2-decimal BoundedCache without another fetch
+				const nearby = await t.geoLocate({ lat: 40.7129, lng: -74.0061 });
+				expect(nearby.geo.timezone).toBe('America/New_York');
+				expect(nearby.geo.subdivision).toBe('US-NY');
+				expect(fetchSpy).toHaveBeenCalledTimes(1);
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		});
+
+		it('skips reverse lookup when setTimezone is false or timezone is already provided', async () => {
+			const fetchSpy = vi.spyOn(globalThis, 'fetch');
+			try {
+				const t = new Tempo('2026-06-21T12:00:00Z');
+
+				const noTzShift = await t.geoLocate({ lat: 40.7128, lng: -74.006, setTimezone: false });
+				expect(noTzShift.tz).toBe('UTC');
+				expect(noTzShift.geo.sphere).toBe('north');
+				expect(fetchSpy).not.toHaveBeenCalled();
+
+				const explicitTz = await t.geoLocate({ lat: -33.8688, lng: 151.2093, timezone: 'Australia/Sydney' });
+				expect(explicitTz.tz).toBe('Australia/Sydney');
+				expect(explicitTz.geo.sphere).toBe('south');
+				expect(fetchSpy).not.toHaveBeenCalled();
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		});
+
+		it('falls back to inverted-sign Etc/GMT±N for open-ocean coordinates without a land timezone', async () => {
+			const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+				ok: true,
+				status: 200,
+				text: async () => JSON.stringify({ localityInfo: { informative: [] } }),
+			} as any);
+
+			try {
+				const t = new Tempo('2026-06-21T12:00:00Z');
+				const pacific = await t.geoLocate({ lat: 0, lng: 150.04, refresh: true });
+				expect(pacific.geo.timezone).toBe('Etc/GMT-10');
+				expect(pacific.tz).toBe('Etc/GMT-10');
+
+				const atlantic = await t.geoLocate({ lat: 0, lng: -75.04, refresh: true });
+				expect(atlantic.geo.timezone).toBe('Etc/GMT+5');
+				expect(atlantic.tz).toBe('Etc/GMT+5');
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		});
 	});
 });

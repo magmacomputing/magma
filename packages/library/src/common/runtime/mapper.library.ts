@@ -369,6 +369,7 @@ export async function reverseGeocode(
 				longitude: lng,
 				sphere: resolveSphere(cachedFallback.sphere, lat),
 				elevation: isNumber(cachedFallback.elevation) ? cachedFallback.elevation : coerced.elevation,
+				subdivision: isString(cachedFallback.subdivision) ? cachedFallback.subdivision : coerced.subdivision,
 				timezone: isString(cachedFallback.timezone) ? cachedFallback.timezone : coerced.timezone,
 			};
 		}
@@ -408,18 +409,27 @@ export async function reverseGeocode(
 			const country = isText(data.countryCode)
 				? data.countryCode.trim()
 				: (isText(data.countryName) ? data.countryName.trim() : undefined);
+			const subdivision = isText(coerced.subdivision)
+				? coerced.subdivision
+				: (isText(data.principalSubdivisionCode) ? data.principalSubdivisionCode.trim() : undefined);
+			const timezone = isText(coerced.timezone)
+				? coerced.timezone
+				: (extractBigDataCloudTimezone(data) ?? oceanTimezoneFallback(lng));
 
 			const result = assembleGeoConfig({ lat, lng }, {
 				city,
+				subdivision,
 				country,
 				elevation: coerced.elevation,
-				timezone: coerced.timezone,
+				timezone,
 			});
 
-			if (isText(city) || isText(country)) {
+			if (isText(city) || isText(country) || isText(subdivision) || isText(timezone)) {
 				const cachePayload = assembleGeoConfig({ lat, lng }, {
 					city,
+					subdivision,
 					country,
+					timezone,
 				});
 				reverseGeoCache.set(fallbackKey, cachePayload);
 			}
@@ -459,6 +469,34 @@ export async function forwardGeocode(
  * @param input - Optional object containing coordinate properties
  * @param opts - Fallback geoLookup options if coordinates are missing from input
  */
+async function enrichWithReverse(
+	base: ResolvedCoordinates,
+	effectiveOpts: Record<string, any>
+): Promise<ResolvedCoordinates> {
+	const reverseMode = effectiveOpts.reverse;
+	const wantFullReverse = reverseMode === true || effectiveOpts.autoReverse === true;
+	const wantTzOnly = reverseMode === 'timezone';
+	if (!wantFullReverse && !wantTzOnly) return base;
+	if (wantTzOnly && isText(base.timezone)) return base;
+	if (wantFullReverse && base.city && base.country && base.subdivision && base.timezone) return base;
+
+	const reversed = await reverseGeocode(base, effectiveOpts);
+	if (!reversed) return base;
+
+	return {
+		...reversed,
+		...base,
+		city: isText(base.city) ? base.city : reversed.city,
+		subdivision: isText(base.subdivision) ? base.subdivision : reversed.subdivision,
+		country: isText(base.country) ? base.country : reversed.country,
+		timezone: isText(base.timezone) ? base.timezone : reversed.timezone,
+		lat: base.latitude!,
+		lng: base.longitude!,
+		latitude: base.latitude,
+		longitude: base.longitude,
+	};
+}
+
 export const resolveGeoCoordinates = async (
 	input?: CoordinateInput,
 	opts: Record<string, any> = {}
@@ -467,56 +505,27 @@ export const resolveGeoCoordinates = async (
 		? { ...(input as any), ...opts }
 		: opts;
 
-	const coerced = coerceGeo(input);
+	const inputCoerced = coerceGeo(input);
+	const optsCoerced = coerceGeo(opts);
+	const coerced = (inputCoerced && isNumber(inputCoerced.latitude) && isNumber(inputCoerced.longitude))
+		? inputCoerced
+		: optsCoerced;
 	if (coerced && isNumber(coerced.latitude) && isNumber(coerced.longitude)) {
-		const shouldReverse = effectiveOpts.reverse === true || effectiveOpts.autoReverse === true;
-		if (shouldReverse && (!coerced.city || !coerced.country)) {
-			const reversed = await reverseGeocode(coerced, effectiveOpts);
-			if (reversed) {
-				return {
-					...reversed,
-					...coerced,
-					city: isText(coerced.city) ? coerced.city : reversed.city,
-					country: isText(coerced.country) ? coerced.country : reversed.country,
-					lat: coerced.latitude,
-					lng: coerced.longitude,
-					latitude: coerced.latitude,
-					longitude: coerced.longitude,
-				};
-			}
-		}
-
-		return {
+		return enrichWithReverse({
 			...coerced,
 			lat: coerced.latitude,
 			lng: coerced.longitude,
-		};
+		}, effectiveOpts);
 	}
 
 	const provider = effectiveOpts.provider ?? getGeoProvider();
 	const stashed = effectiveOpts.refresh === true ? undefined : getStashedGeo({ ...effectiveOpts, provider });
 	if (stashed && isNumber(stashed.latitude) && isNumber(stashed.longitude)) {
-		const shouldReverse = effectiveOpts.reverse === true || effectiveOpts.autoReverse === true;
-		if (shouldReverse && (!stashed.city || !stashed.country)) {
-			const reversed = await reverseGeocode(stashed, effectiveOpts);
-			if (reversed) {
-				return {
-					...reversed,
-					...stashed,
-					city: isText(stashed.city) ? stashed.city : reversed.city,
-					country: isText(stashed.country) ? stashed.country : reversed.country,
-					lat: stashed.latitude,
-					lng: stashed.longitude,
-					latitude: stashed.latitude,
-					longitude: stashed.longitude,
-				};
-			}
-		}
-		return {
+		return enrichWithReverse({
 			...stashed,
 			lat: stashed.latitude,
 			lng: stashed.longitude,
-		};
+		}, effectiveOpts);
 	}
 
 	const lookup = await geoLookup(effectiveOpts);
@@ -532,25 +541,7 @@ export const resolveGeoCoordinates = async (
 			sphere,
 		};
 
-		const shouldReverse = effectiveOpts.reverse === true || effectiveOpts.autoReverse === true;
-		if (shouldReverse && (!base.city || !base.country)) {
-			const reversed = await reverseGeocode(base, effectiveOpts);
-			if (reversed) {
-				return {
-					...reversed,
-					...base,
-					city: isText(base.city) ? base.city : reversed.city,
-					country: isText(base.country) ? base.country : reversed.country,
-					lat: coords.lat,
-					lng: coords.lng,
-					latitude: coords.lat,
-					longitude: coords.lng,
-					sphere,
-				};
-			}
-		}
-
-		return base;
+		return enrichWithReverse(base, effectiveOpts);
 	}
 
 	return null;
