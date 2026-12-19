@@ -518,7 +518,7 @@ async function enrichWithReverse(
 	const wantTzOnly = reverseMode === 'timezone';
 	if (!wantFullReverse && !wantTzOnly) return base;
 	if (!wantFullReverse && wantTzOnly && isText(base.timezone)) return base;
-	if (wantFullReverse && base.city && base.country && base.subdivision && base.timezone) return base;
+	if (wantFullReverse && isText(base.city) && isText(base.country) && isText(base.subdivision) && isText(base.timezone)) return base;
 
 	let reversed: GeoConfig | null;
 	try {
