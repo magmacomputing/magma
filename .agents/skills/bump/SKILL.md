@@ -11,13 +11,14 @@ description: >-
 When invoked with a package argument (e.g. `/bump tempo`, `/bump celestial`, `/bump library`):
 
 0. **Reconcile Local Version vs. npmjs (Pre-Flight)**:
-   - For any publishable (non-`private`) target package, check its published `latest` tag on npm (`npm view <pkg> dist-tags --json` or `npm run npm:drift -- --json`; treat 404/unpublished as `0.0.0`).
-   - Compare `localVersion` (`package.json:version`) against `npmVersion` (`dist-tags.latest`):
-     - **`localVersion > npmVersion` (unreleased WIP version):**
+   - For any publishable (non-`private`) target package, check both its published `latest` tag and whether the exact `localVersion` is already published on npm (`npm view <pkg> dist-tags --json`, `npm view <pkg>@<localVersion> version`, or `npm run npm:drift -- --json`; treat 404/unpublished as `0.0.0`).
+   - Compare `localVersion` (`package.json:version`) against `npmVersion` (`dist-tags.latest`) and exact publication status:
+     - **Maintenance branch (older major/minor line than `npmVersion`):** Stay on the requested branch's release line and select the next unpublished version on that line rather than bumping from `npmVersion`.
+     - **`localVersion > npmVersion` and exact `localVersion` is NOT published on npm (unreleased WIP version):**
        - If the bump is a **patch** (or unspecified): **keep `localVersion`** as-is and **fold** the new changes into the existing unreleased `CHANGELOG.md` and release notes section (updating its date to today)—do not increment the patch again.
        - If an explicit **minor** or **major** bump is requested (or warranted by new features) while `localVersion` is only a patch ahead of `npmVersion`, promote from **`npmVersion`** (e.g., `5.3.0` → `5.4.0`) and merge/rename the WIP section into the promoted version.
-     - **`localVersion <= npmVersion` (in sync with or behind npm):**
-       - Compute the next sequential version from **`npmVersion`** (patch by default, or minor/major if specified), update `package.json`, and **prepend a new** `CHANGELOG.md` and release notes section.
+     - **`localVersion <= npmVersion` OR exact `localVersion` is ALREADY published on npm (e.g., under `next`):**
+       - Compute the next unpublished sequential version from `max(localVersion, npmVersion)` (patch by default, or minor/major if specified), update `package.json`, and **prepend a new** `CHANGELOG.md` and release notes section.
 
 1. **Version Bump**:
    - Locate the target package's `package.json`.

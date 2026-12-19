@@ -734,7 +734,7 @@ describe('Tempo Plugin: Geo', () => {
 			} as any);
 
 			try {
-				const t = new Tempo('2026-06-21T12:00:00Z');
+				const t = new Tempo('2026-06-21T12:00:00Z', { timeZone: 'UTC' });
 				const located = await t.geoLocate({ lat: 40.7128, lng: -74.006, refresh: true });
 				expect(located.geo.timezone).toBe('America/New_York');
 				expect(located.geo.subdivision).toBe('US-NY');
@@ -755,10 +755,10 @@ describe('Tempo Plugin: Geo', () => {
 		it('skips reverse lookup when setTimezone is false or timezone is already provided', async () => {
 			const fetchSpy = vi.spyOn(globalThis, 'fetch');
 			try {
-				const t = new Tempo('2026-06-21T12:00:00Z');
+				const t = new Tempo('2026-06-21T12:00:00Z', { timeZone: 'UTC' });
 
 				const noTzShift = await t.geoLocate({ lat: 40.7128, lng: -74.006, setTimezone: false });
-				expect(noTzShift.tz).toBe('UTC');
+				expect(noTzShift.tz).toBe(t.tz);
 				expect(noTzShift.geo.sphere).toBe('north');
 				expect(fetchSpy).not.toHaveBeenCalled();
 
@@ -779,7 +779,7 @@ describe('Tempo Plugin: Geo', () => {
 			} as any);
 
 			try {
-				const t = new Tempo('2026-06-21T12:00:00Z');
+				const t = new Tempo('2026-06-21T12:00:00Z', { timeZone: 'UTC' });
 				const pacific = await t.geoLocate({ lat: 0, lng: 150.04, refresh: true });
 				expect(pacific.geo.timezone).toBe('Etc/GMT-10');
 				expect(pacific.tz).toBe('Etc/GMT-10');
@@ -787,6 +787,53 @@ describe('Tempo Plugin: Geo', () => {
 				const atlantic = await t.geoLocate({ lat: 0, lng: -75.04, refresh: true });
 				expect(atlantic.geo.timezone).toBe('Etc/GMT+5');
 				expect(atlantic.tz).toBe('Etc/GMT+5');
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		});
+
+		it('uses call-site coordinates over instance coordinates and keeps overrides out of reverseGeoCache', async () => {
+			const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: any) => {
+				const isTokyo = String(url).includes('35.676');
+				return {
+					ok: true,
+					status: 200,
+					text: async () => JSON.stringify(
+						isTokyo
+							? {
+								city: 'Tokyo',
+								countryCode: 'JP',
+								principalSubdivisionCode: 'JP-13',
+								localityInfo: { informative: [{ name: 'Asia/Tokyo', description: 'time zone' }] },
+							}
+							: {
+								city: 'New York',
+								countryCode: 'US',
+								principalSubdivisionCode: 'US-NY',
+								localityInfo: { informative: [{ name: 'America/New_York', description: 'time zone' }] },
+							},
+					),
+				} as any;
+			});
+
+			try {
+				// Instance has NY coords without timezone; call-site passes Tokyo coords -> enriches Tokyo
+				const nyInstance = new Tempo('2026-06-21T12:00:00Z', { geo: { lat: 40.7128, lng: -74.006 } });
+				const tokyo = await nyInstance.geoLocate({ lat: 35.6762, lng: 139.6503, refresh: true });
+				expect(tokyo.tz).toBe('Asia/Tokyo');
+				expect(tokyo.geo.subdivision).toBe('JP-13');
+
+				// Instance has NY coords without timezone; explicit timezone option skips reverse lookup
+				fetchSpy.mockClear();
+				const skipped = await nyInstance.geoLocate({ timezone: 'UTC', refresh: true });
+				expect(skipped.tz).toBe('UTC');
+				expect(fetchSpy).not.toHaveBeenCalled();
+
+				// Caller override in reverseGeocode does not pollute shared cache for subsequent callers
+				await reverseGeocode({ lat: 40.7128, lng: -74.006, timezone: 'Europe/London', subdivision: 'GB-LND' }, { refresh: true });
+				const clean = await reverseGeocode({ lat: 40.7128, lng: -74.006 });
+				expect(clean?.timezone).toBe('America/New_York');
+				expect(clean?.subdivision).toBe('US-NY');
 			} finally {
 				fetchSpy.mockRestore();
 			}

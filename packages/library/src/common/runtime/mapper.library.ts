@@ -369,8 +369,8 @@ export async function reverseGeocode(
 				longitude: lng,
 				sphere: resolveSphere(cachedFallback.sphere, lat),
 				elevation: isNumber(cachedFallback.elevation) ? cachedFallback.elevation : coerced.elevation,
-				subdivision: isString(cachedFallback.subdivision) ? cachedFallback.subdivision : coerced.subdivision,
-				timezone: isString(cachedFallback.timezone) ? cachedFallback.timezone : coerced.timezone,
+				subdivision: isString(coerced.subdivision) ? coerced.subdivision : cachedFallback.subdivision,
+				timezone: isString(coerced.timezone) ? coerced.timezone : cachedFallback.timezone,
 			};
 		}
 	}
@@ -409,12 +409,10 @@ export async function reverseGeocode(
 			const country = isText(data.countryCode)
 				? data.countryCode.trim()
 				: (isText(data.countryName) ? data.countryName.trim() : undefined);
-			const subdivision = isText(coerced.subdivision)
-				? coerced.subdivision
-				: (isText(data.principalSubdivisionCode) ? data.principalSubdivisionCode.trim() : undefined);
-			const timezone = isText(coerced.timezone)
-				? coerced.timezone
-				: (extractBigDataCloudTimezone(data) ?? oceanTimezoneFallback(lng));
+			const extractedSubdivision = isText(data.principalSubdivisionCode) ? data.principalSubdivisionCode.trim() : undefined;
+			const extractedTimezone = extractBigDataCloudTimezone(data) ?? oceanTimezoneFallback(lng);
+			const subdivision = isText(coerced.subdivision) ? coerced.subdivision : extractedSubdivision;
+			const timezone = isText(coerced.timezone) ? coerced.timezone : extractedTimezone;
 
 			const result = assembleGeoConfig({ lat, lng }, {
 				city,
@@ -424,12 +422,12 @@ export async function reverseGeocode(
 				timezone,
 			});
 
-			if (isText(city) || isText(country) || isText(subdivision) || isText(timezone)) {
+			if (isText(city) || isText(country) || isText(extractedSubdivision) || isText(extractedTimezone)) {
 				const cachePayload = assembleGeoConfig({ lat, lng }, {
 					city,
-					subdivision,
+					subdivision: extractedSubdivision,
 					country,
-					timezone,
+					timezone: extractedTimezone,
 				});
 				reverseGeoCache.set(fallbackKey, cachePayload);
 			}

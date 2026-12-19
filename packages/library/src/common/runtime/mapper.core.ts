@@ -405,6 +405,7 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 					elevation,
 					sphere: parsed.sphere,
 					country: parsed.country,
+					subdivision: parsed.subdivision,
 					city: parsed.city,
 					timezone: parsed.timezone,
 				});

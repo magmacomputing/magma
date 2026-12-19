@@ -199,12 +199,36 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 		case isPlainDate(obj):
 			zdt = (obj as any).toZonedDateTime(tz);
 			break;
-		case isPlainYearMonth(obj):
-			zdt = (obj as any).toPlainDate({ day: 1 }).toZonedDateTime(tz);
+		case isPlainYearMonth(obj): {
+			try {
+				zdt = (obj as any).toPlainDate({ day: 1 }).toZonedDateTime(tz);
+			} catch {
+				// Boundary year-months (e.g. -271821-04) may start after day 1; probe for the first representable day
+				for (let d = 2; d <= 31; d++) {
+					try {
+						zdt = (obj as any).toPlainDate({ day: d }).toZonedDateTime(tz);
+						break;
+					} catch { /* continue */ }
+				}
+			}
 			break;
-		case isPlainMonthDay(obj):
-			zdt = (obj as any).toPlainDate({ year: 1972 }).toZonedDateTime(tz);
+		}
+		case isPlainMonthDay(obj): {
+			const md = obj as any;
+			let pd: any;
+			// Probe leap year 1972 first (protects ISO Feb 29), then a 32-year span to preserve non-ISO monthCode/day (e.g. islamic-civil M12 day 30)
+			for (const year of [1972, ...Array.from({ length: 32 }, (_, i) => 1995 + i)]) {
+				try {
+					const candidate = md.toPlainDate({ year });
+					if (candidate.monthCode === md.monthCode && candidate.day === md.day) {
+						pd = candidate;
+						break;
+					}
+				} catch { /* continue */ }
+			}
+			zdt = (pd ?? md.toPlainDate({ year: 1972 })).toZonedDateTime(tz);
 			break;
+		}
 		case isPlainTime(obj):
 			zdt = Temporal.PlainDate.from('1970-01-01').toZonedDateTime({ timeZone: tz, plainTime: obj as any });
 			break;
@@ -908,5 +932,13 @@ export const FormatModule: Tempo.Module = defineInterpreterModule(
 		if (!this.isValid) return '' as unknown as any;
 		return format(this, fmt, options);
 	},
-	{ format },
+	{
+		format(this: any, obj?: any, fmt?: any, options?: any) {
+			const hostCfg = this?.[$Internal]?.()?.config;
+			if (!hostCfg) return format(obj, fmt, options);
+			const isOptsOnly = isObject(fmt) && isUndefined(options);
+			const mergedOpts = isOptsOnly ? { ...hostCfg, ...fmt } : { ...hostCfg, ...options };
+			return isOptsOnly ? format(obj, mergedOpts) : format(obj, fmt, mergedOpts);
+		},
+	},
 );
