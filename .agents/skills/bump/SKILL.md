@@ -10,6 +10,15 @@ description: >-
 
 When invoked with a package argument (e.g. `/bump tempo`, `/bump celestial`, `/bump library`):
 
+0. **Reconcile Local Version vs. npmjs (Pre-Flight)**:
+   - For any publishable (non-`private`) target package, check its published `latest` tag on npm (`npm view <pkg> dist-tags --json` or `npm run npm:drift -- --json`; treat 404/unpublished as `0.0.0`).
+   - Compare `localVersion` (`package.json:version`) against `npmVersion` (`dist-tags.latest`):
+     - **`localVersion > npmVersion` (unreleased WIP version):**
+       - If the bump is a **patch** (or unspecified): **keep `localVersion`** as-is and **fold** the new changes into the existing unreleased `CHANGELOG.md` and release notes section (updating its date to today)—do not increment the patch again.
+       - If an explicit **minor** or **major** bump is requested (or warranted by new features) while `localVersion` is only a patch ahead of `npmVersion`, promote from **`npmVersion`** (e.g., `5.3.0` → `5.4.0`) and merge/rename the WIP section into the promoted version.
+     - **`localVersion <= npmVersion` (in sync with or behind npm):**
+       - Compute the next sequential version from **`npmVersion`** (patch by default, or minor/major if specified), update `package.json`, and **prepend a new** `CHANGELOG.md` and release notes section.
+
 1. **Version Bump**:
    - Locate the target package's `package.json`.
    - Increment the semantic version (patch by default, unless minor or major is specified).

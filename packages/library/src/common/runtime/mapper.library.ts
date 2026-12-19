@@ -266,6 +266,21 @@ export const getSpatialCacheKey = (lat: number, lng: number, sourceOrOpts?: stri
 	return bucket;
 };
 
+function extractBigDataCloudTimezone(data: Record<string, any>): string | undefined {
+	if (isText(data.ianaTimeZone)) return data.ianaTimeZone.trim();
+	const informative = data.localityInfo?.informative;
+	if (!Array.isArray(informative)) return undefined;
+	const tzEntry = informative.find(
+		(entry: any) => isObject(entry) && entry.description === 'time zone' && isText(entry.name),
+	);
+	return tzEntry ? tzEntry.name.trim() : undefined;
+}
+
+function oceanTimezoneFallback(lng: number): string {
+	const h = Math.max(-12, Math.min(12, Math.round(lng / 15)));
+	return h === 0 ? 'UTC' : `Etc/GMT${h > 0 ? '-' : '+'}${Math.abs(h)}`;
+}
+
 /**
  * Reverse geocodes coordinates to address or location metadata using the active or provided GeoProvider.
  * Employs 2-decimal spatial deduplication with BoundedCache (24h TTL).
@@ -295,6 +310,7 @@ export async function reverseGeocode(
 				longitude: lng,
 				sphere: resolveSphere(cached.sphere, lat),
 				elevation: isNumber(cached.elevation) ? cached.elevation : coerced.elevation,
+				subdivision: isString(cached.subdivision) ? cached.subdivision : coerced.subdivision,
 				timezone: isString(cached.timezone) ? cached.timezone : coerced.timezone,
 			};
 		}
@@ -309,6 +325,7 @@ export async function reverseGeocode(
 				const result = assembleGeoConfig({ lat, lng }, {
 					sphere: res.sphere,
 					city: res.city,
+					subdivision: isText(res.subdivision) ? res.subdivision : coerced.subdivision,
 					country: res.country,
 					elevation: isNumber(res.elevation) ? res.elevation : coerced.elevation,
 					timezone: isString(res.timezone) ? res.timezone : coerced.timezone,
@@ -317,6 +334,7 @@ export async function reverseGeocode(
 				const cachePayload = assembleGeoConfig({ lat, lng }, {
 					sphere: res.sphere,
 					city: res.city,
+					subdivision: res.subdivision,
 					country: res.country,
 					timezone: res.timezone,
 				});

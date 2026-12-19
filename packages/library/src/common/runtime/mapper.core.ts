@@ -28,6 +28,7 @@ export interface GeoLookupResult {
 	elevation?: number | undefined;
 	sphere?: GeoSphere | string | undefined;
 	country?: string | undefined;
+	subdivision?: string | undefined;
 	city?: string | undefined;
 	timezone?: string | undefined;
 	status?: string | undefined;
@@ -97,6 +98,8 @@ export interface GeoConfig {
 	readonly sphere?: GeoSphere | string | undefined;
 	/** ISO country code (e.g. 'US', 'AU') */
 	readonly country?: string | undefined;
+	/** ISO 3166-2 subdivision code (e.g. 'US-NY', 'AU-NSW') */
+	readonly subdivision?: string | undefined;
 	/** City or locality name */
 	readonly city?: string | undefined;
 	/** IANA Time Zone ID (e.g. 'Australia/Sydney') */
@@ -120,6 +123,7 @@ export interface CoordinateInput {
 	elevation?: number | undefined;
 	sphere?: GeoSphere | string | undefined;
 	country?: string | undefined;
+	subdivision?: string | undefined;
 	city?: string | undefined;
 	timezone?: string | undefined;
 	tz?: string | undefined;

@@ -60,12 +60,12 @@
     "packageName": "@tempo-kit/plugin-geo",
     "plan": "community",
     "status": "active",
-    "version": "3.0.1"
+    "version": "3.0.2"
   },
   {
     "id": "_terms",
     "name": "_terms Plugin",
-    "description": "Built-in Civic and Cultural Terms for tempo-kit (bundled natively under ./terms — not published separately)",
+    "description": "Built-in Civic, Fiscal, and Daylight Saving Terms for tempo-kit (bundled natively under ./terms — not published separately)",
     "packageName": "@tempo-kit/builtin-terms",
     "plan": "community",
     "status": "active",
@@ -77,7 +77,7 @@
     "name": "Dialects Plugin",
     "description": "Tempo Community Plugin: Format dialects for Unicode LDML/Luxon, Moment, POSIX strftime, and Oracle/SQL TO_CHAR",
     "packageName": "@tempo-kit/plugin-dialects",
-    "version": "2.0.2",
+    "version": "2.1.0",
     "plan": "community",
     "status": "active"
   },
