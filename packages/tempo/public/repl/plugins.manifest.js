@@ -36,8 +36,8 @@ export const SUPPORTED_EXTRA_PLUGINS = {
 	},
 	"geo": {
 		name: "@tempo-kit/plugin-geo",
-		version: "3.0.2",
-		loader: () => import("@tempo-kit/plugin-geo").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-geo" + "@3.0.2"))
+		version: "3.1.0",
+		loader: () => import("@tempo-kit/plugin-geo").catch(() => import('https://esm.sh/' + "@tempo-kit/plugin-geo" + "@3.1.0"))
 	},
 	"dialects": {
 		name: "@tempo-kit/plugin-dialects",

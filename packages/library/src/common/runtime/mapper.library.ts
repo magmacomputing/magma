@@ -133,6 +133,8 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 						if (reversed) {
 							if (!cachedRes.city && isText(reversed.city)) cachedRes.city = reversed.city;
 							if (!cachedRes.country && isText(reversed.country)) cachedRes.country = reversed.country;
+							if (!cachedRes.subdivision && isText(reversed.subdivision)) cachedRes.subdivision = reversed.subdivision;
+							if (!cachedRes.timezone && isText(reversed.timezone)) cachedRes.timezone = reversed.timezone;
 						}
 					} catch (err: any) {
 						(cachedRes as any).reverseError = err?.message ?? String(err);
@@ -183,6 +185,20 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 		const baseFallbackPayload = usedFallback ? assembleGeoConfig(coords, res) : undefined;
 		const shouldReverse = opts.reverse === true || opts.autoReverse === true;
 		if (shouldReverse && (!res.city || !res.country)) {
+			const original = res;
+			res = {
+				...original,
+				lat: original.lat,
+				lng: original.lng,
+				latitude: original.latitude,
+				longitude: original.longitude,
+				elevation: original.elevation,
+				sphere: original.sphere,
+				country: original.country,
+				subdivision: original.subdivision,
+				city: original.city,
+				timezone: original.timezone,
+			};
 			Object.defineProperty(res, $reverseAttempted, { value: true, enumerable: false });
 			try {
 				const reverseOpts = provider ? { ...opts, provider } : opts;
@@ -195,6 +211,7 @@ export const geoLookup = async (opts: Record<string, any> = {}): Promise<GeoLook
 				}
 			} catch (err: any) {
 				(res as any).reverseError = err?.message ?? String(err);
+				Object.defineProperty(res, $reverseError, { value: err, enumerable: false });
 			}
 		}
 
@@ -285,6 +302,7 @@ function oceanTimezoneFallback(lng: number): string {
 }
 
 const $reverseAttempted = Symbol('tempo.geo.reverseAttempted');
+const $reverseError = Symbol('tempo.geo.reverseError');
 
 function applyCoercedOverrides(cached: GeoConfig, coerced: GeoConfig, lat: number, lng: number): GeoConfig {
 	return {
@@ -374,7 +392,7 @@ export async function reverseGeocode(
 	if (isText(rawReverseEndpoint)) {
 		const rawEndpoint = rawReverseEndpoint.trim();
 		if (!isValidGeoEndpoint(rawEndpoint))
-			return opts?.fallback === false ? null : coerced;
+			return providerResult ?? (opts?.fallback === false ? null : coerced);
 	}
 	const customEndpoint = isText(rawReverseEndpoint) ? rawReverseEndpoint.trim() : undefined;
 	const fallbackKey = getSpatialCacheKey(lat, lng, customEndpoint ?? 'default');
@@ -387,6 +405,10 @@ export async function reverseGeocode(
 				? {
 					...merged,
 					...providerResult,
+					city: isText(providerResult.city) ? providerResult.city : merged.city,
+					country: isText(providerResult.country) ? providerResult.country : merged.country,
+					subdivision: isText(providerResult.subdivision) ? providerResult.subdivision : merged.subdivision,
+					elevation: isNumber(providerResult.elevation) ? providerResult.elevation : merged.elevation,
 					timezone: isText(providerResult.timezone) ? providerResult.timezone : merged.timezone,
 				}
 				: merged;
@@ -457,7 +479,7 @@ export async function reverseGeocode(
 		// Graceful fallback to raw coerced coordinates on network/offline error
 	}
 
-	return coerced;
+	return providerResult ?? coerced;
 }
 
 /**
@@ -565,7 +587,11 @@ export const resolveGeoCoordinates = async (
 			sphere,
 		};
 
-		if ((lookup as any)[$reverseAttempted]) return base;
+		if ((lookup as any)[$reverseAttempted]) {
+			if ((lookup as any)[$reverseError] && (effectiveOpts.reverse === true || effectiveOpts.autoReverse === true))
+				throw (lookup as any)[$reverseError];
+			return base;
+		}
 		return enrichWithReverse(base, effectiveOpts);
 	}
 

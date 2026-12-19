@@ -5,14 +5,14 @@ All notable changes to the `@tempo-kit/plugin-geo` project will be documented in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.2] - 2026-12-19
+## [3.1.0] - 2026-12-19
 
 ### Added
 - **ISO 3166-2 `subdivision` Field (`mapper.core.ts`, `mapper.library.ts`)**: Added `subdivision` (e.g., `'US-NY'`, `'AU-NSW'`) to `GeoConfig`, `CoordinateInput`, `GEO_PROPERTIES`, `getStashedGeo()`, `reverseGeocode()` (from BigDataCloud's `principalSubdivisionCode`), and `reverseGeoCache`.
 - **Coordinate-to-TimeZone Resolution (`t.geoLocate`, `reverseGeocode`)**: Extracts IANA `timezone` from BigDataCloud's `localityInfo.informative` (`description === 'time zone'`) and caches it in the 2-decimal `BoundedCache`, with an inverted-sign `Etc/GMT±N` fallback for open-water BigDataCloud responses with no locality fields.
 
 ### Changed
-- **Default TimeZone Enrichment in `t.geoLocate()`**: When `setTimezone !== false` and no explicit `timezone` or `reverse` / `autoReverse` option is supplied, `t.geoLocate({ lat, lng })` now calls `reverseGeocode(..., { reverse: 'timezone' })` (which hits `api.bigdatacloud.net` unless a custom `GeoProvider` is configured). Pass `setTimezone: false`, `reverse: false`, or an explicit `timezone` to skip the network request.
+- **Default TimeZone Enrichment in `t.geoLocate()`**: When `setTimezone !== false` and no explicit `timezone` or `reverse` / `autoReverse` option is supplied, `t.geoLocate({ lat, lng })` now calls `reverseGeocode(..., { reverse: 'timezone' })` (which hits `api.bigdatacloud.net` unless a custom `GeoProvider` supplies `timezone`; if a custom provider omits `timezone`, it falls back to BigDataCloud unless `fallback: false` is set). Pass `setTimezone: false`, `reverse: false` (plus `autoReverse: false` if plugin options enable `autoReverse: true`), or an explicit `timezone` to skip the network request.
 - **Expanded Full Reverse Check (`enrichWithReverse`)**: `reverse: true` / `autoReverse: true` now also enriches when `subdivision` or `timezone` is missing.
 
 ## [3.0.1] - 2026-12-05
