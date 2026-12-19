@@ -780,3 +780,46 @@ describe('Tempo.format() refinements', () => {
   });
 })
 
+describe('Temporal plain types & static Tempo.format()', () => {
+  it('formats Temporal.PlainYearMonth via format() and Tempo.format()', () => {
+    const ym = Temporal.PlainYearMonth.from('2026-08');
+    expect(format(ym, '{yyyy}-{mm}')).toBe('2026-08');
+    expect(Tempo.format(ym, '{mmm} {yyyy}')).toBe('Aug 2026');
+  });
+
+  it('formats Temporal.PlainMonthDay (including Feb 29) via format() and Tempo.format()', () => {
+    const md = Temporal.PlainMonthDay.from('08-15');
+    expect(format(md, '{mm}-{dd}')).toBe('08-15');
+    expect(Tempo.format(md, '{mon} {dd:ord}')).toBe('August 15th');
+
+    const leapMd = Temporal.PlainMonthDay.from('02-29');
+    expect(format(leapMd, '{mm}-{dd}')).toBe('02-29');
+  });
+
+  it('formats Temporal.PlainTime via format() and Tempo.format()', () => {
+    const pt = Temporal.PlainTime.from('14:35:09');
+    expect(format(pt, '{hh}:{mi}:{ss}')).toBe('14:35:09');
+    expect(Tempo.format(pt, '{h12}:{mi} {mer}')).toBe('02:35 pm');
+  });
+
+  it('formats Temporal.PlainDate via Tempo.format() and inherits Tempo.extend() config', () => {
+    const pd = new Tempo('2026-08-15').toPlainDate();
+    expect(Tempo.format(pd, '{yyyy}-{mm}-{dd}')).toBe('2026-08-15');
+    expect(Tempo.format(pd).yearMonthDay).toBe('20260815');
+
+    const sb = Tempo.extend({ locale: 'fr-FR' });
+    expect(sb.format(pd, '{mon:locale}').toLowerCase()).toBe('août');
+
+    const enInstance = new Tempo('2026-08-15', { locale: 'en-US' });
+    expect(sb.format(enInstance, '{mon:locale}')).toBe('August');
+  });
+
+  it('formats boundary PlainYearMonth and non-ISO PlainMonthDay without losing day/monthCode', () => {
+    const minYm = Temporal.PlainYearMonth.from('-271821-04');
+    expect(format(minYm, '{yyyy}-{mm}')).toBe('-271821-04');
+
+    const islamicMd = Temporal.PlainMonthDay.from({ calendar: 'islamic-civil', monthCode: 'M12', day: 30 });
+    expect(format(islamicMd, '{dd}', { calendar: 'islamic-civil' })).toBe('30');
+  });
+});
+

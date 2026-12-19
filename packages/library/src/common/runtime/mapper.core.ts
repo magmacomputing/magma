@@ -28,6 +28,7 @@ export interface GeoLookupResult {
 	elevation?: number | undefined;
 	sphere?: GeoSphere | string | undefined;
 	country?: string | undefined;
+	subdivision?: string | undefined;
 	city?: string | undefined;
 	timezone?: string | undefined;
 	status?: string | undefined;
@@ -97,6 +98,8 @@ export interface GeoConfig {
 	readonly sphere?: GeoSphere | string | undefined;
 	/** ISO country code (e.g. 'US', 'AU') */
 	readonly country?: string | undefined;
+	/** ISO 3166-2 subdivision code (e.g. 'US-NY', 'AU-NSW') */
+	readonly subdivision?: string | undefined;
 	/** City or locality name */
 	readonly city?: string | undefined;
 	/** IANA Time Zone ID (e.g. 'Australia/Sydney') */
@@ -120,6 +123,7 @@ export interface CoordinateInput {
 	elevation?: number | undefined;
 	sphere?: GeoSphere | string | undefined;
 	country?: string | undefined;
+	subdivision?: string | undefined;
 	city?: string | undefined;
 	timezone?: string | undefined;
 	tz?: string | undefined;
@@ -146,6 +150,7 @@ export const GEO_PROPERTIES = [
 	'elevation',
 	'sphere',
 	'country',
+	'subdivision',
 	'city',
 	'timezone',
 	'tz',
@@ -235,6 +240,7 @@ export const assembleGeoConfig = (
 		longitude: nLng ?? lng,
 		...(sphere ? { sphere } : {}),
 		...(isText(meta?.city) ? { city: meta.city.trim() } : {}),
+		...(isText(meta?.subdivision) ? { subdivision: meta.subdivision.trim() } : {}),
 		...(isText(meta?.country) ? { country: meta.country.trim() } : {}),
 		...(elevation !== undefined ? { elevation } : {}),
 		...(isText(meta?.timezone) ? { timezone: meta.timezone.trim() } : {}),
@@ -294,6 +300,7 @@ export const coerceGeo = (input?: any): GeoConfig | undefined => {
 	const elevation = evaluate<number>(geo?.elevation, input.elevation, cfg?.elevation);
 	const sphere = evaluate<GeoSphere>(geo?.sphere, input.sphere, cfg?.sphere);
 	const country = evaluate<string>(geo?.country, input.country, cfg?.country);
+	const subdivision = evaluate<string>(geo?.subdivision, input.subdivision, cfg?.subdivision);
 	const city = evaluate<string>(geo?.city, input.city, cfg?.city);
 	const timezone = evaluate<string>(geo?.timezone, geo?.tz, input.timezone, input.tz, cfg?.timezone, cfg?.tz);
 
@@ -309,6 +316,7 @@ export const coerceGeo = (input?: any): GeoConfig | undefined => {
 	if (resolvedSphere) result.sphere = resolvedSphere;
 
 	if (isString(country)) result.country = country;
+	if (isString(subdivision)) result.subdivision = subdivision;
 	if (isString(city)) result.city = city;
 	if (isString(timezone)) result.timezone = timezone;
 
@@ -397,6 +405,7 @@ export const getStashedGeo = (keyOrOpts?: string | Record<string, any>): GeoConf
 					elevation,
 					sphere: parsed.sphere,
 					country: parsed.country,
+					subdivision: parsed.subdivision,
 					city: parsed.city,
 					timezone: parsed.timezone,
 				});

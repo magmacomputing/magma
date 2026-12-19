@@ -24,8 +24,9 @@ type TempoLiteConstructor = {
 	use(plugins: (t.PluginEntry | any)[], options?: t.Options): TempoLiteConstructor;
 	use(...args: any[]): TempoLiteConstructor;
 	init(options?: t.Options): TempoLiteConstructor;
-} & Omit<typeof BaseTempo, 'Interval' | 'use' | 'init'> & {
+} & Omit<typeof BaseTempo, 'Interval' | 'format' | 'use' | 'init'> & {
 	readonly Interval?: t.IntervalConstructor;
+	readonly format?: typeof BaseTempo.format;
 };
 
 export interface Tempo extends BaseTempo {}

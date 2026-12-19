@@ -190,7 +190,17 @@ export const GeoPlugin: TempoPlugin<GeoPluginOptions> = definePlugin({
 			const effectiveOpts = getEffectiveOptions(opts, this);
 			const setTimezone = effectiveOpts?.setTimezone !== false;
 			const setLocale = effectiveOpts?.setLocale ?? true;
-			const coords = await resolveGeoCoordinates(this, effectiveOpts);
+			const callSiteGeo = coerceGeo(opts) ?? {};
+			const hasCallSiteCoords = isNumber(callSiteGeo.latitude) && isNumber(callSiteGeo.longitude);
+			const explicitCallSiteTz = isText(callSiteGeo.timezone)
+				? callSiteGeo.timezone
+				: (isText(opts?.timezone ?? opts?.tz) ? (opts?.timezone ?? opts?.tz) : undefined);
+			const resolveTarget: any = hasCallSiteCoords ? callSiteGeo : this;
+			const reverseConfigured = effectiveOpts?.reverse !== undefined || effectiveOpts?.autoReverse !== undefined;
+			const resolveOpts = setTimezone && !explicitCallSiteTz && !reverseConfigured
+				? { ...effectiveOpts, reverse: 'timezone' }
+				: effectiveOpts;
+			const coords = await resolveGeoCoordinates(resolveTarget, resolveOpts);
 			if (coords) {
 				const existingGeo = isObject(this.config.geo) ? this.config.geo : {};
 

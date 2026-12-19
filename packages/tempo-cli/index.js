@@ -61,6 +61,24 @@ switch (command) {
 		await reviewLimit(args);
 		break;
 	}
+	case 'npm-stats':
+	case 'npm:stats': {
+		const { npmStats } = await import('./commands/npm-stats.js');
+		await npmStats(args);
+		break;
+	}
+	case 'npm-drift':
+	case 'npm:drift': {
+		const { npmDrift } = await import('./commands/npm-drift.js');
+		await npmDrift(args);
+		break;
+	}
+	case 'npm-trend':
+	case 'npm:trend': {
+		const { npmTrend } = await import('./commands/npm-trend.js');
+		await npmTrend(args);
+		break;
+	}
 	case '-h':
 	case '--help':
 	case 'help':
@@ -82,6 +100,9 @@ Available Commands:
   review-pr          Fetch unresolved CodeRabbit review findings from the open PR
   review-local       Read saved local CodeRabbit findings (CLI & VS Code Extension)
   review-limit       Check local review history and hourly sliding window limits
+  npm-stats          Report 7d and 30d npm download totals across workspace packages
+  npm-drift          Compare local versions against npm latest, age, size, and file count
+  npm-trend          Show 30d daily median/peak downloads and 14d sparklines
 `);
 		break;
 	default:
