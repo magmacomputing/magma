@@ -155,8 +155,12 @@ export function format(obj: any, fmt: string | symbol, options?: any): string;
  * formatter or custom token callback errors, and Intl errors when no fallback succeeds also propagate.
  */
 export function format(obj?: any, fmt?: any, options?: any): any {
+	return formatWithHostConfig(obj, fmt, options);
+}
+
+function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: any): any {
 	const state = getRuntime().state;
-	const baseConfig = isTempo(obj) ? obj.config : state?.config;
+	const baseConfig = isTempo(obj) ? obj.config : (hostConfig ?? state?.config);
 	let config = baseConfig;
 	if (isObject(fmt) && isUndefined(options)) {
 		options = fmt;
@@ -264,7 +268,7 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 				return getDTF(config?.locale, fallbackOptions).format(zdt.epochMilliseconds);
 			}
 		}
-		return delegator(formats, (prop) => format(zdt, prop));
+		return delegator(formats, (prop) => formatWithHostConfig(zdt, prop, undefined, hostConfig));
 	}
 
 	if (!isZonedDateTime(zdt)) return '';
@@ -935,10 +939,7 @@ export const FormatModule: Tempo.Module = defineInterpreterModule(
 	{
 		format(this: any, obj?: any, fmt?: any, options?: any) {
 			const hostCfg = this?.[$Internal]?.()?.config;
-			if (!hostCfg) return format(obj, fmt, options);
-			const isOptsOnly = isObject(fmt) && isUndefined(options);
-			const mergedOpts = isOptsOnly ? { ...hostCfg, ...fmt } : { ...hostCfg, ...options };
-			return isOptsOnly ? format(obj, mergedOpts) : format(obj, fmt, mergedOpts);
+			return formatWithHostConfig(obj, fmt, options, hostCfg);
 		},
 	},
 );

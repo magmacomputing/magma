@@ -805,9 +805,13 @@ describe('Temporal plain types & static Tempo.format()', () => {
   it('formats Temporal.PlainDate via Tempo.format() and inherits Tempo.extend() config', () => {
     const pd = new Tempo('2026-08-15').toPlainDate();
     expect(Tempo.format(pd, '{yyyy}-{mm}-{dd}')).toBe('2026-08-15');
+    expect(Tempo.format(pd).yearMonthDay).toBe('20260815');
 
     const sb = Tempo.extend({ locale: 'fr-FR' });
     expect(sb.format(pd, '{mon:locale}').toLowerCase()).toBe('août');
+
+    const enInstance = new Tempo('2026-08-15', { locale: 'en-US' });
+    expect(sb.format(enInstance, '{mon:locale}')).toBe('August');
   });
 
   it('formats boundary PlainYearMonth and non-ISO PlainMonthDay without losing day/monthCode', () => {
@@ -815,7 +819,7 @@ describe('Temporal plain types & static Tempo.format()', () => {
     expect(format(minYm, '{yyyy}-{mm}')).toBe('-271821-04');
 
     const islamicMd = Temporal.PlainMonthDay.from({ calendar: 'islamic-civil', monthCode: 'M12', day: 30 });
-    expect(format(islamicMd, '{dd}')).toBe('30');
+    expect(format(islamicMd, '{dd}', { calendar: 'islamic-civil' })).toBe('30');
   });
 });
 

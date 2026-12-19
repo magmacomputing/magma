@@ -369,8 +369,8 @@ export async function reverseGeocode(
 				longitude: lng,
 				sphere: resolveSphere(cachedFallback.sphere, lat),
 				elevation: isNumber(cachedFallback.elevation) ? cachedFallback.elevation : coerced.elevation,
-				subdivision: isString(coerced.subdivision) ? coerced.subdivision : cachedFallback.subdivision,
-				timezone: isString(coerced.timezone) ? coerced.timezone : cachedFallback.timezone,
+				subdivision: isText(coerced.subdivision) ? coerced.subdivision : cachedFallback.subdivision,
+				timezone: isText(coerced.timezone) ? coerced.timezone : cachedFallback.timezone,
 			};
 		}
 	}
