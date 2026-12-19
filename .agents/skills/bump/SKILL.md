@@ -39,7 +39,7 @@ When invoked with a package argument (e.g. `/bump tempo`, `/bump celestial`, `/b
 
 3. **Release Notes (for Tempo - `/bump tempo`)**:
    - If bumping `tempo-kit`, update the active release notes document (e.g. `packages/tempo/doc/8-project-and-support/releases/v4.x.md` or `v5.x.md`) using the section action selected in Step 0 (**update in place**, **merge/rename**, or **prepend a new** release block).
-   - **Placement**: Always prepend the new release block directly at the top of the release document (immediately below the `# 📜 Version X.x History` title), so latest releases appear first for GitHub Pages readers. Never use draft or "in-flight" markers.
+   - **Placement**: When prepending a new release block, place it directly at the top of the release document (immediately below the `# 📜 Version X.x History` title) so latest releases appear first for GitHub Pages readers; for **update in place** or **merge/rename** actions, keep the existing block at the top of the document. Never use draft or "in-flight" markers.
    - **Tone**: Adopt a relaxed, approachable developer tone (in contrast to the strict, formal, low-level technical format of `CHANGELOG.md`). Focus on developer experience, why changes matter, and migration ease.
    - **CodeRabbit Summary Integration**:
      - When a GitHub PR is active, query the CodeRabbit release summary via `gh`:

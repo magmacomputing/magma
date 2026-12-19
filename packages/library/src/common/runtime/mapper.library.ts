@@ -318,17 +318,22 @@ export async function reverseGeocode(
 	const key = getSpatialCacheKey(lat, lng, opts);
 	const useCache = opts?.refresh !== true;
 
+	let providerResult: GeoConfig | undefined;
 	if (useCache) {
 		const cached = reverseGeoCache.get(key);
 		if (cached) {
-			return applyCoercedOverrides(cached, coerced, lat, lng);
+			const merged = applyCoercedOverrides(cached, coerced, lat, lng);
+			if (opts?.reverse === 'timezone' && !isText(merged.timezone) && opts?.fallback !== false) {
+				providerResult = merged;
+			} else {
+				return merged;
+			}
 		}
 	}
 
-	let providerResult: GeoConfig | undefined;
 	const hasExplicitProvider = hasOwn(opts, 'provider');
 	const provider = hasExplicitProvider ? opts?.provider : getGeoProvider();
-	if (provider && isFunction(provider.reverseGeocode)) {
+	if (!providerResult && provider && isFunction(provider.reverseGeocode)) {
 		try {
 			const res = await provider.reverseGeocode(coerced, opts);
 			if (res && isObject(res)) {
@@ -424,7 +429,8 @@ export async function reverseGeocode(
 				: (isText(data.countryName) ? data.countryName.trim() : undefined);
 			const extractedSubdivision = isText(data.principalSubdivisionCode) ? data.principalSubdivisionCode.trim() : undefined;
 			const hasLocality = isText(city) || isText(country) || isText(extractedSubdivision);
-			const extractedTimezone = extractBigDataCloudTimezone(data) ?? (hasLocality ? undefined : oceanTimezoneFallback(lng));
+			const isBigDataCloudOpenWater = !customEndpoint && isObject(data.localityInfo) && !hasLocality;
+			const extractedTimezone = extractBigDataCloudTimezone(data) ?? (isBigDataCloudOpenWater ? oceanTimezoneFallback(lng) : undefined);
 			const subdivision = isText(coerced.subdivision) ? coerced.subdivision : extractedSubdivision;
 			const timezone = isText(coerced.timezone) ? coerced.timezone : extractedTimezone;
 
@@ -492,7 +498,13 @@ async function enrichWithReverse(
 	if (!wantFullReverse && wantTzOnly && isText(base.timezone)) return base;
 	if (wantFullReverse && base.city && base.country && base.subdivision && base.timezone) return base;
 
-	const reversed = await reverseGeocode(base, effectiveOpts);
+	let reversed: GeoConfig | null;
+	try {
+		reversed = await reverseGeocode(base, effectiveOpts);
+	} catch (err) {
+		if (!wantFullReverse && wantTzOnly) return base;
+		throw err;
+	}
 	if (!reversed) return base;
 
 	return {
