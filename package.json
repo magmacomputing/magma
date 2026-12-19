@@ -92,6 +92,6 @@
     "esbuild@0.28.2": true
   },
   "dependencies": {
-    "typedoc": "^0.23.25"
+    "typedoc": "^0.28.20"
   }
 }
