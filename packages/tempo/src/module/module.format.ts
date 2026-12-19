@@ -268,7 +268,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				return getDTF(config?.locale, fallbackOptions).format(zdt.epochMilliseconds);
 			}
 		}
-		return delegator(formats, (prop) => formatWithHostConfig(zdt, prop, undefined, hostConfig));
+		return delegator(formats, (prop) => formatWithHostConfig(isTempo(obj) ? obj : zdt, prop, undefined, hostConfig));
 	}
 
 	if (!isZonedDateTime(zdt)) return '';
