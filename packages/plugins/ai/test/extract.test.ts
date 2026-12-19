@@ -1,4 +1,5 @@
 import { Tempo } from 'tempo-kit';
+import { spies } from '../../../library/test/support/console-spy.js';
 import {
 	extractAI,
 	initAI,
@@ -13,9 +14,6 @@ describe('AI Extract Plugin (extractAI)', () => {
 	beforeEach(async () => {
 		resetAI();
 		Tempo.cache.clear();
-		vi.spyOn(console, 'warn').mockImplementation(() => { });
-		vi.spyOn(console, 'error').mockImplementation(() => { });
-		vi.spyOn(console, 'log').mockImplementation(() => { });
 		await initAI({ remoteConfigUrl: false, providers: [{ id: 'groq', key: 'mock-key-for-unit-testing' }] });
 	});
 
@@ -447,7 +445,6 @@ describe('AI Extract Plugin (extractAI)', () => {
 	});
 
 	it('should log isDebug warnings for malformed cache items or provider events without changing control flow', async () => {
-		const warnSpy = vi.spyOn(console, 'warn');
 		const customAdapter: AiCacheAdapter = {
 			get: vi.fn(async () => JSON.stringify({
 				events: [{ label: 'Malformed', start: null }],
@@ -461,7 +458,7 @@ describe('AI Extract Plugin (extractAI)', () => {
 			cacheAdapter: customAdapter,
 		});
 		expect(result.events).toHaveLength(0);
-		expect(warnSpy).toHaveBeenCalledWith(
+		expect(spies.warn).toHaveBeenCalledWith(
 			expect.stringContaining('[tempo-plugin-ai:extract] Failed to rehydrate cached event:'),
 			expect.anything(),
 		);
@@ -483,7 +480,7 @@ describe('AI Extract Plugin (extractAI)', () => {
 			force: true,
 		});
 		expect(providerResult.events).toHaveLength(0);
-		expect(warnSpy).toHaveBeenCalledWith(
+		expect(spies.warn).toHaveBeenCalledWith(
 			expect.stringContaining("[tempo-plugin-ai:extract] Failed to parse event from provider 'groq':"),
 			expect.anything(),
 		);

@@ -48,20 +48,15 @@ describe('isSameFiscalQuarter', () => {
 		const FiscalTempo = Tempo.extend();
 		FiscalTempo.use(FiscalTerm);
 
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		try {
-			const tConfigured = new FiscalTempo('2026-07-15', { pluginOptions: { fiscal: { startMonth: 7 } } });
-			const tUnconfigured = new FiscalTempo('2026-08-15', { locale: 'en' });
+		const tConfigured = new FiscalTempo('2026-07-15', { pluginOptions: { fiscal: { startMonth: 7 } } });
+		const tUnconfigured = new FiscalTempo('2026-08-15', { locale: 'en' });
 
-			expect(() => isSameFiscalQuarter(tConfigured, tUnconfigured)).toThrow(
-				/FiscalTerm resolved for only one date/
-			);
-			expect(() => isSameFiscalQuarter(tUnconfigured, tConfigured)).toThrow(
-				/FiscalTerm resolved for only one date/
-			);
-		} finally {
-			warnSpy.mockRestore();
-		}
+		expect(() => isSameFiscalQuarter(tConfigured, tUnconfigured)).toThrow(
+			/FiscalTerm resolved for only one date/
+		);
+		expect(() => isSameFiscalQuarter(tUnconfigured, tConfigured)).toThrow(
+			/FiscalTerm resolved for only one date/
+		);
 	});
 
 	it('should return true for dates in the same ISO quarter even across differing time zones', () => {

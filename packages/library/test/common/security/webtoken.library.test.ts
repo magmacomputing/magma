@@ -182,60 +182,40 @@ describe('webtoken.library', () => {
 		});
 
 		it('rejects unsupported algorithms gracefully', async () => {
-			const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-			try {
-				const payload = { sub: 'unsupported_test' };
-				await expect(signJWS(payload, 'secret', { alg: 'NONE' as any })).rejects.toThrow('Unsupported algorithm "NONE"');
-			} finally {
-				errorSpy.mockRestore();
-			}
+			const payload = { sub: 'unsupported_test' };
+			await expect(signJWS(payload, 'secret', { alg: 'NONE' as any })).rejects.toThrow('Unsupported algorithm "NONE"');
 		});
 
 		it('refuses to use asymmetric PEM key as HMAC secret in signJWS', async () => {
-			const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-			try {
-				const payload = { sub: 'attacker', role: 'admin' };
-				await expect(signJWS(payload, publicPem, { alg: 'HS256', typ: 'JWT' })).rejects.toThrow(
-					new TypeError('WebToken: Refusing to use asymmetric PEM key as HMAC secret')
-				);
-				await expect(signJWS(payload, privatePem, { alg: 'HS384', typ: 'JWT' })).rejects.toThrow(
-					new TypeError('WebToken: Refusing to use asymmetric PEM key as HMAC secret')
-				);
-				await expect(signJWS(payload, publicPem, { alg: 'HS512', typ: 'JWT' })).rejects.toThrow(
-					new TypeError('WebToken: Refusing to use asymmetric PEM key as HMAC secret')
-				);
-			} finally {
-				errorSpy.mockRestore();
-			}
+			const payload = { sub: 'attacker', role: 'admin' };
+			await expect(signJWS(payload, publicPem, { alg: 'HS256', typ: 'JWT' })).rejects.toThrow(
+				new TypeError('WebToken: Refusing to use asymmetric PEM key as HMAC secret')
+			);
+			await expect(signJWS(payload, privatePem, { alg: 'HS384', typ: 'JWT' })).rejects.toThrow(
+				new TypeError('WebToken: Refusing to use asymmetric PEM key as HMAC secret')
+			);
+			await expect(signJWS(payload, publicPem, { alg: 'HS512', typ: 'JWT' })).rejects.toThrow(
+				new TypeError('WebToken: Refusing to use asymmetric PEM key as HMAC secret')
+			);
 		});
 
 		it('rejects algorithm confusion attack in verifyJWS when public PEM is used as HMAC secret', async () => {
-			const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-			try {
-				const payload = { sub: 'attacker', role: 'admin' };
-				const hmacToken = await signJWS(payload, 'symmetric-secret', { alg: 'HS256', typ: 'JWT' });
+			const payload = { sub: 'attacker', role: 'admin' };
+			const hmacToken = await signJWS(payload, 'symmetric-secret', { alg: 'HS256', typ: 'JWT' });
 
-				expect(await verifyJWS(hmacToken, publicPem, 'RS256')).toBe(false);
-				expect(await verifyJWS(hmacToken, publicPem, '' as any)).toBe(false);
-			} finally {
-				errorSpy.mockRestore();
-			}
+			expect(await verifyJWS(hmacToken, publicPem, 'RS256')).toBe(false);
+			expect(await verifyJWS(hmacToken, publicPem, '' as any)).toBe(false);
 		});
 
 		it('rejects tokens with missing, empty, or non-string alg header in verifyJWS', async () => {
-			const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-			try {
-				const noAlgToken = makeToken({ typ: 'JWT' }, { sub: 'user_1' });
-				expect(await verifyJWS(noAlgToken, keyPair.publicKey, 'RS256')).toBe(false);
+			const noAlgToken = makeToken({ typ: 'JWT' }, { sub: 'user_1' });
+			expect(await verifyJWS(noAlgToken, keyPair.publicKey, 'RS256')).toBe(false);
 
-				const emptyAlgToken = makeToken({ alg: '', typ: 'JWT' }, { sub: 'user_1' });
-				expect(await verifyJWS(emptyAlgToken, keyPair.publicKey, 'RS256')).toBe(false);
+			const emptyAlgToken = makeToken({ alg: '', typ: 'JWT' }, { sub: 'user_1' });
+			expect(await verifyJWS(emptyAlgToken, keyPair.publicKey, 'RS256')).toBe(false);
 
-				const nonStringAlgToken = makeToken({ alg: 123, typ: 'JWT' }, { sub: 'user_1' });
-				expect(await verifyJWS(nonStringAlgToken, keyPair.publicKey, 'RS256')).toBe(false);
-			} finally {
-				errorSpy.mockRestore();
-			}
+			const nonStringAlgToken = makeToken({ alg: 123, typ: 'JWT' }, { sub: 'user_1' });
+			expect(await verifyJWS(nonStringAlgToken, keyPair.publicKey, 'RS256')).toBe(false);
 		});
 
 		it('normalizes headers.alg to RS256 in signJWS if alg is omitted from headers', async () => {

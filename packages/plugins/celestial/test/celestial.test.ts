@@ -1,4 +1,5 @@
 import { Tempo } from 'tempo-kit';
+import { spies } from '../../../library/test/support/console-spy.js';
 import { CelestialPlugin, SolarTerm, LunarTerm, TidalTerm, HALF_DAY_MS } from '../src/index.js';
 
 describe('CelestialPlugin (Solar & Lunar Terms)', () => {
@@ -187,23 +188,19 @@ describe('CelestialPlugin (Solar & Lunar Terms)', () => {
 	});
 
 	it('emits developer warning when geo is missing', () => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const t = new Tempo('2026-06-21T12:00:00Z');
 		
 		expect(t.term.sun).toBeNull();
-		expect(warnSpy).toHaveBeenCalledWith(
+		expect(spies.warn).toHaveBeenCalledWith(
 			expect.stringContaining("CelestialPlugin: Valid 'geo' coordinates")
 		);
-		warnSpy.mockRestore();
 	});
 
 	it('suppresses developer warning when silent is true', () => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const t = new Tempo('2026-06-21T12:00:00Z', { silent: true });
 		
 		expect(t.term.sun).toBeNull();
-		expect(warnSpy).not.toHaveBeenCalled();
-		warnSpy.mockRestore();
+		expect(spies.warn).not.toHaveBeenCalled();
 	});
 });
 

@@ -1,25 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Logger, isLogger, LOG, parseLogLevel } from '#library/logger.class.js';
 import { sym } from '#library/symbol.library.js';
+import { spies } from '../../support/console-spy.js';
 
 describe('Logger Class', () => {
-	let consoleSpy: any;
-
-	beforeEach(() => {
-		consoleSpy = {
-			log: vi.spyOn(console, 'log').mockImplementation(() => {}),
-			info: vi.spyOn(console, 'info').mockImplementation(() => {}),
-			warn: vi.spyOn(console, 'warn').mockImplementation(() => {}),
-			error: vi.spyOn(console, 'error').mockImplementation(() => {}),
-			debug: vi.spyOn(console, 'debug').mockImplementation(() => {}),
-			trace: vi.spyOn(console, 'trace').mockImplementation(() => {})
-		};
-	});
-
-	afterEach(() => {
-		vi.restoreAllMocks();
-	});
-
 	it('identifies as an authentic Logger via @Branded', () => {
 		const logger = new Logger('Test');
 		expect(Logger.isLogger(logger)).toBe(true);
@@ -43,15 +26,15 @@ describe('Logger Class', () => {
 	it('should format namespace correctly', () => {
 		const logger = new Logger('Test');
 		logger.info('Hello');
-		expect(consoleSpy.info).toHaveBeenCalledWith('[Test] Hello');
+		expect(spies.info).toHaveBeenCalledWith('[Test] Hello');
 	});
 
 	it('should respect default level boundaries', () => {
 		const logger = new Logger('Test', LOG.Warn);
 		logger.info('Should not print');
 		logger.error('Should print');
-		expect(consoleSpy.info).not.toHaveBeenCalled();
-		expect(consoleSpy.error).toHaveBeenCalledWith('[Test] Should print');
+		expect(spies.info).not.toHaveBeenCalled();
+		expect(spies.error).toHaveBeenCalledWith('[Test] Should print');
 	});
 
 	it('should respect inline config overrides', () => {
@@ -59,13 +42,13 @@ describe('Logger Class', () => {
 		// Normally debug wouldn't print on Error level, but we override it via config
 		const config = { [sym.$LogConfig]: true, debug: 'trace' };
 		logger.debug(config, 'Inline debug');
-		expect(consoleSpy.debug).toHaveBeenCalledWith('[Test] Inline debug');
+		expect(spies.debug).toHaveBeenCalledWith('[Test] Inline debug');
 	});
 
 	it('should suppress output when silent is true', () => {
 		const logger = new Logger('Test', LOG.Trace);
 		const config = { [sym.$LogConfig]: true, silent: true };
 		logger.error(config, 'Fatal error');
-		expect(consoleSpy.error).not.toHaveBeenCalled();
+		expect(spies.error).not.toHaveBeenCalled();
 	});
 });

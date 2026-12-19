@@ -6,8 +6,6 @@ Tempo.use(ParseModule);
 
 describe('AI Schedule Plugin (scheduleAI)', () => {
 	beforeEach(async () => {
-		vi.spyOn(console, 'warn').mockImplementation(() => { });
-		vi.spyOn(console, 'log').mockImplementation(() => { });
 		await initAI({ remoteConfigUrl: false, providers: [{ id: 'groq', key: 'mock-key-for-unit-testing' }] });
 	});
 

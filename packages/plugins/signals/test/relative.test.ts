@@ -91,12 +91,7 @@ describe('toRelativeSignal()', () => {
 	});
 
 	it('throws for invalid temporal targets', () => {
-		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		try {
-			expect(() => toRelativeSignal('not-a-valid-date')).toThrow();
-		} finally {
-			errorSpy.mockRestore();
-		}
+		expect(() => toRelativeSignal('not-a-valid-date')).toThrow();
 	});
 
 	it.each([

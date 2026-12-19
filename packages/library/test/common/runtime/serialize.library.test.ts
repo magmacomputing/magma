@@ -363,67 +363,47 @@ describe('serialize.library', () => {
 		});
 
 		it('should reject unsigned strings when requireSigned: true', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const plainStr = stringify({ safe: true });
-				expect(plainStr.startsWith('$sig:')).toBe(false);
+			const plainStr = stringify({ safe: true });
+			expect(plainStr.startsWith('$sig:')).toBe(false);
 
-				// Rejects unsigned string and returns it raw without parsing
-				const rejected = objectify<any>(plainStr, { requireSigned: true });
-				expect(rejected).toBe(plainStr);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			// Rejects unsigned string and returns it raw without parsing
+			const rejected = objectify<any>(plainStr, { requireSigned: true });
+			expect(rejected).toBe(plainStr);
 		});
 
 		it('should reject tampered signed payloads', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const secret = 'test-secret';
-				const data = { role: 'user' };
-				const signedStr = stringify(data, { signed: true, secret });
+			const secret = 'test-secret';
+			const data = { role: 'user' };
+			const signedStr = stringify(data, { signed: true, secret });
 
-				// Tamper payload
-				const tampered = signedStr.replace('user', 'admin');
-				const rejected = objectify<any>(tampered, { secret });
-				expect(rejected).toBe(tampered);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			// Tamper payload
+			const tampered = signedStr.replace('user', 'admin');
+			const rejected = objectify<any>(tampered, { secret });
+			expect(rejected).toBe(tampered);
 		});
 
 		it('should throw when throwOnError: true on verification failure or unsigned input', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const secret = 'test-secret';
-				const signedStr = stringify({ role: 'user' }, { signed: true, secret });
-				const tampered = signedStr.replace('user', 'admin');
+			const secret = 'test-secret';
+			const signedStr = stringify({ role: 'user' }, { signed: true, secret });
+			const tampered = signedStr.replace('user', 'admin');
 
-				expect(() => objectify(tampered, { secret, throwOnError: true })).toThrow(/signature verification failed/);
-				expect(() => objectify(signedStr, { throwOnError: true })).toThrow(/requires an explicit secret/);
-				expect(() => objectify('{"plain":true}', { requireSigned: true, throwOnError: true })).toThrow(/rejected by requireSigned/);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			expect(() => objectify(tampered, { secret, throwOnError: true })).toThrow(/signature verification failed/);
+			expect(() => objectify(signedStr, { throwOnError: true })).toThrow(/requires an explicit secret/);
+			expect(() => objectify('{"plain":true}', { requireSigned: true, throwOnError: true })).toThrow(/rejected by requireSigned/);
 		});
 
 		it('should support custom secret for signed stringify and verified objectify', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const secret = 'custom-test-secret';
-				const data = { key: 'val' };
-				const signedStr = stringify(data, { signed: true, secret });
+			const secret = 'custom-test-secret';
+			const data = { key: 'val' };
+			const signedStr = stringify(data, { signed: true, secret });
 
-				// Succeeds with matching secret
-				const verified = objectify<any>(signedStr, { secret });
-				expect(verified.key).toBe('val');
+			// Succeeds with matching secret
+			const verified = objectify<any>(signedStr, { secret });
+			expect(verified.key).toBe('val');
 
-				// Rejects with wrong secret
-				const wrongSecret = objectify<any>(signedStr, { secret: 'wrong-secret' });
-				expect(wrongSecret).toBe(signedStr);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			// Rejects with wrong secret
+			const wrongSecret = objectify<any>(signedStr, { secret: 'wrong-secret' });
+			expect(wrongSecret).toBe(signedStr);
 		});
 
 		it('should retain verified state during quoted retry when requireSigned: true', () => {
@@ -511,16 +491,11 @@ describe('serialize.library', () => {
 		});
 
 		it('should reject appended payloads on signed strings (cryptographic MAC)', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const secret = 'mac-secret';
-				const signed = stringify('hello', { signed: true, secret });
-				const appended = `${signed}!`;
-				expect(objectify(appended, { secret })).toBe(appended);
-				expect(() => objectify(appended, { secret, throwOnError: true })).toThrow(/signature verification failed/);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			const secret = 'mac-secret';
+			const signed = stringify('hello', { signed: true, secret });
+			const appended = `${signed}!`;
+			expect(objectify(appended, { secret })).toBe(appended);
+			expect(() => objectify(appended, { secret, throwOnError: true })).toThrow(/signature verification failed/);
 		});
 
 		it('should preserve symbol-keyed plain objects and literal ~y@@(...) strings in storageReplacer/storageReviver', () => {
@@ -541,12 +516,7 @@ describe('serialize.library', () => {
 			expect(() => JSON.stringify({ [dupA]: 1, [dupB]: 2 }, storageReplacer)).toThrow(/duplicate local symbol key/);
 			expect(() => stringify({ [dupA]: 1, [dupB]: 2 })).toThrow(/duplicate encoded property key/);
 			expect(() => stringify(new WeakMap())).toThrow(TypeError);
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				expect(() => objectify({}, { requireSigned: true, throwOnError: true })).toThrow(/non-string input rejected/);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			expect(() => objectify({}, { requireSigned: true, throwOnError: true })).toThrow(/non-string input rejected/);
 		});
 
 		it('should register anonymous constructors idempotently by Symbol.toStringTag', () => {
@@ -572,30 +542,25 @@ describe('serialize.library', () => {
 		});
 
 		it('should version HMAC envelopes as $sig:v2: and guard legacy 16-char signatures behind allowLegacySignature', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const secret = 'test-secret';
-				const v2 = stringify({ id: 1 }, { signed: true, secret });
-				expect(v2.startsWith('$sig:v2:')).toBe(true);
-				expect(objectify<any>(v2, { requireSigned: true, secret })).toEqual({ id: 1 });
+			const secret = 'test-secret';
+			const v2 = stringify({ id: 1 }, { signed: true, secret });
+			expect(v2.startsWith('$sig:v2:')).toBe(true);
+			expect(objectify<any>(v2, { requireSigned: true, secret })).toEqual({ id: 1 });
 
-				const payload = '{"id":1}';
-				let h1 = 0x811c9dc5;
-				let h2 = 0x9e3779b9;
-				const input = `${secret}:${payload}`;
-				for (let i = 0; i < input.length; i++) {
-					const c = input.charCodeAt(i);
-					h1 = Math.imul(h1 ^ c, 0x01000193);
-					h2 = Math.imul(h2 ^ c, 0x85ebca6b);
-				}
-				const legacySig = (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
-				const legacy = `$sig:${legacySig}:${payload}`;
-
-				expect(() => objectify(legacy, { requireSigned: true, secret, throwOnError: true })).toThrow(/signature verification failed/);
-				expect(objectify<any>(legacy, { secret, allowLegacySignature: true })).toEqual({ id: 1 });
-			} finally {
-				warnSpy.mockRestore();
+			const payload = '{"id":1}';
+			let h1 = 0x811c9dc5;
+			let h2 = 0x9e3779b9;
+			const input = `${secret}:${payload}`;
+			for (let i = 0; i < input.length; i++) {
+				const c = input.charCodeAt(i);
+				h1 = Math.imul(h1 ^ c, 0x01000193);
+				h2 = Math.imul(h2 ^ c, 0x85ebca6b);
 			}
+			const legacySig = (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+			const legacy = `$sig:${legacySig}:${payload}`;
+
+			expect(() => objectify(legacy, { requireSigned: true, secret, throwOnError: true })).toThrow(/signature verification failed/);
+			expect(objectify<any>(legacy, { secret, allowLegacySignature: true })).toEqual({ id: 1 });
 		});
 	});
 
