@@ -358,10 +358,10 @@ export async function reverseGeocode(
 				const result = assembleGeoConfig({ lat, lng }, {
 					sphere: res.sphere,
 					city: res.city,
-					subdivision: isText(res.subdivision) ? res.subdivision : coerced.subdivision,
+					subdivision: isText(coerced.subdivision) ? coerced.subdivision.trim() : res.subdivision,
 					country: res.country,
 					elevation: isNumber(res.elevation) ? res.elevation : coerced.elevation,
-					timezone: isText(res.timezone) ? res.timezone : coerced.timezone,
+					timezone: isText(coerced.timezone) ? coerced.timezone.trim() : res.timezone,
 				});
 
 				const cachePayload = assembleGeoConfig({ lat, lng }, {
@@ -588,7 +588,7 @@ export const resolveGeoCoordinates = async (
 		};
 
 		if ((lookup as any)[$reverseAttempted]) {
-			if ((lookup as any)[$reverseError] && (effectiveOpts.reverse === true || effectiveOpts.autoReverse === true))
+			if (Object.hasOwn(lookup, $reverseError) && (effectiveOpts.reverse === true || effectiveOpts.autoReverse === true))
 				throw (lookup as any)[$reverseError];
 			return base;
 		}
