@@ -19,22 +19,33 @@ const props = withDefaults(
 
 const isActive = ref(false);
 
+const manifestSnippet = computed(() => {
+  const entry = (DEFAULT_SNIPPETS as Record<string, { code: string }>)[props.plugin];
+  return entry?.code;
+});
+
 const activeSnippet = computed(() => {
   if (props.snippet && props.snippet.trim().length > 0) return props.snippet.trim();
-  const entry = (DEFAULT_SNIPPETS as Record<string, { code: string }>)[props.plugin];
-  return entry?.code ?? `// ⚡ Interactive Demo for ${props.plugin}\nconst t = new Tempo();\nconsole.log(t.format('{yyyy}-{mm}-{dd}'));\nreturn t.iso;`;
+  return manifestSnippet.value ?? `// ⚡ Interactive Demo for ${props.plugin}\nconst t = new Tempo();\nconsole.log(t.format('{yyyy}-{mm}-{dd}'));\nreturn t.iso;`;
+});
+
+const codeHash = computed(() => {
+  const custom = props.snippet?.trim();
+  if (custom && custom !== manifestSnippet.value?.trim())
+    return `#code=${btoa(encodeURIComponent(custom))}`;
+  if (!manifestSnippet.value && activeSnippet.value)
+    return `#code=${btoa(encodeURIComponent(activeSnippet.value))}`;
+  return '';
 });
 
 const iframeSrc = computed(() => {
   const base = withBase('/repl/index.html');
-  const codeParam = activeSnippet.value ? `#code=${btoa(encodeURIComponent(activeSnippet.value))}` : '';
-  return `${base}?embed=true&plugin=${encodeURIComponent(props.plugin)}${codeParam}`;
+  return `${base}?embed=true&plugin=${encodeURIComponent(props.plugin)}${codeHash.value}`;
 });
 
 const fullReplLink = computed(() => {
   const base = withBase('/repl/index.html');
-  const codeParam = activeSnippet.value ? `#code=${btoa(encodeURIComponent(activeSnippet.value))}` : '';
-  return `${base}?plugin=${encodeURIComponent(props.plugin)}${codeParam}`;
+  return `${base}?plugin=${encodeURIComponent(props.plugin)}${codeHash.value}`;
 });
 
 function launchRepl() {

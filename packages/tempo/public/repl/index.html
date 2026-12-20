@@ -1035,9 +1035,11 @@
 
 		function updateEmbedFullLink() {
 			if (embedOpenFullBtn && codeEditor) {
-				const encoded = btoa(encodeURIComponent(codeEditor.value));
 				const base = window.location.origin + window.location.pathname.replace(/\/repl\/.*$/, '/repl/index.html');
-				embedOpenFullBtn.href = `${base}${pluginParam ? '?plugin=' + encodeURIComponent(pluginParam) : ''}#code=${encoded}`;
+				const query = pluginParam ? '?plugin=' + encodeURIComponent(pluginParam) : '';
+				const matchesManifest = activeSnippetMeta?.code && codeEditor.value.trim() === activeSnippetMeta.code.trim();
+				const hash = matchesManifest ? '' : `#code=${btoa(encodeURIComponent(codeEditor.value))}`;
+				embedOpenFullBtn.href = `${base}${query}${hash}`;
 			}
 		}
 
