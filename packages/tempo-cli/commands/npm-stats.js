@@ -5,12 +5,18 @@ async function fetchDownloads(pkgName, period) {
 	return typeof data?.downloads === 'number' ? data.downloads : null;
 }
 
+async function fetchLatestVersion(pkgName) {
+	const data = await fetchNpmJson(`https://registry.npmjs.org/${encodeURIComponent(pkgName)}/latest`);
+	return typeof data?.version === 'string' ? data.version : null;
+}
+
 async function fetchPackageStats(pkg) {
-	const [week, month] = await Promise.all([
+	const [published, week, month] = await Promise.all([
+		fetchLatestVersion(pkg.name),
 		fetchDownloads(pkg.name, 'last-week'),
 		fetchDownloads(pkg.name, 'last-month'),
 	]);
-	return { ...pkg, week, month };
+	return { ...pkg, version: published, localVersion: pkg.version, week, month };
 }
 
 export async function npmStats(args = []) {
@@ -25,7 +31,7 @@ export async function npmStats(args = []) {
 		return;
 	}
 
-	const rows = stats.map(s => [s.name, s.version, formatCount(s.week), formatCount(s.month)]);
+	const rows = stats.map(s => [s.name, s.version ?? '—', formatCount(s.week), formatCount(s.month)]);
 	const totalWeek = stats.reduce((sum, s) => sum + (s.week ?? 0), 0);
 	const totalMonth = stats.reduce((sum, s) => sum + (s.month ?? 0), 0);
 

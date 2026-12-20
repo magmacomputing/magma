@@ -1,5 +1,5 @@
 import { Tempo } from 'tempo-kit';
-import { format } from '../../src/format/index.js';
+import { format } from '#functions/format/index.js';
 
 describe('format()', () => {
 	it('formats all 7 Temporal types using native getter names', () => {
@@ -55,12 +55,12 @@ describe('format()', () => {
 	it('supports unadvertised Tempo short aliases', () => {
 		const zdt = Temporal.ZonedDateTime.from('2026-08-05T09:07:03[UTC]');
 		expect(format(zdt, '{yyyy}-{mm}-{dd} {hh}:{mi}:{ss} {tz}')).toBe('2026-08-05 09:07:03 UTC');
-		expect(format(zdt, '{yy} {mon} {mmm} {wkd} {www}', { locale: 'en-US' })).toBe('26 Aug August Wed Wednesday');
+		expect(format(zdt, '{yy} {mon} {mmm} {wkd} {www}', { locale: 'en-US' })).toBe('26 August Aug Wednesday Wed');
 	});
 
-	it('leaves unknown tokens and missing getters intact as literals', () => {
+	it('leaves unknown tokens and missing getters intact as literals (including modifiers)', () => {
 		const pt = Temporal.PlainTime.from('09:05:03');
-		expect(format(pt, '{year}-{hour:2}:{unknown}')).toBe('{year}-09:{unknown}');
+		expect(format(pt, '{year:4}-{hour:2}:{unknown:upper}')).toBe('{year:4}-09:{unknown:upper}');
 	});
 
 	it('preserves plain calendar fields across IDL skip zones and honors target calendar over locale extension', () => {

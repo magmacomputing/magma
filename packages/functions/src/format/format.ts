@@ -247,24 +247,24 @@ export function format(input: FormatInput, template: string, options?: FormatOpt
 
 	const { target, locale } = resolveTarget(input, options);
 
-	return template.replace(RE_FORMAT_BRACES, (_match, rawExpr: string) => {
+	return template.replace(RE_FORMAT_BRACES, (match, rawExpr: string) => {
 		const [rawToken, ...rawModifiers] = rawExpr.split(':');
-		if (!rawToken) return `{${rawExpr}}`;
+		if (!rawToken) return match;
 
 		const nativeToken = NATIVE_TOKEN_GETTERS.has(rawToken)
 			? rawToken
 			: TEMPO_ALIAS_TO_NATIVE[rawToken];
 
-		if (!nativeToken) return `{${rawToken}}`;
+		if (!nativeToken) return match;
 
 		let value = target?.[nativeToken];
 		if (isNullish(value) && nativeToken === 'month' && isString(target?.monthCode)) {
-			const match = RE_MONTH_CODE.exec(target.monthCode);
-			if (match)
-				value = Number(match[1]);
+			const monthMatch = RE_MONTH_CODE.exec(target.monthCode);
+			if (monthMatch)
+				value = Number(monthMatch[1]);
 		}
 		if (isNullish(value))
-			return `{${rawToken}}`;
+			return match;
 
 		const normMods = rawModifiers.map(m => m.toLowerCase());
 		let res: string;
@@ -282,10 +282,10 @@ export function format(input: FormatInput, template: string, options?: FormatOpt
 			res = formatLocalizedField(target, nativeToken, widthMod, locale) ?? String(value);
 			isNumeric = false;
 		} else if (rawToken === 'mon' || rawToken === 'wkd') {
-			res = formatLocalizedField(target, nativeToken, 'short', locale) ?? String(value);
+			res = formatLocalizedField(target, nativeToken, 'long', locale) ?? String(value);
 			isNumeric = false;
 		} else if (rawToken === 'mmm' || rawToken === 'www') {
-			res = formatLocalizedField(target, nativeToken, 'long', locale) ?? String(value);
+			res = formatLocalizedField(target, nativeToken, 'short', locale) ?? String(value);
 			isNumeric = false;
 		} else if (rawToken === 'yy') {
 			res = String(Math.abs(Number(value)) % 100).padStart(2, '0');
