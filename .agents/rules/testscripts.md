@@ -42,3 +42,17 @@ import { Tempo } from '../../src/tempo.index.js';
 ## 3. Use `*.core.test.ts` for Lightweight Core (`tempo-kit/core`) Tests
 - **Suffix tests targeting the minimal/lite core with `.core.test.ts`** (e.g. `constructor.core.test.ts`, `duration.core.test.ts`, `term-dispatch.core.test.ts`), and import from `#tempo/core`.
 - **Rationale**: `vitest.config.mts` explicitly excludes `**/*.core.test.ts` (and `**/*.lazy.test.ts`) from the standard **`Tempo`** project and runs them in a separate, isolated **`Tempo: Core`** project so core-only tests never leak or inherit pre-loaded standard modules or built-in terms.
+
+---
+
+## 4. Trap Expected Console Output (Single Shared Spy Setup)
+- **Do NOT create ad-hoc `vi.spyOn(console, ...)` calls in test files**: All 6 Vitest projects share [console-spy.ts](../../packages/library/test/support/console-spy.ts), which spies on `console.{error,warn,debug,log,info,trace}`, clears them (and re-attaches after `vi.restoreAllMocks()`) in `beforeEach`, and filters Node's experimental `localStorage` warning.
+- **When asserting console output**: Import `{ spies }` from `packages/library/test/support/console-spy.ts` (or `packages/tempo/test/support/setup.console-spy.ts` in Tempo tests, which calls `resetRuntime()` and re-exports `spies` only).
+- **Subprocess tests** (e.g. `execFileSync` fresh-import helpers like `runFresh`): Stub `console.warn = () => {}; console.error = () => {};` inside the child script (or capture `stderr` via `stdio: ['ignore', 'pipe', 'pipe']`) because parent-process Vitest setup files do not execute in child processes.
+
+```ts
+// Preferred in-process assertion
+import { spies } from '../../support/console-spy.js';
+
+expect(spies.warn).toHaveBeenCalledWith(expect.stringContaining('[Tempo]'));
+```

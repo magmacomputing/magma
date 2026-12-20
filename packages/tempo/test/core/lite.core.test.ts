@@ -42,7 +42,7 @@ describe('Tempo Lite (tempo-kit/lite)', () => {
 	describe.skipIf(!hasDist)('fresh-import isolation & selective opt-in', () => {
 		const polyfillUrl = pathToFileURL(createRequire(import.meta.url).resolve('@js-temporal/polyfill')).href;
 		const runFresh = (script: string, cwd?: string) => {
-			const fullScript = `if (!globalThis.Temporal) { const { Temporal } = await import(${JSON.stringify(polyfillUrl)}); globalThis.Temporal = Temporal; }\n${script}`;
+			const fullScript = `console.warn = () => {}; console.error = () => {};\nif (!globalThis.Temporal) { const { Temporal } = await import(${JSON.stringify(polyfillUrl)}); globalThis.Temporal = Temporal; }\n${script}`;
 			const out = execFileSync(process.execPath, ['--input-type=module', '-e', fullScript], {
 				cwd,
 				encoding: 'utf8',

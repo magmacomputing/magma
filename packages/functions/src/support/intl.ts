@@ -27,3 +27,25 @@ export const getLocale = (localeStr?: string): Intl.Locale => {
 
 	return instance;
 }
+
+const dtfCache = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Returns a cached Intl.DateTimeFormat instance for the given locale and options.
+ */
+export const getDateTimeFormat = (
+	locale: string,
+	options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat => {
+	const key = `${locale}|${JSON.stringify(options)}`;
+	let dtf = dtfCache.get(key);
+	if (!dtf) {
+		dtf = new Intl.DateTimeFormat(locale, options);
+		if (dtfCache.size >= 128) {
+			const oldest = dtfCache.keys().next().value;
+			if (oldest !== undefined) dtfCache.delete(oldest);
+		}
+		dtfCache.set(key, dtf);
+	}
+	return dtf;
+}

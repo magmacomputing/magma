@@ -1,5 +1,5 @@
 import { isNotNullish, isNullish, isObject, isString, isUndefined } from '../support/assert.js';
-import { coerceZonedDateTime, getTemporal, type DateInput, type Temporal } from '../support/temporal.js';
+import { coerceZonedDateTime, getTemporal, type DateInput } from '../support/temporal.js';
 
 /** Interval and range boundary inclusivity modes. */
 export const BOUNDS = Object.freeze({

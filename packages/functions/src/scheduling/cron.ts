@@ -1,4 +1,4 @@
-import type { Temporal, TempoLike } from '../support/index.js';
+import type { TempoLike } from '../support/index.js';
 
 const RE_WHITESPACE = /\s+/;
 

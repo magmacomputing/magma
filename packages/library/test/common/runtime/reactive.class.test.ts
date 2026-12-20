@@ -1,4 +1,5 @@
 import { Reactive, isReactive } from '#library/reactive.class.js';
+import { spies } from '../../support/console-spy.js';
 import { Signify } from '#library/signify.library.js';
 
 describe('common/runtime/reactive.class', () => {
@@ -189,33 +190,23 @@ describe('common/runtime/reactive.class', () => {
 	});
 
 	it('routes error to pending pull consumers without logging unhandled error', async () => {
-		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
-		try {
-			const stream = new Reactive<number>(); // catch is false
-			const pullPromise = stream.pull(); // pending waiter
+		const stream = new Reactive<number>(); // catch is false
+		const pullPromise = stream.pull(); // pending waiter
 
-			const testError = new Error('Consumer pull error');
-			stream.error(testError);
+		const testError = new Error('Consumer pull error');
+		stream.error(testError);
 
-			await expect(pullPromise).rejects.toThrow('Consumer pull error');
-			// Because the error was handled by rejecting the pending pull waiter, console.error should not be called
-			expect(errSpy).not.toHaveBeenCalled();
-		} finally {
-			errSpy.mockRestore();
-		}
+		await expect(pullPromise).rejects.toThrow('Consumer pull error');
+		// Because the error was handled by rejecting the pending pull waiter, console.error should not be called
+		expect(spies.error).not.toHaveBeenCalled();
 	});
 
 	it('logs unhandled error when neither error listeners nor pull waiters exist', async () => {
-		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
-		try {
-			const stream = new Reactive<number>();
-			const testError = new Error('Unhandled stream error');
-			stream.error(testError);
+		const stream = new Reactive<number>();
+		const testError = new Error('Unhandled stream error');
+		stream.error(testError);
 
-			expect(errSpy).toHaveBeenCalledWith('Unhandled Reactive error:', testError);
-		} finally {
-			errSpy.mockRestore();
-		}
+		expect(spies.error).toHaveBeenCalledWith('Unhandled Reactive error:', testError);
 	});
 
 	it('supports Reactive.from with Array, Promise, and AsyncIterable', async () => {
@@ -543,39 +534,34 @@ describe('common/runtime/reactive.class', () => {
 	});
 
 	it('propagates getter errors in Reactive.fromSignal to stream.error', async () => {
-		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
-		try {
-			// 1. Initial getter error
-			const faultySignal = () => {
-				throw new Error('Initial evaluation exploded');
-			};
-			const stream = Reactive.fromSignal(faultySignal);
-			await expect(stream.pull()).rejects.toThrow('Initial evaluation exploded');
-			expect(errSpy).toHaveBeenCalledWith('Unhandled Reactive error:', expect.any(Error));
+		// 1. Initial getter error
+		const faultySignal = () => {
+			throw new Error('Initial evaluation exploded');
+		};
+		const stream = Reactive.fromSignal(faultySignal);
+		await expect(stream.pull()).rejects.toThrow('Initial evaluation exploded');
+		expect(spies.error).toHaveBeenCalledWith('Unhandled Reactive error:', expect.any(Error));
 
-			// 2. Dynamic getter error upon signal mutation
-			const num = new Signify.State(10);
-			const dynamicStream = Reactive.fromSignal(() => {
-				if (num.get() === 20) throw new Error('Dynamic evaluation exploded');
-				return num.get();
-			});
+		// 2. Dynamic getter error upon signal mutation
+		const num = new Signify.State(10);
+		const dynamicStream = Reactive.fromSignal(() => {
+			if (num.get() === 20) throw new Error('Dynamic evaluation exploded');
+			return num.get();
+		});
 
-			let dynamicError: Error | undefined;
-			dynamicStream.on('error', (err) => {
-				dynamicError = err;
-			});
+		let dynamicError: Error | undefined;
+		dynamicStream.on('error', (err) => {
+			dynamicError = err;
+		});
 
-			// Pull initial value from buffer
-			expect(await dynamicStream.pull()).toBe(10);
+		// Pull initial value from buffer
+		expect(await dynamicStream.pull()).toBe(10);
 
-			// Mutate signal to trigger error in effect callback
-			num.set(20);
-			await new Promise<void>((r) => queueMicrotask(() => r()));
-			expect(dynamicError?.message).toBe('Dynamic evaluation exploded');
-			await expect(dynamicStream.pull()).rejects.toThrow('Dynamic evaluation exploded');
-		} finally {
-			errSpy.mockRestore();
-		}
+		// Mutate signal to trigger error in effect callback
+		num.set(20);
+		await new Promise<void>((r) => queueMicrotask(() => r()));
+		expect(dynamicError?.message).toBe('Dynamic evaluation exploded');
+		await expect(dynamicStream.pull()).rejects.toThrow('Dynamic evaluation exploded');
 	});
 });
 

@@ -1,4 +1,5 @@
 import util from 'node:util';
+import { spies } from '../../../library/test/support/console-spy.js';
 import { Tempo } from 'tempo-kit';
 import {
 	initAI,
@@ -197,30 +198,26 @@ describe('Smart Debug & PII Protection Infrastructure', () => {
 
 	describe('Smart Logger (logDebug / warnDebug)', () => {
 		it('should only log when debug flag is active', () => {
-			const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
 			logDebug('test-tag', 'Message 1', undefined, { debug: false });
-			expect(logSpy).not.toHaveBeenCalled();
+			expect(spies.log).not.toHaveBeenCalled();
 
 			logDebug('test-tag', 'Message 2', undefined, { debug: true });
-			expect(logSpy).toHaveBeenCalledTimes(1);
-			expect(logSpy.mock.calls[0][0]).toContain('[test-tag] Message 2');
+			expect(spies.log).toHaveBeenCalledTimes(1);
+			expect(spies.log.mock.calls[0][0]).toContain('[test-tag] Message 2');
 
 			warnDebug('test-tag', 'Warning 1', new Error('Err'), { debug: false });
-			expect(warnSpy).not.toHaveBeenCalled();
+			expect(spies.warn).not.toHaveBeenCalled();
 
 			warnDebug('test-tag', 'Warning 2', new Error('Err'), { debug: true });
-			expect(warnSpy).toHaveBeenCalledTimes(1);
+			expect(spies.warn).toHaveBeenCalledTimes(1);
 		});
 
 		it('should sanitize PII in console.log when in production environment', () => {
 			process.env.NODE_ENV = 'production';
-			const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
 			logDebug('test-tag', 'User email is sensitive@corp.com with token Bearer sk-1234567890', undefined, { debug: true });
-			expect(logSpy).toHaveBeenCalledTimes(1);
-			const loggedMsg = logSpy.mock.calls[0][0];
+			expect(spies.log).toHaveBeenCalledTimes(1);
+			const loggedMsg = spies.log.mock.calls[0][0];
 			expect(loggedMsg).not.toContain('sensitive@corp.com');
 			expect(loggedMsg).toContain('s***@corp.com');
 			expect(loggedMsg).toContain('Bearer sk-1...7890');
@@ -229,7 +226,6 @@ describe('Smart Debug & PII Protection Infrastructure', () => {
 
 	describe('End-to-End AI Function Inspect Hardening', () => {
 		it('should protect parseAI returned Tempo instance metadata', async () => {
-			vi.spyOn(console, 'log').mockImplementation(() => {});
 			const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({
 				choices: [{
 					message: {

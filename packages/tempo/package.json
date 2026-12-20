@@ -1,6 +1,6 @@
 {
   "name": "tempo-kit",
-  "version": "5.3.0",
+  "version": "5.3.1",
   "engines": {
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
@@ -358,10 +358,10 @@
   "devDependencies": {
     "@js-temporal/polyfill": "^0.5.1",
     "@magmacomputing/tempo-cli": "*",
-    "@tempo-kit/plugin-ticker": "*",
     "@rollup/plugin-alias": "^6.1.0",
     "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.4.0",
+    "@tempo-kit/plugin-ticker": "*",
     "magic-string": "^1.4.5",
     "markdown-it-mathjax3": "^4.3.2",
     "mermaid": "^12.4.1",

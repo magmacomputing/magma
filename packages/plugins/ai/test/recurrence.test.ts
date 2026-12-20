@@ -4,9 +4,6 @@ import { recurrenceAI, initAI } from '../src/index.js';
 
 describe('AI Recurrence Plugin (recurrenceAI)', () => {
 	beforeEach(async () => {
-		vi.spyOn(console, 'warn').mockImplementation(() => { });
-		vi.spyOn(console, 'error').mockImplementation(() => { });
-		vi.spyOn(console, 'log').mockImplementation(() => { });
 		await initAI({ remoteConfigUrl: false, providers: [{ id: 'groq', key: 'mock-key-for-unit-testing' }] });
 	});
 

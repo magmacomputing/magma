@@ -1,5 +1,5 @@
 import { isFunction, isObject, isString } from '../support/assert.js';
-import { coerceZonedDateTime, getTemporal, unwrapTemporal, type DateInput, type Temporal } from '../support/temporal.js';
+import { coerceZonedDateTime, getTemporal, unwrapTemporal, type DateInput } from '../support/temporal.js';
 
 const RE_PLAIN_YEAR_MONTH = /^(?:[+-]\d{4,6}|\d{4})-\d{2}$/;
 

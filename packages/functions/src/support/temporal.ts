@@ -1,6 +1,4 @@
-import type { Temporal as TemporalType } from '@js-temporal/polyfill';
 import { isObject, isNumber, isString, isDate, isTempo, isTemporal, isNotNullish, isNullish, isFunction } from './assert.js';
-export type { TemporalType as Temporal };
 
 /**
  * Categorization of date inputs passed into tempo-fns functions.
@@ -78,7 +76,7 @@ export const isLeapYearNumber = (year: number): boolean =>
  * This guarantees that functions does not accidentally bundle the polyfill, 
  * while maintaining full type safety.
  */
-export const getTemporal = (): typeof TemporalType => {
+export const getTemporal = (): typeof Temporal => {
 	if (typeof globalThis !== 'undefined' && 'Temporal' in globalThis)
 		return (globalThis as any).Temporal;
 
@@ -252,13 +250,13 @@ export function extractDateParts(input: unknown): ResolvedDateParts {
  * @throws TypeError if the input has no supported representation. Temporal conversion errors and errors from
  * input methods propagate, as does an error if the Temporal API is unavailable.
  */
-export function coerceZonedDateTime(date: DateInput, fallbackTz = 'UTC'): TemporalType.ZonedDateTime {
+export function coerceZonedDateTime(date: DateInput, fallbackTz = 'UTC'): Temporal.ZonedDateTime {
 	const Temporal = getTemporal();
 	const unwrapped = unwrapTemporal(date);
 
 	if (isObject(unwrapped)) {
 		if ('timeZoneId' in (unwrapped as any) && ('epochNanoseconds' in (unwrapped as any) || isFunction((unwrapped as any).toInstant)))
-			return unwrapped as TemporalType.ZonedDateTime;
+			return unwrapped as Temporal.ZonedDateTime;
 		if (isFunction((unwrapped as any).toZonedDateTimeISO))
 			return (unwrapped as any).toZonedDateTimeISO(fallbackTz);
 		if (isFunction((unwrapped as any).toZonedDateTime))

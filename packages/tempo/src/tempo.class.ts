@@ -1345,7 +1345,7 @@ export class Tempo {
 		}
 
 		const input = String(this.#tempo ?? '');
-		const guard = this.#local.parse.guard || (this.constructor as typeof Tempo)[$guard];
+		const guard = this.#local.parse.guard || this.#Tempo[$guard];
 		const { mode } = this.#local.parse;
 
 		// 🏛️ Initialization Strategy ('auto' | 'strict' | 'defer')
@@ -1379,13 +1379,13 @@ export class Tempo {
 
 	/** @internal unload a module by name (experimental internal use only) */
 	unloadModule(name: string): this {
-		(this.constructor as typeof Tempo).unloadModule(name);
+		this.#Tempo.unloadModule(name);
 		return this;
 	}
 
 	/** @internal check if a module is loaded */
 	hasModule(name: string): boolean {
-		return (this.constructor as typeof Tempo).hasModule(name);
+		return this.#Tempo.hasModule(name);
 	}
 
 	/** Resolve the instance to a Temporal.ZonedDateTime (with optional callback) */
@@ -1527,7 +1527,7 @@ export class Tempo {
 	}
 
 	#getHostTerms(): TermPlugin[] {
-		return ((this.constructor as typeof Tempo)[$Internal]?.()?.pluginsDb?.terms ?? getRuntime().state?.pluginsDb?.terms ?? []) as TermPlugin[];
+		return (this.#Tempo[$Internal]?.()?.pluginsDb?.terms ?? getRuntime().state?.pluginsDb?.terms ?? []) as TermPlugin[];
 	}
 
 	#discover(host: Internal.DelegatorHost, target: any) {
@@ -1711,6 +1711,9 @@ export class Tempo {
 	/** @internal */																					get #Tempo() { return this.constructor as typeof Tempo; }
 	/** @internal */																					get #now(): Temporal.Instant { return this.#instant ??= instant(); }
 
+	/** Format a `Tempo` or `Temporal` value (attached when `FormatModule` is installed). */
+	declare static format: (obj?: any, fmt?: any, options?: any) => any;
+
 	/** apply a custom format. */															format(fmt?: any, options?: any): string { return this.#resolve(() => interpret(this, 'FormatModule', () => `{${String(fmt)}}`, false, fmt, options)) as string; }
 	/** time duration until another date-time */
 	until(dateTimeOrOpts?: t.DateTime | t.Options, opts?: t.Options): t.Duration;
@@ -1769,9 +1772,9 @@ export class Tempo {
 
 	/** setup local 'config' and 'parse' rules (prototype-linked to global) */
 	#setLocal(rawOptions: t.Options = {}) {
-		const classState = (this.constructor as any)[$Internal]();
+		const classState = (this.#Tempo as any)[$Internal]();
 		const storeKey = rawOptions.store;
-		const storeOptions = storeKey ? (this.constructor as any).readStore(storeKey) : {};
+		const storeOptions = storeKey ? (this.#Tempo as any).readStore(storeKey) : {};
 		const options: t.Options = { ...storeOptions, ...rawOptions };
 
 		this.#local = Object.create(classState);
@@ -1788,7 +1791,7 @@ export class Tempo {
 		const evaluatedTz = explicitTz ?? evaluate<Temporal.TimeZoneLike>(classState.config.timeZone);
 		let resolvedZone: string | undefined;
 		if (isNotNullish(evaluatedTz)) {
-			resolvedZone = Tempo.#resolveTimeZone(this.constructor as typeof Tempo, classState, evaluatedTz);
+			resolvedZone = Tempo.#resolveTimeZone(this.#Tempo, classState, evaluatedTz);
 			setProperty(this.#local.config, 'timeZone', resolvedZone);
 			if (isNotNullish(explicitTz)) this.#local.userProvidedKeys.add('timeZone');
 		}
@@ -1867,7 +1870,7 @@ export class Tempo {
 
 		defineProp(this.#local, 'tempoInstance', self, 'configurable'); // Link this instance to its state for static alias access
 
-		(this.constructor as any)[$setConfig](this.#local, optionsSnapshot);				// set #local config
+		(this.#Tempo as any)[$setConfig](this.#local, optionsSnapshot);				// set #local config
 	}
 
 	/** parse DateTime input */
@@ -1908,7 +1911,7 @@ export class Tempo {
 	#resolveAnchorBasis(anchor: unknown): Temporal.ZonedDateTime {
 		if (isTempo(anchor)) return anchor.toDateTime();
 		if (isZonedDateTime(anchor)) return anchor;
-		if (isNotNullish(anchor)) return new (this.constructor as typeof Tempo)(anchor as any, this.#options).toDateTime();
+		if (isNotNullish(anchor)) return new this.#Tempo(anchor as any, this.#options).toDateTime();
 		return this.#now.toZonedDateTimeISO(this.#local.config.timeZone);
 	}
 

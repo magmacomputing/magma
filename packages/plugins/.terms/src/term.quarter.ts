@@ -7,11 +7,11 @@ export type QuarterKey = (typeof QUARTER_KEYS)[number];
 
 /** definition of ISO calendar quarter ranges */
 const groups = defineRange([
-	{ key: 'Q1', day: 1, month: 1, label: 'First Quarter' },
-	{ key: 'Q2', day: 1, month: 4, label: 'Second Quarter' },
-	{ key: 'Q3', day: 1, month: 7, label: 'Third Quarter' },
-	{ key: 'Q4', day: 1, month: 10, label: 'Fourth Quarter' },
-]);
+	{ key: 'Q1', day: 1, month: 1, label: 'First Quarter', group: 'standard' },
+	{ key: 'Q2', day: 1, month: 4, label: 'Second Quarter', group: 'standard' },
+	{ key: 'Q3', day: 1, month: 7, label: 'Third Quarter', group: 'standard' },
+	{ key: 'Q4', day: 1, month: 10, label: 'Fourth Quarter', group: 'standard' },
+], 'group');
 
 /**
  * Projects a Tempo or anchor instance into the ISO 8601 calendar,
@@ -45,7 +45,7 @@ function toIsoTempo(target: any, fallback: Tempo): Tempo {
  */
 function resolve(t: Tempo, anchor?: any): any[] {
 	const isoHost = toIsoTempo(anchor, t);
-	return resolveCycleWindow(isoHost, groups, { anchor: isoHost });
+	return resolveCycleWindow(isoHost, groups, { anchor: isoHost, groupBy: ['group'], group: 'standard' });
 }
 
 /**

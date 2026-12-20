@@ -40,12 +40,10 @@ describe('common/runtime/finalizer.class', () => {
 	});
 
 	it('isolates exceptions within finalization callbacks safely', () => {
-		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const errFinalizer = new Finalizer<void>(() => {
 			throw new Error('Boom in finalizer');
 		});
 
 		expect(isFinalizer(errFinalizer)).toBe(true);
-		spy.mockRestore();
 	});
 });

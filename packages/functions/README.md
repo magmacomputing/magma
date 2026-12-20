@@ -27,12 +27,12 @@ This package provides a bridge for developers transitioning from legacy date wra
 npm install tempo-fns tempo-kit @js-temporal/polyfill
 ```
 
-*(Note: `tempo-kit` and `@js-temporal/polyfill` are optional peer dependencies — include `tempo-kit` if you pass `Tempo` instances or type-check against `tempo-kit` declarations, and include `@js-temporal/polyfill` for TypeScript `getTemporal` declarations or runtimes without native `Temporal`. On runtimes without native `Temporal`, load a bootstrap module before importing `tempo-fns` or `tempo-kit` that sets `globalThis.Temporal ??= Temporal` from `@js-temporal/polyfill`.)*
+*(Note: `tempo-kit` and `@js-temporal/polyfill` are optional peer dependencies — include `tempo-kit` if you pass `Tempo` instances or type-check against `tempo-kit` declarations. **TypeScript consumers** require `"ESNext.Temporal"` in `tsconfig.json`'s `"lib"` (e.g. TypeScript 6.0+), as `tempo-fns` type declarations target the standard `Temporal` namespace directly. On runtimes without native `Temporal`, load `@js-temporal/polyfill` at startup via a JavaScript bootstrap module (or `(globalThis as any).Temporal ??= Temporal` in TypeScript) before importing `tempo-fns` or `tempo-kit`.)*
 
 Every function is a standalone, pure export:
 
 ```typescript
-import { isFirstDayOfMonth, isBusinessDay, nextBusinessDay, haversineDistance } from 'tempo-fns';
+import { format, isFirstDayOfMonth, isBusinessDay, nextBusinessDay, haversineDistance } from 'tempo-fns';
 
 // 1. Works with simple ISO strings
 isFirstDayOfMonth('2026-10-01'); // true
@@ -50,6 +50,10 @@ const distanceKm = haversineDistance(
   { lat: 40.7128, lng: -74.006 }, // NYC
   { lat: 51.5074, lng: -0.1278 }   // London
 );
+
+// 5. Lightweight Temporal formatting (no wrapper required)
+format(Temporal.PlainDate.from('1957-05-20'), '{year}-{month:2}-{day:2}'); // '1957-05-20'
+format(Temporal.PlainDate.from('1957-05-20'), '{month:long} {day:ord}, {year}', { locale: 'en-US' }); // 'May 20th, 1957'
 ```
 
 ## Usage (Static CDN / Browser Global)

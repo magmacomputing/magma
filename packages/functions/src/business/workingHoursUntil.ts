@@ -1,6 +1,5 @@
 import { getPublicHolidays } from '../calendar/getPublicHolidays.js';
-import { getLocale, isTempo, getTemporal } from '../support/index.js';
-import type { Temporal, TempoLike } from '../support/index.js';
+import { getLocale, isTempo, getTemporal, type TempoLike } from '../support/index.js';
 
 /** Configuration options for the workingHoursUntil SLA calculation. */
 export type SLAOptions = {

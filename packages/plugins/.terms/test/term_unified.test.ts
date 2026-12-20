@@ -118,53 +118,48 @@ describe('Term Unified Logic (Mutation & Identity)', () => {
 	});
 
 	it('resolves equatorial seasons for sphere: "equator" and refuses to guess for non-polar/non-equatorial sphere', () => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		try {
-			// Equator resolves bimodal tropical seasons (Wet / Dry)
-			const tEquator = new Tempo(testDate, { catch: true, sphere: 'equator' }); // May 15 -> Long Wet (Mar 1 - Jun 1)
-			expect(tEquator.term.quarter.key).toBe('Q2'); // Calendar quarters remain deterministic
-			expect(tEquator.term.season.key).toBe('Wet');
-			expect(tEquator.term.season.label).toBe('Long Wet');
-			expect(tEquator.term.season.symbol).toBe('CloudRain');
-			expect(tEquator.term.season.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2024-03-01');
+		// Equator resolves bimodal tropical seasons (Wet / Dry)
+		const tEquator = new Tempo(testDate, { catch: true, sphere: 'equator' }); // May 15 -> Long Wet (Mar 1 - Jun 1)
+		expect(tEquator.term.quarter.key).toBe('Q2'); // Calendar quarters remain deterministic
+		expect(tEquator.term.season.key).toBe('Wet');
+		expect(tEquator.term.season.label).toBe('Long Wet');
+		expect(tEquator.term.season.symbol).toBe('CloudRain');
+		expect(tEquator.term.season.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2024-03-01');
 
-			const tLongDry = new Tempo('2024-08-15T12:00:00Z', { catch: true, sphere: 'equator' });
-			expect(tLongDry.term.season.key).toBe('Dry');
-			expect(tLongDry.term.season.label).toBe('Long Dry');
+		const tLongDry = new Tempo('2024-08-15T12:00:00Z', { catch: true, sphere: 'equator' });
+		expect(tLongDry.term.season.key).toBe('Dry');
+		expect(tLongDry.term.season.label).toBe('Long Dry');
 
-			const tShortWet = new Tempo('2024-11-01T12:00:00Z', { catch: true, sphere: 'equator' });
-			expect(tShortWet.term.season.key).toBe('Wet');
-			expect(tShortWet.term.season.label).toBe('Short Wet');
+		const tShortWet = new Tempo('2024-11-01T12:00:00Z', { catch: true, sphere: 'equator' });
+		expect(tShortWet.term.season.key).toBe('Wet');
+		expect(tShortWet.term.season.label).toBe('Short Wet');
 
-			const tShortDry = new Tempo('2024-01-15T12:00:00Z', { catch: true, sphere: 'equator' });
-			expect(tShortDry.term.season.key).toBe('Dry');
-			expect(tShortDry.term.season.label).toBe('Short Dry');
+		const tShortDry = new Tempo('2024-01-15T12:00:00Z', { catch: true, sphere: 'equator' });
+		expect(tShortDry.term.season.key).toBe('Dry');
+		expect(tShortDry.term.season.label).toBe('Short Dry');
 
-			// Formatting {#szn} (key) vs {#season} (label) and lookup by distinct label
-			expect(tEquator.format('{#szn}')).toBe('Wet');
-			expect(tEquator.format('{#season}')).toBe('Long Wet');
-			expect(tShortWet.format('{#season}')).toBe('Short Wet');
-			const shortWetRange = SeasonTerm.define!.call(tEquator as any, 'Short Wet') as any;
-			expect(shortWetRange?.key).toBe('Wet');
-			expect(shortWetRange?.label).toBe('Short Wet');
-			expect(shortWetRange?.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2024-10-01');
+		// Formatting {#szn} (key) vs {#season} (label) and lookup by distinct label
+		expect(tEquator.format('{#szn}')).toBe('Wet');
+		expect(tEquator.format('{#season}')).toBe('Long Wet');
+		expect(tShortWet.format('{#season}')).toBe('Short Wet');
+		const shortWetRange = SeasonTerm.define!.call(tEquator as any, 'Short Wet') as any;
+		expect(shortWetRange?.key).toBe('Wet');
+		expect(shortWetRange?.label).toBe('Short Wet');
+		expect(shortWetRange?.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2024-10-01');
 
-			// When a key occurs twice (e.g. 'Wet'), define('Wet') should prefer the range containing the anchor
-			const wetFromShortWet = SeasonTerm.define!.call(tShortWet as any, 'Wet') as any;
-			expect(wetFromShortWet?.key).toBe('Wet');
-			expect(wetFromShortWet?.label).toBe('Short Wet');
-			expect(wetFromShortWet?.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2024-10-01');
+		// When a key occurs twice (e.g. 'Wet'), define('Wet') should prefer the range containing the anchor
+		const wetFromShortWet = SeasonTerm.define!.call(tShortWet as any, 'Wet') as any;
+		expect(wetFromShortWet?.key).toBe('Wet');
+		expect(wetFromShortWet?.label).toBe('Short Wet');
+		expect(wetFromShortWet?.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2024-10-01');
 
-			const tEast = new Tempo(testDate, { catch: true, sphere: 'east' });
-			expect(tEast.term.quarter.key).toBe('Q2'); // Quarters are universal
-			expect(tEast.term.season).toBeUndefined(); // Seasons require valid sphere
+		const tEast = new Tempo(testDate, { catch: true, sphere: 'east' });
+		expect(tEast.term.quarter.key).toBe('Q2'); // Quarters are universal
+		expect(tEast.term.season).toBeUndefined(); // Seasons require valid sphere
 
-			const tBoth = new Tempo(testDate, { catch: true, sphere: 'north-south' });
-			expect(tBoth.term.quarter.key).toBe('Q2');
-			expect(tBoth.term.season).toBeUndefined();
-		} finally {
-			warnSpy.mockRestore();
-		}
+		const tBoth = new Tempo(testDate, { catch: true, sphere: 'north-south' });
+		expect(tBoth.term.quarter.key).toBe('Q2');
+		expect(tBoth.term.season).toBeUndefined();
 	});
 
 	describe('Term Range Boundaries & TermSpan (Fluent & Immutable)', () => {

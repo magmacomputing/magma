@@ -43,6 +43,7 @@ export default defineConfig({
 					{ text: 'Calendar', link: '/functions/calendar/' },
 					{ text: 'Celestial', link: '/functions/celestial/' },
 					{ text: 'Duration', link: '/functions/duration/' },
+					{ text: 'Format', link: '/functions/format/' },
 					{ text: 'Scheduling', link: '/functions/scheduling/' },
 					{ text: 'Spatial', link: '/functions/spatial/' },
 					{ text: 'Timezone', link: '/functions/timezone/' },

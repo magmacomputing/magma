@@ -1,4 +1,5 @@
 import { Tempo } from 'tempo-kit';
+import { spies } from '../../../library/test/support/console-spy.js';
 import { FiscalTerm, FISCAL_KEYS, QuarterTerm } from 'tempo-kit/terms';
 
 describe('FiscalTerm Plugin', () => {
@@ -93,74 +94,59 @@ describe('FiscalTerm Plugin', () => {
 
 	describe('Precedence & Conflict Warning Rules', () => {
 		it('warns when country default start month diverges from explicit startMonth, and prioritizes startMonth', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				// AU defaults to month 7, but startMonth is 10
-				const t = new Tempo('2025-11-01', {
-					pluginOptions: { fiscal: { country: 'AU', startMonth: 10 } }
-				});
+			// AU defaults to month 7, but startMonth is 10
+			const t = new Tempo('2025-11-01', {
+				pluginOptions: { fiscal: { country: 'AU', startMonth: 10 } }
+			});
 
-				// Starts October 1, so November is in FQ1 (evaluates term and logs conflict warning)
-				const fiscal = t.term.fiscal;
-				expect(fiscal).toBeDefined();
-				if (fiscal) {
-					expect(fiscal.key).toBe('FQ1');
-					expect(fiscal.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-10-01');
-				}
-
-				expect(warnSpy).toHaveBeenCalledWith(
-					expect.stringContaining("conflicting options: country 'AU' (default start month 7) and explicit startMonth 10")
-				);
-			} finally {
-				warnSpy.mockRestore();
+			// Starts October 1, so November is in FQ1 (evaluates term and logs conflict warning)
+			const fiscal = t.term.fiscal;
+			expect(fiscal).toBeDefined();
+			if (fiscal) {
+				expect(fiscal.key).toBe('FQ1');
+				expect(fiscal.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-10-01');
 			}
+
+			expect(spies.warn).toHaveBeenCalledWith(
+				expect.stringContaining("conflicting options: country 'AU' (default start month 7) and explicit startMonth 10")
+			);
 		});
 
 		it('does NOT warn when country default matches explicit startMonth', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const t = new Tempo('2025-08-01', {
-					pluginOptions: { fiscal: { country: 'AU', startMonth: 7 } }
-				});
+			const t = new Tempo('2025-08-01', {
+				pluginOptions: { fiscal: { country: 'AU', startMonth: 7 } }
+			});
 
-				expect(warnSpy).not.toHaveBeenCalled();
-				expect(t.term.fqtr).toBe('FQ1');
-			} finally {
-				warnSpy.mockRestore();
-			}
+			expect(spies.warn).not.toHaveBeenCalled();
+			expect(t.term.fqtr).toBe('FQ1');
 		});
 
 		it('warns when startMonth is invalid and falls back to country default or locale', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				// AU defaults to month 7; startMonth 13 is invalid
-				const t = new Tempo('2025-08-01', {
-					pluginOptions: { fiscal: { country: 'AU', startMonth: 13 } }
-				});
+			// AU defaults to month 7; startMonth 13 is invalid
+			const t = new Tempo('2025-08-01', {
+				pluginOptions: { fiscal: { country: 'AU', startMonth: 13 } }
+			});
 
-				const fiscal = t.term.fiscal;
-				expect(fiscal).toBeDefined();
-				if (fiscal) {
-					expect(fiscal.key).toBe('FQ1');
-					expect(fiscal.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-07-01');
-				}
-
-				expect(warnSpy).toHaveBeenCalledWith(
-					expect.stringContaining('FiscalTerm ignoring invalid startMonth 13; expected an integer from 1 to 12.')
-				);
-
-				// Fractional startMonth (e.g. 7.9) should also be rejected
-				warnSpy.mockClear();
-				const tFrac = new Tempo('2025-08-01', {
-					pluginOptions: { fiscal: { country: 'AU', startMonth: 7.9 } }
-				});
-				expect(tFrac.term.fqtr).toBe('FQ1');
-				expect(warnSpy).toHaveBeenCalledWith(
-					expect.stringContaining('FiscalTerm ignoring invalid startMonth 7.9; expected an integer from 1 to 12.')
-				);
-			} finally {
-				warnSpy.mockRestore();
+			const fiscal = t.term.fiscal;
+			expect(fiscal).toBeDefined();
+			if (fiscal) {
+				expect(fiscal.key).toBe('FQ1');
+				expect(fiscal.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-07-01');
 			}
+
+			expect(spies.warn).toHaveBeenCalledWith(
+				expect.stringContaining('FiscalTerm ignoring invalid startMonth 13; expected an integer from 1 to 12.')
+			);
+
+			// Fractional startMonth (e.g. 7.9) should also be rejected
+			spies.warn.mockClear();
+			const tFrac = new Tempo('2025-08-01', {
+				pluginOptions: { fiscal: { country: 'AU', startMonth: 7.9 } }
+			});
+			expect(tFrac.term.fqtr).toBe('FQ1');
+			expect(spies.warn).toHaveBeenCalledWith(
+				expect.stringContaining('FiscalTerm ignoring invalid startMonth 7.9; expected an integer from 1 to 12.')
+			);
 		});
 	});
 
@@ -213,47 +199,32 @@ describe('FiscalTerm Plugin', () => {
 		});
 
 		it('refuses to guess when jurisdiction cannot be resolved from bare locale', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const t = new Tempo('2025-05-15', { locale: 'en' });
-				expect(t.term.fiscal).toBeUndefined();
-				expect(warnSpy).toHaveBeenCalledWith(
-					expect.stringContaining("FiscalTerm requires an explicit country, startMonth, or locale region")
-				);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			const t = new Tempo('2025-05-15', { locale: 'en' });
+			expect(t.term.fiscal).toBeUndefined();
+			expect(spies.warn).toHaveBeenCalledWith(
+				expect.stringContaining("FiscalTerm requires an explicit country, startMonth, or locale region")
+			);
 		});
 
 		it('warns and returns undefined when explicit country is unrecognized, without falling through to locale', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const t = new Tempo('2025-05-15', {
-					locale: 'en-GB',
-					pluginOptions: { fiscal: { country: 'AUS' } }
-				});
-				expect(t.term.fiscal).toBeUndefined();
-				expect(warnSpy).toHaveBeenCalledWith(
-					expect.stringContaining("FiscalTerm received unrecognized country 'AUS'")
-				);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			const t = new Tempo('2025-05-15', {
+				locale: 'en-GB',
+				pluginOptions: { fiscal: { country: 'AUS' } }
+			});
+			expect(t.term.fiscal).toBeUndefined();
+			expect(spies.warn).toHaveBeenCalledWith(
+				expect.stringContaining("FiscalTerm received unrecognized country 'AUS'")
+			);
 		});
 
 		it('rejects inherited prototype names as country without treating them as start months', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const t = new Tempo('2025-05-15', {
-					pluginOptions: { fiscal: { country: 'toString' } }
-				});
-				expect(t.term.fiscal).toBeUndefined();
-				expect(warnSpy).toHaveBeenCalledWith(
-					expect.stringContaining("FiscalTerm received unrecognized country 'toString'")
-				);
-			} finally {
-				warnSpy.mockRestore();
-			}
+			const t = new Tempo('2025-05-15', {
+				pluginOptions: { fiscal: { country: 'toString' } }
+			});
+			expect(t.term.fiscal).toBeUndefined();
+			expect(spies.warn).toHaveBeenCalledWith(
+				expect.stringContaining("FiscalTerm received unrecognized country 'toString'")
+			);
 		});
 
 		it('resolves Gregorian fiscal quarters and year even when Tempo uses a non-ISO calendar', () => {
@@ -339,25 +310,20 @@ describe('FiscalTerm Plugin', () => {
 		});
 
 		it('warns and defaults startDay to 1 when out of 1..28 bounds or non-integer', () => {
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				for (const badDay of [0, 29, 6.5]) {
-					warnSpy.mockClear();
-					const t = new Tempo('2025-04-01', {
-						pluginOptions: { fiscal: { country: 'GB', startDay: badDay } }
-					});
-					const fiscal = t.term.fiscal;
-					expect(fiscal).toBeDefined();
-					if (fiscal) {
-						expect(fiscal.key).toBe('FQ1');
-						expect(fiscal.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-04-01');
-					}
-					expect(warnSpy).toHaveBeenCalledWith(
-						expect.stringContaining(`FiscalTerm ignoring invalid startDay ${badDay}; expected an integer from 1 to 28.`)
-					);
+			for (const badDay of [0, 29, 6.5]) {
+				spies.warn.mockClear();
+				const t = new Tempo('2025-04-01', {
+					pluginOptions: { fiscal: { country: 'GB', startDay: badDay } }
+				});
+				const fiscal = t.term.fiscal;
+				expect(fiscal).toBeDefined();
+				if (fiscal) {
+					expect(fiscal.key).toBe('FQ1');
+					expect(fiscal.span.start.format('{yyyy}-{mm}-{dd}')).toBe('2025-04-01');
 				}
-			} finally {
-				warnSpy.mockRestore();
+				expect(spies.warn).toHaveBeenCalledWith(
+					expect.stringContaining(`FiscalTerm ignoring invalid startDay ${badDay}; expected an integer from 1 to 28.`)
+				);
 			}
 		});
 	});

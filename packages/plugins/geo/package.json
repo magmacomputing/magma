@@ -1,6 +1,6 @@
 {
   "name": "@tempo-kit/plugin-geo",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "Tempo community plugin for IP geolocation lookup, browser hardware location services, and coordinate resolution.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -39,7 +39,7 @@
     "prepublishOnly": "tempo-cli prepublish"
   },
   "dependencies": {
-    "tempo-fns": "^1.2.0"
+    "tempo-fns": "^1.2.0 || ^2.0.0"
   },
   "peerDependencies": {
     "tempo-kit": "^5.0.0"

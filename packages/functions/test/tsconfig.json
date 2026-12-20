@@ -9,6 +9,8 @@
       "vitest/globals"
     ],
     "paths": {
+      "#functions": ["../src/index.ts"],
+      "#functions/*.js": ["../src/*.ts"],
       "tempo-kit": ["../../tempo/dist/tempo.index.d.ts"],
       "tempo-kit/core": ["../../tempo/dist/core.index.d.ts"],
       "tempo-kit/*": ["../../tempo/dist/*"],

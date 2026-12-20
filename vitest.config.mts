@@ -176,6 +176,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     isolate: true,
+    slowTestThreshold: 2000,
     projects: [
       {
         extends: './packages/tempo/vitest.config.ts',

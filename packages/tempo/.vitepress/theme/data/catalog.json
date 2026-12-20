@@ -60,12 +60,12 @@
     "packageName": "@tempo-kit/plugin-geo",
     "plan": "community",
     "status": "active",
-    "version": "3.0.1"
+    "version": "3.1.0"
   },
   {
     "id": "_terms",
     "name": "_terms Plugin",
-    "description": "Built-in Civic and Cultural Terms for tempo-kit (bundled natively under ./terms — not published separately)",
+    "description": "Built-in Civic, Fiscal, and Daylight Saving Terms for tempo-kit (bundled natively under ./terms — not published separately)",
     "packageName": "@tempo-kit/builtin-terms",
     "plan": "community",
     "status": "active",

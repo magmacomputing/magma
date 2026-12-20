@@ -1,4 +1,5 @@
 import { Pledge, isPledge } from '#library/pledge.class.js';
+import { spies } from '../../support/console-spy.js';
 
 describe('Pledge', () => {
 
@@ -65,64 +66,42 @@ describe('Pledge', () => {
 	});
 
 	test('silent mode suppression', async () => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-		try {
-			const p = new Pledge({ silent: true, catch: true });
-			p.reject(new Error('silent failure'));
-			await expect(p.promise).rejects.toThrow('silent failure');
-			expect(warnSpy).not.toHaveBeenCalled();
-			expect(errSpy).not.toHaveBeenCalled();
-		} finally {
-			warnSpy.mockRestore();
-			errSpy.mockRestore();
-		}
+		const p = new Pledge({ silent: true, catch: true });
+		p.reject(new Error('silent failure'));
+		await expect(p.promise).rejects.toThrow('silent failure');
+		expect(spies.warn).not.toHaveBeenCalled();
+		expect(spies.error).not.toHaveBeenCalled();
 	});
 
 	test('callback failures warn at default debug level (indirect Diagnostic Engine integration)', async () => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
+		const p = new Pledge({
+			onResolve: () => {
+				throw new Error('resolve callback failed');
+			}
+		});
 
-		try {
-			const p = new Pledge({
-				onResolve: () => {
-					throw new Error('resolve callback failed');
-				}
-			});
+		p.resolve('ok');
+		await p.promise;
+		await Promise.resolve();
 
-			p.resolve('ok');
-			await p.promise;
-			await Promise.resolve();
-
-			expect(warnSpy).toHaveBeenCalledTimes(1);
-			expect(String(warnSpy.mock.calls[0]?.[0])).toContain('Pledge callback failed');
-			expect(debugSpy).not.toHaveBeenCalled();
-		} finally {
-			warnSpy.mockRestore();
-			debugSpy.mockRestore();
-		}
+		expect(spies.warn).toHaveBeenCalledTimes(1);
+		expect(String(spies.warn.mock.calls[0]?.[0])).toContain('Pledge callback failed');
+		expect(spies.debug).not.toHaveBeenCalled();
 	});
 
 	test('numeric debug level gates callback warning logs (indirect Diagnostic Engine integration)', async () => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const p = new Pledge({
+			debug: 0,
+			onResolve: () => {
+				throw new Error('resolve callback failed');
+			}
+		});
 
-		try {
-			const p = new Pledge({
-				debug: 0,
-				onResolve: () => {
-					throw new Error('resolve callback failed');
-				}
-			});
+		p.resolve('ok');
+		await p.promise;
+		await Promise.resolve();
 
-			p.resolve('ok');
-			await p.promise;
-			await Promise.resolve();
-
-			expect(warnSpy).not.toHaveBeenCalled();
-		} finally {
-			warnSpy.mockRestore();
-		}
+		expect(spies.warn).not.toHaveBeenCalled();
 	});
 
 	test('unregisters finalizer upon resolution, rejection, and disposal', async () => {

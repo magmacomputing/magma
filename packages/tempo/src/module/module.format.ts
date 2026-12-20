@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 import { pad, toTitleCase } from '#library/string.library.js';
 import { deepMerge } from '#library/object.library.js';
 import { suffix, toRoman } from '#library/number.library.js';
-import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
+import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
@@ -155,8 +155,12 @@ export function format(obj: any, fmt: string | symbol, options?: any): string;
  * formatter or custom token callback errors, and Intl errors when no fallback succeeds also propagate.
  */
 export function format(obj?: any, fmt?: any, options?: any): any {
+	return formatWithHostConfig(obj, fmt, options);
+}
+
+function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: any): any {
 	const state = getRuntime().state;
-	const baseConfig = isTempo(obj) ? obj.config : state?.config;
+	const baseConfig = isTempo(obj) ? obj.config : (hostConfig ?? state?.config);
 	let config = baseConfig;
 	if (isObject(fmt) && isUndefined(options)) {
 		options = fmt;
@@ -199,6 +203,42 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 		case isPlainDate(obj):
 			zdt = (obj as any).toZonedDateTime(tz);
 			break;
+		case isPlainYearMonth(obj): {
+			try {
+				zdt = (obj as any).toPlainDate({ day: 1 }).toZonedDateTime(tz);
+			} catch (err) {
+				// Validate timeZone first so invalid zones propagate immediately instead of retrying days 2..31
+				Temporal.PlainDate.from('2000-01-01').toZonedDateTime(tz);
+				// Boundary year-months (e.g. -271821-04) may start after day 1; probe for the first representable day
+				for (let d = 2; d <= 31; d++) {
+					try {
+						zdt = (obj as any).toPlainDate({ day: d }).toZonedDateTime(tz);
+						break;
+					} catch { /* continue */ }
+				}
+				if (!zdt) throw err;
+			}
+			break;
+		}
+		case isPlainMonthDay(obj): {
+			const md = obj as any;
+			let pd: any;
+			// Probe leap year 1972 first (protects ISO Feb 29), then a 32-year span to preserve non-ISO monthCode/day (e.g. islamic-civil M12 day 30)
+			for (const year of [1972, ...Array.from({ length: 32 }, (_, i) => 1995 + i)]) {
+				try {
+					const candidate = md.toPlainDate({ year });
+					if (candidate.monthCode === md.monthCode && candidate.day === md.day) {
+						pd = candidate;
+						break;
+					}
+				} catch { /* continue */ }
+			}
+			zdt = (pd ?? md.toPlainDate({ year: 1972 })).toZonedDateTime(tz);
+			break;
+		}
+		case isPlainTime(obj):
+			zdt = Temporal.PlainDate.from('1970-01-01').toZonedDateTime({ timeZone: tz, plainTime: obj as any });
+			break;
 		case obj === undefined:
 			zdt = Temporal.Now.zonedDateTimeISO(tz);
 			break;
@@ -231,7 +271,7 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 				return getDTF(config?.locale, fallbackOptions).format(zdt.epochMilliseconds);
 			}
 		}
-		return delegator(formats, (prop) => format(zdt, prop));
+		return delegator(formats, (prop) => formatWithHostConfig(isTempo(obj) ? obj : zdt, prop, undefined, hostConfig));
 	}
 
 	if (!isZonedDateTime(zdt)) return '';
@@ -311,7 +351,10 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 
 	const result = template.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
 		let [token, ...modifiers] = fullToken.split(':');
-		const normMods = modifiers.map(m => m.toLowerCase());
+		const normMods = modifiers.map(m => {
+			const lower = m.toLowerCase();
+			return lower === 'gen' ? 'genitive' : lower;
+		});
 		let res: any;
 
 		switch (token) {
@@ -562,7 +605,7 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 							isNumber(lat) ? (lat > 0.001 ? 'north' : (lat < -0.001 ? 'south' : 'equator')) : undefined,
 							hasTzOverride ? () => getHemisphere(String(zdtTz)) : undefined,
 							isTempo(obj) ? (obj as any).sphere : undefined,
-							state?.config?.sphere,
+							baseConfig?.sphere,
 							() => (isNotNullish(zdtTz) && String(zdtTz).toLowerCase() !== 'utc' ? getHemisphere(String(zdtTz)) : undefined),
 							Default.sphere
 						);
@@ -637,8 +680,9 @@ export function format(obj?: any, fmt?: any, options?: any): any {
 
 		const dtOptions = config?.intl?.dateTimeFormat ?? {};
 
-		for (const mod of modifiers) {
-			switch (mod.toLowerCase()) {
+		for (let i = 0; i < modifiers.length; i++) {
+			const mod = modifiers[i];
+			switch (normMods[i]) {
 				case 'lower':
 					res = String(res).toLocaleLowerCase(config?.locale);
 					break;
@@ -893,7 +937,16 @@ export function format(obj?: any, fmt?: any, options?: any): any {
  * Format Module Plugin
  */
 // @ts-ignore
-export const FormatModule: Tempo.Module = defineInterpreterModule('FormatModule', function (this: Tempo, fmt: any, options?: any) {
-	if (!this.isValid) return '' as unknown as any;
-	return format(this, fmt, options);
-});
+export const FormatModule: Tempo.Module = defineInterpreterModule(
+	'FormatModule',
+	function (this: Tempo, fmt: any, options?: any) {
+		if (!this.isValid) return '' as unknown as any;
+		return format(this, fmt, options);
+	},
+	{
+		format(this: any, obj?: any, fmt?: any, options?: any) {
+			const hostCfg = this?.[$Internal]?.()?.config;
+			return formatWithHostConfig(obj, fmt, options, hostCfg);
+		},
+	},
+);

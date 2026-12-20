@@ -1,5 +1,5 @@
 import { isFunction, isNotNullish, isNullish, isNumber, isObject, isUndefined } from '../support/assert.js';
-import { coerceZonedDateTime, type DateInput, type Temporal } from '../support/temporal.js';
+import { coerceZonedDateTime, type DateInput } from '../support/temporal.js';
 
 /** Calendar and clock duration fields accepted as a step in `eachInterval()` and `splitInterval()`. */
 export type IntervalDurationLike = Partial<Record<

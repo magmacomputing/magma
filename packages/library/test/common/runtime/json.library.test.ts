@@ -1,4 +1,5 @@
 import { stripJSONC, parseJSONC, isJSON, cleanify, rawJSON, isRawJSON } from '#library/json.library.js';
+import { spies } from '../../support/console-spy.js';
 
 describe('JSON Library', () => {
 
@@ -191,12 +192,10 @@ describe('JSON Library', () => {
 		it('should propagate serialization errors and log only metadata on circular structures', () => {
 			const circular: any = {};
 			circular.self = circular;
-			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			expect(() => cleanify(circular)).toThrow(TypeError);
-			expect(warnSpy).toHaveBeenCalled();
-			const warnCallArg = warnSpy.mock.calls[0][1];
+			expect(spies.warn).toHaveBeenCalled();
+			const warnCallArg = spies.warn.mock.calls[0][1];
 			expect(warnCallArg).not.toBe(circular);
-			warnSpy.mockRestore();
 		});
 	});
 

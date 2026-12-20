@@ -1,5 +1,4 @@
 import type { TempoLike } from './types.js';
-import type { Temporal } from './temporal.js';
 
 /**
  * Validates whether an argument is a finite number.

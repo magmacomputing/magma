@@ -9,9 +9,6 @@ describe('AI Parsing Plugin (parseAI)', () => {
 
 	beforeEach(async () => {
 		resetAI();
-		vi.spyOn(console, 'warn').mockImplementation(() => {});
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		vi.spyOn(console, 'log').mockImplementation(() => {});
 
 		if (isLiveTest) {
 			return initAI({

@@ -1,5 +1,5 @@
 import { isNotNullish, isNumber, isObject, isString, isTempo } from '../support/assert.js';
-import { getTemporal, type Temporal } from '../support/temporal.js';
+import { getTemporal } from '../support/temporal.js';
 
 const CLOCK_CASCADE: ReadonlyArray<readonly [string, string, number]> = [
 	['hours', 'minutes', 60],
