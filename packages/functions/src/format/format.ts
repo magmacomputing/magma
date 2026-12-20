@@ -204,7 +204,10 @@ function formatLocalizedField(
 		return undefined;
 
 	const tz = isString(target?.timeZoneId) ? target.timeZoneId : 'UTC';
-	const calendar = isString(target?.calendarId) ? target.calendarId : undefined;
+	const rawCalendar = isString(target?.calendarId) ? target.calendarId : undefined;
+	// Map iso8601 -> gregory to preserve ISO calendar over locale -u-ca-* extensions
+	// while avoiding empty month:long output on Node 22 ICU builds.
+	const calendar = rawCalendar === 'iso8601' ? 'gregory' : rawCalendar;
 	const baseOpts: Intl.DateTimeFormatOptions = {
 		timeZone: tz,
 		...(calendar ? { calendar } : {}),
