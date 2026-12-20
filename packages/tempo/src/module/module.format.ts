@@ -206,7 +206,9 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		case isPlainYearMonth(obj): {
 			try {
 				zdt = (obj as any).toPlainDate({ day: 1 }).toZonedDateTime(tz);
-			} catch {
+			} catch (err) {
+				// Validate timeZone first so invalid zones propagate immediately instead of retrying days 2..31
+				Temporal.PlainDate.from('2000-01-01').toZonedDateTime(tz);
 				// Boundary year-months (e.g. -271821-04) may start after day 1; probe for the first representable day
 				for (let d = 2; d <= 31; d++) {
 					try {
@@ -214,6 +216,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 						break;
 					} catch { /* continue */ }
 				}
+				if (!zdt) throw err;
 			}
 			break;
 		}
@@ -602,7 +605,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 							isNumber(lat) ? (lat > 0.001 ? 'north' : (lat < -0.001 ? 'south' : 'equator')) : undefined,
 							hasTzOverride ? () => getHemisphere(String(zdtTz)) : undefined,
 							isTempo(obj) ? (obj as any).sphere : undefined,
-							state?.config?.sphere,
+							baseConfig?.sphere,
 							() => (isNotNullish(zdtTz) && String(zdtTz).toLowerCase() !== 'utc' ? getHemisphere(String(zdtTz)) : undefined),
 							Default.sphere
 						);
