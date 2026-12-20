@@ -348,7 +348,10 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 
 	const result = template.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
 		let [token, ...modifiers] = fullToken.split(':');
-		const normMods = modifiers.map(m => m.toLowerCase());
+		const normMods = modifiers.map(m => {
+			const lower = m.toLowerCase();
+			return lower === 'gen' ? 'genitive' : lower;
+		});
 		let res: any;
 
 		switch (token) {
