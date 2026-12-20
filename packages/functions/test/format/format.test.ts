@@ -67,6 +67,8 @@ describe('format()', () => {
 		expect(format('1994-12-31', '{month} {month:long} {day}', { locale: 'en-US', timeZone: 'Pacific/Kiritimati' })).toBe('12 December 31');
 		expect(format('2011-12-30', '{dayOfWeek:long}', { locale: 'en-US', timeZone: 'Pacific/Apia' })).toBe('Friday');
 		expect(format('2026-01-01', '{month:2} {month:long}', { locale: 'en-US-u-ca-hebrew' })).toBe('01 January');
+		expect(format(Temporal.PlainYearMonth.from('-271821-04'), '{monthCode} {month:long}', { locale: 'en-US' })).toBe('M04 April');
+		expect(format(Temporal.PlainDate.from('-271821-04-19'), '{day} {month:long}', { locale: 'en-US' })).toBe('19 April');
 	});
 
 	it('throws TypeError for non-string templates', () => {

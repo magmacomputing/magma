@@ -162,10 +162,29 @@ function toFormatDate(target: any): Date | undefined {
 
 	const T = getTemporal();
 	const tag = Object.prototype.toString.call(target);
-	if (tag === '[object Temporal.PlainDateTime]' || tag === '[object Temporal.PlainDate]')
-		return new Date(target.toZonedDateTime('UTC').epochMilliseconds);
-	if (tag === '[object Temporal.PlainYearMonth]')
-		return new Date(target.toPlainDate({ day: 1 }).toZonedDateTime('UTC').epochMilliseconds);
+	if (tag === '[object Temporal.PlainDateTime]' || tag === '[object Temporal.PlainDate]') {
+		try {
+			return new Date(target.toZonedDateTime('UTC').epochMilliseconds);
+		} catch {
+			if (target.calendarId === 'iso8601' || target.calendarId === 'gregory') {
+				const shift = 2000 - Math.floor(target.year / 400) * 400;
+				return new Date(target.with({ year: target.year + shift }).toZonedDateTime('UTC').epochMilliseconds);
+			}
+			return undefined;
+		}
+	}
+	if (tag === '[object Temporal.PlainYearMonth]') {
+		for (let d = 1; d <= 31; d++) {
+			try {
+				return new Date(target.toPlainDate({ day: d }).toZonedDateTime('UTC').epochMilliseconds);
+			} catch { /* continue probing */ }
+		}
+		if (target.calendarId === 'iso8601' || target.calendarId === 'gregory') {
+			const shift = 2000 - Math.floor(target.year / 400) * 400;
+			return new Date(target.with({ year: target.year + shift }).toPlainDate({ day: 1 }).toZonedDateTime('UTC').epochMilliseconds);
+		}
+		return undefined;
+	}
 	if (tag === '[object Temporal.PlainMonthDay]') {
 		for (const year of [1972, ...Array.from({ length: 32 }, (_, i) => 1995 + i)]) {
 			try {
