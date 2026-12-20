@@ -165,12 +165,12 @@ function toFormatDate(target: any): Date | undefined {
 	if (tag === '[object Temporal.PlainDateTime]' || tag === '[object Temporal.PlainDate]') {
 		try {
 			return new Date(target.toZonedDateTime('UTC').epochMilliseconds);
-		} catch {
+		} catch (error) {
 			if (target.calendarId === 'iso8601' || target.calendarId === 'gregory') {
 				const shift = 2000 - Math.floor(target.year / 400) * 400;
 				return new Date(target.with({ year: target.year + shift }).toZonedDateTime('UTC').epochMilliseconds);
 			}
-			return undefined;
+			throw error;
 		}
 	}
 	if (tag === '[object Temporal.PlainYearMonth]') {
