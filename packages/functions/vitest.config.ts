@@ -52,6 +52,8 @@ export default defineConfig({
 			{ find: /^#tempo\/(.*)\.js$/, replacement: resolve(__dirname, '../tempo/src/$1.ts') },
 			{ find: /^#tempo\/(.*)$/, replacement: resolve(__dirname, '../tempo/src/$1.ts') },
 			{ find: /^#tempo$/, replacement: resolve(__dirname, '../tempo/src/tempo.index.ts') },
+			{ find: /^#functions\/(.*)\.js$/, replacement: resolve(__dirname, process.env.TEST_DIST === 'true' ? './dist/$1.js' : './src/$1.ts') },
+			{ find: /^#functions$/, replacement: resolve(__dirname, process.env.TEST_DIST === 'true' ? './dist/index.js' : './src/index.ts') },
 			{ find: /^tempo-fns$/, replacement: resolve(__dirname, './src/index.ts') },
 			{ find: /^tempo-fns\/(.*)$/, replacement: resolve(__dirname, './src/$1.ts') },
 			{ find: /^tempo-lib\/(common|browser|server)\/(.*)\.js$/, replacement: resolve(__dirname, '../library/src/$1/$2.ts') },
