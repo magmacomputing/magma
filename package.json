@@ -1,10 +1,10 @@
 {
   "name": "tempo-monorepo",
-  "version": "5.3.1",
+  "version": "5.3.2",
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    "node": "^22.22.0 || ^24.11.0 || >=26.0.0"
   },
   "description": "Magma Computing Monorepo",
   "repository": {
@@ -63,7 +63,7 @@
     "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.4.0",
-    "@swc/core": "^1.16.30",
+    "@swc/core": "^1.16.32",
     "@types/google.maps": "^3.67.1",
     "@types/hammerjs": "^2.0.46",
     "@types/jquery": "^4.0.1",
@@ -72,7 +72,7 @@
     "happy-dom": "^21.0.4",
     "magic-string": "^1.4.5",
     "markdown-it-mathjax3": "^4.3.2",
-    "rollup": "^4.71.0",
+    "rollup": "^5.1.0",
     "tsdown": "^0.23.10",
     "tslib": "^2.9.1",
     "tsx": "^4.23.16",
@@ -88,8 +88,8 @@
     "mermaid": "^12.4.1"
   },
   "allowScripts": {
-    "@swc/core@1.16.30": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "@swc/core@1.16.32": true
   },
   "dependencies": {
     "typedoc": "^0.28.20"

@@ -33,9 +33,6 @@ export const ClassStates = new WeakMap<any, Internal.State>();
  * two bundle copies of the library are loaded (monorepo, HMR, etc.), both find the
  * same runtime and therefore share the same arrays / sets — the same guarantee that
  * was previously achieved by scattering `Symbol.for(…)` writes across many slots.
- *
- * ## Scoped runtimes (Experimental)
- * `TempoRuntime.createScoped()` returns a fresh, isolated runtime that is *not* stored on `globalThis`, enabling clean test isolation without globalThis manipulation.  **Note**: Scoped runtimes are currently an experimental internal feature and are not yet fully threaded through all core utilities.  Scoped runtimes are not pinned to `globalThis`, lack the `defineProperty` descriptor protections of the primary instance, and instead rely solely on the lexical reference returned (contrasting with the hardened `getRuntime()` and `globalThis[$Bridge]` behavior). Implementation examples of this test-scoping pattern can be found in [plugin_registration.test.ts](../test/plugin_registration.test.ts) and [duration.core.test.ts](../test/duration.core.test.ts).
  */
 export class TempoRuntime {
 	constructor() {
@@ -132,17 +129,6 @@ export class TempoRuntime {
 				(this as any).extensions = markExtensible([...this.extensions, extension]);
 			}
 		}
-	}
-
-	// ─── Factory helpers ──────────────────────────────────────────────────────
-	/**
-	 * @internal @experimental
-	 * Create a fresh, **scoped** runtime that is NOT stored on `globalThis`.
-	 * NOTE: Scoped runtimes are currently experimental and not yet fully threaded
-	 * through all internal helpers. Use for manual state isolation only.
-	 */
-	static createScoped(): TempoRuntime {
-		return new TempoRuntime();
 	}
 }
 

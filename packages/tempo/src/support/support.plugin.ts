@@ -664,7 +664,8 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							if (!rt.termMap.has(alias)) rt.termMap.set(alias, termConfig);
 
 						if (config.version) {
-							const name = config.scope || config.key;
+							const raw = config.scope || config.key;
+							const name = raw.charAt(0).toUpperCase() + raw.slice(1);
 							rt.versions[`${name}Term`] = config.version;
 						}
 

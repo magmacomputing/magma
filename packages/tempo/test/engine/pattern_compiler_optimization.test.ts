@@ -1,4 +1,4 @@
-import { $Internal, TempoRuntime, init } from '#tempo/support';
+import { init } from '#tempo/support';
 import { PatternCompiler } from '../../src/engine/engine.pattern.js';
 import { getSymbol } from '../../src/support/support.util.js';
 
@@ -7,9 +7,7 @@ describe('PatternCompiler Optimization and Safety', () => {
 	let compiler: PatternCompiler;
 
 	beforeEach(() => {
-		const runtime = TempoRuntime.createScoped();
 		state = init({}, false);
-		runtime.state = state;
 		compiler = new PatternCompiler({ state });
 	});
 

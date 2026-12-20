@@ -4,6 +4,7 @@
     "outDir": "../dist",
     "rootDir": ".",
     "composite": true,
+    "tsBuildInfoFile": "../.tsbuildinfo/src.tsbuildinfo",
     "noEmit": false,
     "types": [
     ],
