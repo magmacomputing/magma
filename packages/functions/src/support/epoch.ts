@@ -1,5 +1,5 @@
 import { isNumber, isObject, isString } from './assert.js';
-import { coerceZonedDateTime, getTemporal, unwrapTemporal, type DateInput, type Temporal } from './temporal.js';
+import { coerceZonedDateTime, getTemporal, unwrapTemporal, type DateInput } from './temporal.js';
 
 const NS_PER_MICROSECOND = 1_000n;
 const NS_PER_MILLISECOND = 1_000_000n;

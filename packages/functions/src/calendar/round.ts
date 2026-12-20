@@ -1,5 +1,5 @@
 import { isString } from '../support/assert.js';
-import { coerceZonedDateTime, type DateInput, type Temporal } from '../support/temporal.js';
+import { coerceZonedDateTime, type DateInput } from '../support/temporal.js';
 
 /** Rounding direction mode for `roundToMonth()` and `roundToYear()`. */
 export type CalendarRoundingMode = 'halfExpand' | 'floor' | 'ceil' | 'trunc';

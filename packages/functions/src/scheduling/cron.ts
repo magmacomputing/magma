@@ -1,4 +1,4 @@
-import type { Temporal, TempoLike, TempoZonedDateTime } from '../support/index.js';
+import type { TempoLike } from '../support/index.js';
 
 const RE_WHITESPACE = /\s+/;
 
@@ -101,7 +101,7 @@ export function parseCron(pattern: string): CronSchedule {
  * @returns `true` if the date matches the day constraints
  * @internal
  */
-function matchesDay(schedule: CronSchedule, current: TempoZonedDateTime): boolean {
+function matchesDay(schedule: CronSchedule, current: Temporal.ZonedDateTime): boolean {
 	const domMatch = schedule.daysOfMonth.allowed.has(current.day);
 	const dow = current.dayOfWeek;
 	const dowMatch = schedule.daysOfWeek.allowed.has(dow) || (dow === 7 && schedule.daysOfWeek.allowed.has(0));
@@ -153,7 +153,7 @@ export function nextCron<TResult>(tempo: TempoLike<TResult>, pattern: string): T
 			continue;
 		}
 
-		return tempo.set(current as any);
+		return tempo.set(current);
 	}
 }
 
@@ -199,6 +199,6 @@ export function prevCron<TResult>(tempo: TempoLike<TResult>, pattern: string): T
 			continue;
 		}
 
-		return tempo.set(current as any);
+		return tempo.set(current);
 	}
 }

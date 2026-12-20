@@ -1,5 +1,5 @@
 import { isObject, isString } from '../support/assert.js';
-import { getTemporal, type Temporal } from '../support/temporal.js';
+import { getTemporal } from '../support/temporal.js';
 
 /** Accepted wall-clock date-time input for `inspectWallTime()`. */
 export type WallTimeInput = Temporal.PlainDateTime | Temporal.PlainDate | string;

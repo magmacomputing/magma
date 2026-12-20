@@ -8,7 +8,6 @@ import {
 	isUndefined,
 	hasOwn,
 	type DateInput,
-	type Temporal,
 } from '../support/index.js';
 
 export type { DateInput, WeekendOptions };

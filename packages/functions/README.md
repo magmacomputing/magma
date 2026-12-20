@@ -27,7 +27,7 @@ This package provides a bridge for developers transitioning from legacy date wra
 npm install tempo-fns tempo-kit @js-temporal/polyfill
 ```
 
-*(Note: `tempo-kit` and `@js-temporal/polyfill` are optional peer dependencies — include `tempo-kit` if you pass `Tempo` instances or type-check against `tempo-kit` declarations, and include `@js-temporal/polyfill` for TypeScript `getTemporal` declarations or runtimes without native `Temporal`. On runtimes without native `Temporal`, load a bootstrap module before importing `tempo-fns` or `tempo-kit` that sets `globalThis.Temporal ??= Temporal` from `@js-temporal/polyfill`.)*
+*(Note: `tempo-kit` and `@js-temporal/polyfill` are optional peer dependencies — include `tempo-kit` if you pass `Tempo` instances or type-check against `tempo-kit` declarations. **TypeScript consumers** require `"ESNext.Temporal"` in `tsconfig.json`'s `"lib"` (e.g. TypeScript 6.0+), as `tempo-fns` type declarations target the standard `Temporal` namespace directly. On runtimes without native `Temporal`, load `@js-temporal/polyfill` at startup via a bootstrap module that sets `globalThis.Temporal ??= Temporal` before importing `tempo-fns` or `tempo-kit`.)*
 
 Every function is a standalone, pure export:
 

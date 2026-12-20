@@ -1,5 +1,5 @@
-import type { Temporal, TempoLike } from '../support/index.js';
 import { isTempo, isTemporal } from '../support/index.js';
+import type { TempoLike } from '../support/index.js';
 
 /**
  * Computes the ISO 8601 week number and week-numbering year for a given date.

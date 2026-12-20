@@ -40,7 +40,7 @@
     "prepublishOnly": "tempo-cli prepublish"
   },
   "dependencies": {
-    "tempo-fns": "^1.2.0"
+    "tempo-fns": "^1.2.0 || ^2.0.0"
   },
   "peerDependencies": {
     "tempo-kit": "^5.0.0"

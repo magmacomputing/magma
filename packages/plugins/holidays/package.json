@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "tempo-kit": "^5.0.0",
-    "tempo-fns": "^1.0.0"
+    "tempo-fns": "^1.0.0 || ^2.0.0"
   },
   "keywords": [
     "tempo-kit",

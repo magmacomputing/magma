@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-20
+
+### Breaking Changes
+- **Native `ESNext.Temporal` Type Declarations (`tempo-fns/support`, `TempoLike`)**: Removed `@js-temporal/polyfill` type imports and the re-exported `Temporal` type alias from `packages/functions/src/support/temporal.ts`. TypeScript consumers now require `"ESNext.Temporal"` in `tsconfig.json`'s `"lib"` (e.g., TypeScript 6.0+), resolving type incompatibilities when using `tempo-fns` alongside `tempo-kit`. Runtime behavior is unchanged (`getTemporal()` continues resolving `globalThis.Temporal` dynamically).
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
