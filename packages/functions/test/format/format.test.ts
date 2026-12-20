@@ -63,6 +63,12 @@ describe('format()', () => {
 		expect(format(pt, '{year}-{hour:2}:{unknown}')).toBe('{year}-09:{unknown}');
 	});
 
+	it('preserves plain calendar fields across IDL skip zones and honors target calendar over locale extension', () => {
+		expect(format('1994-12-31', '{month} {month:long} {day}', { locale: 'en-US', timeZone: 'Pacific/Kiritimati' })).toBe('12 December 31');
+		expect(format('2011-12-30', '{dayOfWeek:long}', { locale: 'en-US', timeZone: 'Pacific/Apia' })).toBe('Friday');
+		expect(format('2026-01-01', '{month:2} {month:long}', { locale: 'en-US-u-ca-hebrew' })).toBe('01 January');
+	});
+
 	it('throws TypeError for non-string templates', () => {
 		const pd = Temporal.PlainDate.from('2026-01-01');
 		expect(() => format(pd, 123 as any)).toThrow(TypeError);

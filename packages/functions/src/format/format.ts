@@ -154,7 +154,7 @@ function resolveTarget(input: FormatInput, options?: FormatOptions): {
 	throw new TypeError('[tempo-fns] format() received an unsupported date input.');
 }
 
-function toFormatDate(target: any, timeZone: string): Date | undefined {
+function toFormatDate(target: any): Date | undefined {
 	if (!target || !isObject(target))
 		return undefined;
 	if (isNumber(target.epochMilliseconds))
@@ -163,18 +163,18 @@ function toFormatDate(target: any, timeZone: string): Date | undefined {
 	const T = getTemporal();
 	const tag = Object.prototype.toString.call(target);
 	if (tag === '[object Temporal.PlainDateTime]' || tag === '[object Temporal.PlainDate]')
-		return new Date(target.toZonedDateTime(timeZone).epochMilliseconds);
+		return new Date(target.toZonedDateTime('UTC').epochMilliseconds);
 	if (tag === '[object Temporal.PlainYearMonth]')
-		return new Date(target.toPlainDate({ day: 1 }).toZonedDateTime(timeZone).epochMilliseconds);
+		return new Date(target.toPlainDate({ day: 1 }).toZonedDateTime('UTC').epochMilliseconds);
 	if (tag === '[object Temporal.PlainMonthDay]') {
 		for (const year of [1972, ...Array.from({ length: 32 }, (_, i) => 1995 + i)]) {
 			try {
 				const pd = target.toPlainDate({ year });
 				if (pd.monthCode === target.monthCode && pd.day === target.day)
-					return new Date(pd.toZonedDateTime(timeZone).epochMilliseconds);
+					return new Date(pd.toZonedDateTime('UTC').epochMilliseconds);
 			} catch { /* continue probing */ }
 		}
-		return new Date(target.toPlainDate({ year: 1972 }).toZonedDateTime(timeZone).epochMilliseconds);
+		return new Date(target.toPlainDate({ year: 1972 }).toZonedDateTime('UTC').epochMilliseconds);
 	}
 	if (tag === '[object Temporal.PlainTime]') {
 		const pdt = T.PlainDateTime.from({
@@ -188,7 +188,7 @@ function toFormatDate(target: any, timeZone: string): Date | undefined {
 			microsecond: target.microsecond,
 			nanosecond: target.nanosecond,
 		});
-		return new Date(pdt.toZonedDateTime(timeZone).epochMilliseconds);
+		return new Date(pdt.toZonedDateTime('UTC').epochMilliseconds);
 	}
 	return undefined;
 }
@@ -198,17 +198,16 @@ function formatLocalizedField(
 	nativeToken: string,
 	width: 'short' | 'long' | 'narrow',
 	locale: string,
-	timeZone: string,
 ): string | undefined {
-	const date = toFormatDate(target, timeZone);
+	const date = toFormatDate(target);
 	if (!date)
 		return undefined;
 
-	const tz = isString(target?.timeZoneId) ? target.timeZoneId : timeZone;
+	const tz = isString(target?.timeZoneId) ? target.timeZoneId : 'UTC';
 	const calendar = isString(target?.calendarId) ? target.calendarId : undefined;
 	const baseOpts: Intl.DateTimeFormatOptions = {
 		timeZone: tz,
-		...(calendar && calendar !== 'iso8601' ? { calendar } : {}),
+		...(calendar ? { calendar } : {}),
 	};
 
 	if (nativeToken === 'month')
@@ -243,7 +242,7 @@ export function format(input: FormatInput, template: string, options?: FormatOpt
 		throw new TypeError('[tempo-fns] format() expects a string template.');
 	}
 
-	const { target, locale, timeZone } = resolveTarget(input, options);
+	const { target, locale } = resolveTarget(input, options);
 
 	return template.replace(RE_FORMAT_BRACES, (_match, rawExpr: string) => {
 		const [rawToken, ...rawModifiers] = rawExpr.split(':');
@@ -277,13 +276,13 @@ export function format(input: FormatInput, template: string, options?: FormatOpt
 			| undefined;
 
 		if (widthMod && (nativeToken === 'month' || nativeToken === 'dayOfWeek' || nativeToken === 'timeZoneId')) {
-			res = formatLocalizedField(target, nativeToken, widthMod, locale, timeZone) ?? String(value);
+			res = formatLocalizedField(target, nativeToken, widthMod, locale) ?? String(value);
 			isNumeric = false;
 		} else if (rawToken === 'mon' || rawToken === 'wkd') {
-			res = formatLocalizedField(target, nativeToken, 'short', locale, timeZone) ?? String(value);
+			res = formatLocalizedField(target, nativeToken, 'short', locale) ?? String(value);
 			isNumeric = false;
 		} else if (rawToken === 'mmm' || rawToken === 'www') {
-			res = formatLocalizedField(target, nativeToken, 'long', locale, timeZone) ?? String(value);
+			res = formatLocalizedField(target, nativeToken, 'long', locale) ?? String(value);
 			isNumeric = false;
 		} else if (rawToken === 'yy') {
 			res = String(Math.abs(Number(value)) % 100).padStart(2, '0');
