@@ -60,6 +60,10 @@
       "types": "./dist/duration/index.d.ts",
       "import": "./dist/duration/index.js"
     },
+    "./format": {
+      "types": "./dist/format/index.d.ts",
+      "import": "./dist/format/index.js"
+    },
     "./scheduling": {
       "types": "./dist/scheduling/index.d.ts",
       "import": "./dist/scheduling/index.js"

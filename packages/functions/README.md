@@ -32,7 +32,7 @@ npm install tempo-fns tempo-kit @js-temporal/polyfill
 Every function is a standalone, pure export:
 
 ```typescript
-import { isFirstDayOfMonth, isBusinessDay, nextBusinessDay, haversineDistance } from 'tempo-fns';
+import { format, isFirstDayOfMonth, isBusinessDay, nextBusinessDay, haversineDistance } from 'tempo-fns';
 
 // 1. Works with simple ISO strings
 isFirstDayOfMonth('2026-10-01'); // true
@@ -50,6 +50,10 @@ const distanceKm = haversineDistance(
   { lat: 40.7128, lng: -74.006 }, // NYC
   { lat: 51.5074, lng: -0.1278 }   // London
 );
+
+// 5. Lightweight Temporal formatting (no wrapper required)
+format(Temporal.PlainDate.from('1957-05-20'), '{year}-{month:2}-{day:2}'); // '1957-05-20'
+format(Temporal.PlainDate.from('1957-05-20'), '{month:long} {day:ord}, {year}', { locale: 'en-US' }); // 'May 20th, 1957'
 ```
 
 ## Usage (Static CDN / Browser Global)

@@ -1,3 +1,6 @@
+// --- Format ---
+export { format, type FormatInput, type FormatOptions } from './format/index.js';
+
 // --- Business ---
 export { isSameFiscalQuarter } from './business/isSameFiscalQuarter.js';
 export { workingHoursUntil, type SLAOptions, preloadHolidays } from './business/workingHoursUntil.js';

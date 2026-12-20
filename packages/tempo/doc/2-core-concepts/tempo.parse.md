@@ -2,6 +2,8 @@
 
 Tempo's strongest feature is its flexible, natural-language parsing engine. While native `Temporal` is strictly ISO-only, Tempo can interpret a vast range of human-friendly date and time expressions.
 
+Real-world date parsing quickly grows beyond simple string splitting: locale-sensitive month and weekday names, ambiguous numeric dates (`01/02/2026` DMY vs MDY), extended and signed years, DST fall-back/spring-forward disambiguation, relative expressions, fuzzy fallbacks, and dialect masks all demand a coordinated lexer, planner, and resolver pipeline. That is why parsing lives in `tempo-kit/parse` as a dedicated engine — rather than duplicating partial parsers across separate utility packages.
+
 ## 🚀 Standalone Parsing (Zero-Overhead)
 
 If you only need Tempo's "Smart" parsing but want to keep your project lightweight, you can use the standalone `parse` function. This returns a native `Temporal.ZonedDateTime` without importing the full `Tempo` class.
