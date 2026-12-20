@@ -677,8 +677,9 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 
 		const dtOptions = config?.intl?.dateTimeFormat ?? {};
 
-		for (const mod of modifiers) {
-			switch (mod.toLowerCase()) {
+		for (let i = 0; i < modifiers.length; i++) {
+			const mod = modifiers[i];
+			switch (normMods[i]) {
 				case 'lower':
 					res = String(res).toLocaleLowerCase(config?.locale);
 					break;
