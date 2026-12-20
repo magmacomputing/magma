@@ -33,6 +33,15 @@
             "value": "credentialless"
           }
         ]
+      },
+      {
+        "source": "/repl/*.js",
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
       }
     ]
   }
