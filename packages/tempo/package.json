@@ -362,7 +362,6 @@
     "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.4.0",
     "@tempo-kit/plugin-ticker": "*",
-    "magic-string": "^1.4.5",
     "markdown-it-mathjax3": "^4.3.2",
     "mermaid": "^12.4.1",
     "tempo-fns": "*",

@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import alias from '@rollup/plugin-alias';
 import resolve from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
-import MagicString from 'magic-string';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.join(__dirname, 'dist');
@@ -220,27 +219,6 @@ export default [
 				exportConditions: ['node', 'import', 'default'],
 				moduleDirectories: ['node_modules']
 			}),
-			indentFix()
 		],
 	}
 ];
-
-function indentFix() {
-	return {
-		name: 'indentation-fix',
-		renderChunk(code) {
-			const ms = new MagicString(code);
-			const regex = /^( {4})+/gm;
-			let match;
-
-			while ((match = regex.exec(code)) !== null) {
-				ms.overwrite(match.index, match.index + match[0].length, '\t'.repeat(match[0].length / 4));
-			}
-
-			return {
-				code: ms.toString(),
-				map: ms.generateMap({ hires: true })
-			};
-		}
-	};
-}
