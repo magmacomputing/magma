@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { FormatModule } from '#tempo/format';
 import { DurationModule } from '#tempo/duration';
 import { MutateModule } from '#tempo/mutate';

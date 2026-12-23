@@ -34,6 +34,8 @@
 			"#tempo/mutate": [ "../src/module/module.mutate.ts" ],
 			"#tempo/format": [ "../src/module/module.format.ts" ],
 			"#tempo/parse": [ "../src/module/module.parse.ts" ],
+			"#tempo/geo": [ "../src/module/module.geo.ts" ],
+			"#tempo/sandbox": [ "../src/module/module.sandbox.ts" ],
 			"#tempo/module": [ "../src/module/module.index.ts" ],
 			"#tempo/engine/*.js": [ "../src/engine/*.ts" ],
 			"#tempo/module/*.js": [ "../src/module/*.ts" ],

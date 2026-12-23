@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 
 describe('Tempo.duration() (Core)', () => {
 	beforeEach(() => { Tempo.init(); });

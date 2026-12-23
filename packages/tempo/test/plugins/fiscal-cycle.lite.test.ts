@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import '#tempo/parse';
 import '#tempo/term';
 import '#tempo/mutate';
