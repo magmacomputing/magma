@@ -13,14 +13,105 @@ let Temporal = null;
 let initPromise = null;
 const loadedPlugins = new Set();
 
-const RE_DYNAMIC_IMPORT = /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
+function rewriteDynamicImports(code) {
+	let out = '';
+	let i = 0;
+	const len = code.length;
+	const braceStack = [];
 
-function rewriteBareImports(code, importMap) {
-	if (!importMap) return code;
-	return code.replace(RE_DYNAMIC_IMPORT, (match, quote, spec) => {
-		const mapped = Object.hasOwn(importMap, spec) ? importMap[spec] : undefined;
-		return mapped ? `import(${quote}${mapped}${quote})` : match;
-	});
+	while (i < len) {
+		const ch = code[i];
+		const next = code[i + 1];
+
+		// Line comment
+		if (ch === '/' && next === '/') {
+			const end = code.indexOf('\n', i + 2);
+			if (end === -1) { out += code.slice(i); break; }
+			out += code.slice(i, end + 1);
+			i = end + 1;
+			continue;
+		}
+		// Block comment
+		if (ch === '/' && next === '*') {
+			const end = code.indexOf('*/', i + 2);
+			if (end === -1) { out += code.slice(i); break; }
+			out += code.slice(i, end + 2);
+			i = end + 2;
+			continue;
+		}
+		// Single or double quoted string
+		if (ch === "'" || ch === '"') {
+			const quote = ch;
+			let j = i + 1;
+			while (j < len) {
+				if (code[j] === '\\') { j += 2; continue; }
+				if (code[j] === quote) { j++; break; }
+				j++;
+			}
+			out += code.slice(i, j);
+			i = j;
+			continue;
+		}
+		// Template literal (copy text, recurse into ${...} expressions)
+		if (ch === '`') {
+			out += ch;
+			i++;
+			while (i < len) {
+				if (code[i] === '\\') { out += code.slice(i, i + 2); i += 2; continue; }
+				if (code[i] === '`') { out += '`'; i++; break; }
+				if (code[i] === '$' && code[i + 1] === '{') {
+					out += '${';
+					i += 2;
+					braceStack.push(1);
+					break;
+				}
+				out += code[i++];
+			}
+			continue;
+		}
+		// Track braces inside template literal ${...}
+		if (braceStack.length > 0) {
+			if (ch === '{') { braceStack[braceStack.length - 1]++; }
+			else if (ch === '}') {
+				braceStack[braceStack.length - 1]--;
+				if (braceStack[braceStack.length - 1] === 0) {
+					braceStack.pop();
+					out += '}';
+					i++;
+					while (i < len) {
+						if (code[i] === '\\') { out += code.slice(i, i + 2); i += 2; continue; }
+						if (code[i] === '`') { out += '`'; i++; break; }
+						if (code[i] === '$' && code[i + 1] === '{') {
+							out += '${';
+							i += 2;
+							braceStack.push(1);
+							break;
+						}
+						out += code[i++];
+					}
+					continue;
+				}
+			}
+		}
+		// Dynamic import(...) expression (not preceded by identifier char or '.')
+		if (code.startsWith('import', i)) {
+			const prev = i > 0 ? code[i - 1] : '';
+			const afterImport = code[i + 6] || '';
+			if (!/[\w$.]/.test(prev) && !/[\w$]/.test(afterImport)) {
+				let j = i + 6;
+				while (j < len && /\s/.test(code[j])) j++;
+				if (code[j] === '(') {
+					out += '__replImport(';
+					i = j + 1;
+					continue;
+				}
+			}
+		}
+
+		out += ch;
+		i++;
+	}
+	return out;
 }
 
 const RE_FORMAT_VALUE = (arg) => {
@@ -39,19 +130,24 @@ const RE_FORMAT_VALUE = (arg) => {
 async function initRuntime(pluginName) {
 	if (!initPromise) {
 		initPromise = (async () => {
-			const temporalMod = await import('https://esm.sh/@js-temporal/polyfill@0.5.1');
-			Temporal = temporalMod.Temporal;
-			if (!globalThis.Temporal && Temporal) globalThis.Temporal = Temporal;
+			try {
+				const temporalMod = await import('https://esm.sh/@js-temporal/polyfill@0.5.1');
+				Temporal = temporalMod.Temporal;
+				if (!globalThis.Temporal && Temporal) globalThis.Temporal = Temporal;
 
-			const { Tempo: TempoClass } = await import('https://esm.sh/tempo-kit');
-			const { GeoPlugin } = await import('https://esm.sh/@tempo-kit/plugin-geo');
-			const { CelestialPlugin } = await import('https://esm.sh/@tempo-kit/plugin-celestial');
+				const { Tempo: TempoClass } = await import('https://esm.sh/tempo-kit');
+				const { GeoPlugin } = await import('https://esm.sh/@tempo-kit/plugin-geo');
+				const { CelestialPlugin } = await import('https://esm.sh/@tempo-kit/plugin-celestial');
 
-			Tempo = TempoClass;
-			Tempo.use(GeoPlugin);
-			Tempo.use(CelestialPlugin);
-			loadedPlugins.add('geo');
-			loadedPlugins.add('celestial');
+				Tempo = TempoClass;
+				Tempo.use(GeoPlugin);
+				Tempo.use(CelestialPlugin);
+				loadedPlugins.add('geo');
+				loadedPlugins.add('celestial');
+			} catch (err) {
+				initPromise = null;
+				throw err;
+			}
 		})();
 	}
 
@@ -124,16 +220,24 @@ self.addEventListener('message', async (event) => {
 			error: (...args) => self.postMessage({ type: 'log', id, level: 'error', text: args.map(RE_FORMAT_VALUE).join(' ') }),
 		};
 
+		let startTime = null;
+		let isInitPhase = true;
 		try {
 			await initRuntime(pluginName);
-			const startTime = performance.now();
-			const rewrittenCode = rewriteBareImports(code, importMap);
-			const asyncFn = new Function('Tempo', 'Temporal', 'console', `
+			isInitPhase = false;
+			startTime = performance.now();
+			const rewrittenCode = rewriteDynamicImports(code);
+			const replImport = (spec) => {
+				const key = String(spec);
+				const mapped = importMap && Object.hasOwn(importMap, key) ? importMap[key] : key;
+				return import(mapped);
+			};
+			const asyncFn = new Function('Tempo', 'Temporal', 'console', '__replImport', `
 				return (async () => {
 					${rewrittenCode}
 				})();
 			`);
-			const result = await asyncFn(Tempo, Temporal, customConsole);
+			const result = await asyncFn(Tempo, Temporal, customConsole, replImport);
 			const duration = (performance.now() - startTime).toFixed(1);
 			self.postMessage({
 				type: 'done',
@@ -144,10 +248,12 @@ self.addEventListener('message', async (event) => {
 				aiQuota: extractAiQuota(result, code, pluginName),
 			});
 		} catch (err) {
+			const duration = startTime !== null ? (performance.now() - startTime).toFixed(1) : '0.0';
 			self.postMessage({
 				type: 'error',
 				id,
-				duration: '0.0',
+				duration,
+				isInitError: isInitPhase,
 				name: err?.name || 'Error',
 				message: err?.message || String(err),
 				stack: err?.stack || err?.message || String(err),

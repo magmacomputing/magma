@@ -787,12 +787,14 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 								? 'long'
 								: normMods.includes('short')
 									? 'short'
-									: (token === 'mon' || token === 'wkd')
-										? 'long'
-										: 'short';
+									: normMods.includes('narrow')
+										? 'narrow'
+										: (token === 'mon' || token === 'wkd')
+											? 'long'
+											: 'short';
 							const ctxOpts = partType === 'month'
-								? { ...tzOpts, day: 'numeric' as const, month: style as 'long' | 'short' }
-								: { ...tzOpts, weekday: style as 'long' | 'short', day: 'numeric' as const, month: 'long' as const };
+								? { ...tzOpts, day: 'numeric' as const, month: style as 'long' | 'short' | 'narrow' }
+								: { ...tzOpts, weekday: style as 'long' | 'short' | 'narrow', day: 'numeric' as const, month: 'long' as const };
 							res = getDTF(config?.locale, ctxOpts).formatToParts(zdt.epochMilliseconds).find(p => p.type === partType)?.value ?? res;
 						} catch {
 							// Fallback to the current base token string
@@ -802,6 +804,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				}
 				case 'short':
 				case 'long':
+				case 'narrow':
 				case 'shortoffset':
 				case 'longoffset':
 				case 'shortgeneric':
@@ -810,17 +813,17 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 					if (token === 'tz') {
 						if (normMods.includes('offset')) {
 							// Handled by case 'offset'
-						} else {
+						} else if (modKey !== 'narrow') {
 							const styleMap: Record<string, any> = { short: 'short', long: 'long', shortoffset: 'shortOffset', longoffset: 'longOffset', shortgeneric: 'shortGeneric', longgeneric: 'longGeneric' };
 							const parts = getDTF(config?.locale, { ...dtOptions, timeZone: zdt.timeZoneId, timeZoneName: styleMap[modKey] }).formatToParts(zdt.epochMilliseconds);
 							res = parts.find(p => p.type === 'timeZoneName')?.value ?? zdt.timeZoneId;
 						}
 					} else if (token === 'mon' || token === 'mmm') {
-						if (!normMods.includes('genitive') && (modKey === 'short' || modKey === 'long')) res = getDTF(config?.locale, { ...dtOptions, timeZone: zdt.timeZoneId, calendar: zdt.calendarId, month: modKey }).format(zdt.epochMilliseconds);
+						if (!normMods.includes('genitive') && (modKey === 'short' || modKey === 'long' || modKey === 'narrow')) res = getDTF(config?.locale, { ...dtOptions, timeZone: zdt.timeZoneId, calendar: zdt.calendarId, month: modKey }).format(zdt.epochMilliseconds);
 					} else if (token === 'wkd' || token === 'www') {
-						if (!normMods.includes('genitive') && (modKey === 'short' || modKey === 'long')) res = getDTF(config?.locale, { ...dtOptions, timeZone: zdt.timeZoneId, calendar: zdt.calendarId, weekday: modKey }).format(zdt.epochMilliseconds);
+						if (!normMods.includes('genitive') && (modKey === 'short' || modKey === 'long' || modKey === 'narrow')) res = getDTF(config?.locale, { ...dtOptions, timeZone: zdt.timeZoneId, calendar: zdt.calendarId, weekday: modKey }).format(zdt.epochMilliseconds);
 					} else if (token === 'era') {
-						if (modKey === 'short' || modKey === 'long') {
+						if (modKey === 'short' || modKey === 'long' || modKey === 'narrow') {
 							const parts = getDTF(config?.locale, { ...dtOptions, timeZone: zdt.timeZoneId, calendar: zdt.calendarId, era: modKey }).formatToParts(zdt.epochMilliseconds);
 							res = parts.find(p => p.type === 'era')?.value ?? res;
 						}

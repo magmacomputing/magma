@@ -665,8 +665,12 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 
 						if (config.version) {
 							const raw = config.scope || config.key;
-							const name = raw.charAt(0).toUpperCase() + raw.slice(1);
-							rt.versions[`${name}Term`] = config.version;
+							const pascalKey = `${raw.charAt(0).toUpperCase()}${raw.slice(1)}Term`;
+							const rawKey = `${raw}Term`;
+							const versionKey = hasKey(rt.versions, pascalKey) && pascalKey !== rawKey && !hasKey(rt.versions, rawKey)
+								? rawKey
+								: pascalKey;
+							rt.versions[versionKey] = config.version;
 						}
 
 						register(termConfig, (TempoClass as any)[$Internal]());

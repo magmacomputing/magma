@@ -10,7 +10,8 @@ Opinionated guidance for keeping **Tempo** fast, deterministic, and easy to main
 The default `tempo-kit` entrypoint registers all standard modules and civic terms upfront. When bundle size matters (edge workers, browser widgets, or libraries wrapping Tempo), import from `tempo-kit/lite` and opt in only to the modules you actually need:
 
 ```typescript
-import { Tempo, FormatModule } from 'tempo-kit/lite';
+import { Tempo } from 'tempo-kit/lite';
+import { FormatModule } from 'tempo-kit/format';
 
 Tempo.use(FormatModule);
 
@@ -100,12 +101,14 @@ const t = new Tempo('now', {
 ### Isolate Tenant Configurations with `Tempo.extend()`
 Avoid mutating global `Tempo.init()` defaults per request in multi-tenant servers or libraries. Create an isolated sandbox subclass via `Tempo.extend()` instead.
 
+*(Note: `Tempo.cache` glossary entries merge into the parent's shared cache, so `Tempo.extend()` alone does not isolate tenant-specific glossary keys.)*
+
 👉 **Learn More:** [Sandbox Factory](./sandbox-factory.md)
 
 ### Choose the Right Validation Mode
 - **`mode: 'strict'`** — fail fast at API boundaries and ingestion pipelines where invalid input should raise immediately.
 - **`mode: 'auto'`** *(default)* — balances validation with lazy evaluation for general application code.
-- **`catch: true`** — use sparingly when you explicitly want to inspect `t.isValid` or `t.error` instead of handling exceptions.
+- **`catch: true`** — use sparingly when you explicitly want to inspect `t.isValid` instead of handling exceptions (errors are logged in catch mode rather than exposed on the instance).
 
 👉 **Learn More:** [Debugging](./tempo.debugging.md)
 
@@ -113,6 +116,11 @@ Avoid mutating global `Tempo.init()` defaults per request in multi-tenant server
 When driving recurring schedules or reports with `@tempo-kit/plugin-ticker`, prefer explicit resource management (`await using`) so intervals and listeners dispose automatically when scope exits:
 
 ```typescript
+import { Tempo } from 'tempo-kit';
+import { TickerPlugin } from '@tempo-kit/plugin-ticker';
+
+Tempo.use(TickerPlugin);
+
 await using quarterly = Tempo.ticker({ '#quarter': 1 });
 
 for await (const t of quarterly) {

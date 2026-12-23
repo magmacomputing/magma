@@ -1227,6 +1227,10 @@
 
 		function stopExecution() {
 			if (!isRunning) return;
+			if (autorunTimer) {
+				clearTimeout(autorunTimer);
+				autorunTimer = null;
+			}
 			activeRunId = 0;
 			terminateWorker();
 			setRunning(false);
@@ -1302,6 +1306,7 @@
 						clearTimeout(activeTimer);
 						activeTimer = null;
 						setRunning(false);
+						if (msg.isInitError) terminateWorker();
 						evalTimeEl.textContent = `${msg.duration} ms`;
 						resultBox.classList.add('error');
 						resultBox.textContent = `${msg.name}: ${msg.message}`;
@@ -1337,6 +1342,15 @@
 
 		async function executeCode() {
 			if (!isReady) return;
+			if (autorunTimer) {
+				clearTimeout(autorunTimer);
+				autorunTimer = null;
+			}
+			if (isRunning || execWorker && activeRunId !== 0) {
+				activeRunId = 0;
+				terminateWorker();
+				setRunning(false);
+			}
 
 			const startTime = performance.now();
 			const userCode = codeEditor.value;
