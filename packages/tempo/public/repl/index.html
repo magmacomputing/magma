@@ -1152,7 +1152,7 @@
 		});
 
 		// 3. Execution Sandbox (Web Worker with main-thread fallback for browser-only APIs)
-		const RE_MAIN_THREAD_API = /\b(navigator\.|window\.|document\.|localStorage\b|sessionStorage\b|Tempo\.geo\.lookup\b)/;
+		const RE_MAIN_THREAD_API = /\b(navigator|window|document|localStorage|sessionStorage)\b|\bTempo\.geo\.lookup\b/;
 		const RE_AI_USAGE = /\b(plugin-ai|Tempo\.ai)\b/;
 		const WORKER_TIMEOUT_DEFAULT_MS = 5000;
 		const WORKER_TIMEOUT_NETWORK_MS = 30000;
@@ -1279,7 +1279,7 @@
 
 		function getExecWorker() {
 			if (execWorker) return execWorker;
-			if (typeof Worker === 'undefined') return null;
+			if (typeof Worker === 'undefined' || window.origin === 'null') return null;
 			try {
 				const w = new Worker('./worker.js', { type: 'module' });
 				w.addEventListener('message', (event) => {
@@ -1373,7 +1373,8 @@
 				displayedRunId = runId;
 				setRunning(true);
 				if (activeTimer) clearTimeout(activeTimer);
-				const timeoutMs = (pluginName === 'ai' || pluginName === 'ntp' || /\bfetch\s*\(/.test(userCode))
+				const activePlugin = SNIPPETS[presetSelect?.value]?.plugin || pluginName;
+				const timeoutMs = (activePlugin === 'ai' || activePlugin === 'ntp' || RE_AI_USAGE.test(userCode) || /\bfetch\s*\(/.test(userCode))
 					? WORKER_TIMEOUT_NETWORK_MS
 					: WORKER_TIMEOUT_DEFAULT_MS;
 				activeTimer = setTimeout(() => {

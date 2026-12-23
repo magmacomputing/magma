@@ -13,6 +13,70 @@ let Temporal = null;
 let initPromise = null;
 const loadedPlugins = new Set();
 
+const RE_REGEX_PREFIX_KW = /^(?:return|throw|case|typeof|void|delete|in|instanceof|new|of|await|yield)$/;
+
+function canStartRegex(out) {
+	let k = out.length - 1;
+	while (k >= 0 && /\s/.test(out[k])) k--;
+	if (k < 0) return true;
+	const last = out[k];
+	if ('(,=:[!&|?{};'.includes(last)) return true;
+	if (/[\w$]/.test(last)) {
+		let start = k;
+		while (start > 0 && /[\w$]/.test(out[start - 1])) start--;
+		return RE_REGEX_PREFIX_KW.test(out.slice(start, k + 1));
+	}
+	return false;
+}
+
+function skipWsAndComments(code, idx) {
+	const len = code.length;
+	let j = idx;
+	while (j < len) {
+		if (/\s/.test(code[j])) { j++; continue; }
+		if (code[j] === '/' && code[j + 1] === '/') {
+			const end = code.indexOf('\n', j + 2);
+			j = end === -1 ? len : end + 1;
+			continue;
+		}
+		if (code[j] === '/' && code[j + 1] === '*') {
+			const end = code.indexOf('*/', j + 2);
+			j = end === -1 ? len : end + 2;
+			continue;
+		}
+		break;
+	}
+	return j;
+}
+
+function isMethodDefinition(code, openParenIdx) {
+	let depth = 0;
+	let j = openParenIdx;
+	const len = code.length;
+	while (j < len) {
+		const c = code[j];
+		if (c === "'" || c === '"') {
+			j++;
+			while (j < len) {
+				if (code[j] === '\\') { j += 2; continue; }
+				if (code[j] === c) { j++; break; }
+				j++;
+			}
+			continue;
+		}
+		if (c === '(') depth++;
+		else if (c === ')') {
+			depth--;
+			if (depth === 0) {
+				const after = skipWsAndComments(code, j + 1);
+				return code[after] === '{';
+			}
+		}
+		j++;
+	}
+	return false;
+}
+
 function rewriteDynamicImports(code) {
 	let out = '';
 	let i = 0;
@@ -37,6 +101,23 @@ function rewriteDynamicImports(code) {
 			if (end === -1) { out += code.slice(i); break; }
 			out += code.slice(i, end + 2);
 			i = end + 2;
+			continue;
+		}
+		// Regex literal
+		if (ch === '/' && canStartRegex(out)) {
+			let j = i + 1;
+			let inClass = false;
+			while (j < len) {
+				if (code[j] === '\\') { j += 2; continue; }
+				if (code[j] === '[') inClass = true;
+				else if (code[j] === ']') inClass = false;
+				else if (code[j] === '/' && !inClass) { j++; break; }
+				else if (code[j] === '\n') break;
+				j++;
+			}
+			while (j < len && /[a-z]/i.test(code[j])) j++;
+			out += code.slice(i, j);
+			i = j;
 			continue;
 		}
 		// Single or double quoted string
@@ -93,15 +174,14 @@ function rewriteDynamicImports(code) {
 				}
 			}
 		}
-		// Dynamic import(...) expression (not preceded by identifier char or '.')
+		// Dynamic import(...) expression (not preceded by identifier char or '.', not a method definition)
 		if (code.startsWith('import', i)) {
 			const prev = i > 0 ? code[i - 1] : '';
 			const afterImport = code[i + 6] || '';
 			if (!/[\w$.]/.test(prev) && !/[\w$]/.test(afterImport)) {
-				let j = i + 6;
-				while (j < len && /\s/.test(code[j])) j++;
-				if (code[j] === '(') {
-					out += '__replImport(';
+				const j = skipWsAndComments(code, i + 6);
+				if (code[j] === '(' && !isMethodDefinition(code, j)) {
+					out += '__replImport' + code.slice(i + 6, j + 1);
 					i = j + 1;
 					continue;
 				}
