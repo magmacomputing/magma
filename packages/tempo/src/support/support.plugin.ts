@@ -667,9 +667,12 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							const raw = config.scope || config.key;
 							const pascalKey = `${raw.charAt(0).toUpperCase()}${raw.slice(1)}Term`;
 							const rawKey = `${raw}Term`;
-							const versionKey = hasKey(rt.versions, pascalKey) && pascalKey !== rawKey && !hasKey(rt.versions, rawKey)
-								? rawKey
+							const owners: Map<string, string> = (rt as any).termVersionOwners ?? ((rt as any).termVersionOwners = new Map<string, string>());
+							const pascalOwner = owners.get(pascalKey);
+							const versionKey = pascalOwner !== undefined && pascalOwner !== raw
+								? (rawKey !== pascalKey ? rawKey : `${raw}#Term`)
 								: pascalKey;
+							owners.set(versionKey, raw);
 							rt.versions[versionKey] = config.version;
 						}
 

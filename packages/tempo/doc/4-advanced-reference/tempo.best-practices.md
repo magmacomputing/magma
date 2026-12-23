@@ -108,7 +108,7 @@ Avoid mutating global `Tempo.init()` defaults per request in multi-tenant server
 ### Choose the Right Validation Mode
 - **`mode: 'strict'`** — fail fast at API boundaries and ingestion pipelines where invalid input should raise immediately.
 - **`mode: 'auto'`** *(default)* — balances validation with lazy evaluation for general application code.
-- **`catch: true`** — use sparingly when you explicitly want to inspect `t.isValid` instead of handling exceptions (errors are logged in catch mode rather than exposed on the instance).
+- **`catch: true`** — use sparingly when you explicitly want to inspect `t.isValid` instead of handling exceptions (errors are logged in catch mode unless `silent: true` is also set).
 
 👉 **Learn More:** [Debugging](./tempo.debugging.md)
 
@@ -121,11 +121,13 @@ import { TickerPlugin } from '@tempo-kit/plugin-ticker';
 
 Tempo.use(TickerPlugin);
 
-await using quarterly = Tempo.ticker({ '#quarter': 1 });
+await using polling = Tempo.ticker({ minutes: 15 });
 
-for await (const t of quarterly) {
-  generateReport(t.term.qtr);
+for await (const t of polling) {
+  syncSnapshot(t.iso);
 }
 ```
+
+*(Note: intervals longer than the 32-bit `setTimeout` limit of ~24.8 days can be capped by the runtime timer.)*
 
 👉 **Learn More:** [Ticker Plugin Documentation](../9-plugins/ticker.index.md)

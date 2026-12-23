@@ -1291,6 +1291,7 @@
 					if (msg.type === 'done') {
 						clearTimeout(activeTimer);
 						activeTimer = null;
+						activeRunId = 0;
 						setRunning(false);
 						evalTimeEl.textContent = `${msg.duration} ms`;
 						renderQuotaBadge(msg.aiQuota);
@@ -1305,6 +1306,7 @@
 					} else if (msg.type === 'error') {
 						clearTimeout(activeTimer);
 						activeTimer = null;
+						activeRunId = 0;
 						setRunning(false);
 						if (msg.isInitError) terminateWorker();
 						evalTimeEl.textContent = `${msg.duration} ms`;

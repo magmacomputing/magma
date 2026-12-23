@@ -227,10 +227,10 @@ self.addEventListener('message', async (event) => {
 			isInitPhase = false;
 			startTime = performance.now();
 			const rewrittenCode = rewriteDynamicImports(code);
-			const replImport = (spec) => {
+			const replImport = async (spec, options) => {
 				const key = String(spec);
 				const mapped = importMap && Object.hasOwn(importMap, key) ? importMap[key] : key;
-				return import(mapped);
+				return options !== undefined ? import(mapped, options) : import(mapped);
 			};
 			const asyncFn = new Function('Tempo', 'Temporal', 'console', '__replImport', `
 				return (async () => {
