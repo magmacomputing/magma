@@ -1167,6 +1167,7 @@
 		let execWorker = null;
 		let execSeq = 0;
 		let activeRunId = 0;
+		let displayedRunId = 0;
 		let activeTimer = null;
 		let stopUiTimer = null;
 		let isRunning = false;
@@ -1232,6 +1233,7 @@
 				autorunTimer = null;
 			}
 			activeRunId = 0;
+			displayedRunId = 0;
 			terminateWorker();
 			setRunning(false);
 			resultBox.classList.add('error');
@@ -1283,7 +1285,7 @@
 				w.addEventListener('message', (event) => {
 					const msg = event.data;
 					if (!msg || typeof msg !== 'object') return;
-					if (msg.type === 'log' && (msg.id === activeRunId || msg.id === null)) {
+					if (msg.type === 'log' && (msg.id === displayedRunId || msg.id === null)) {
 						appendLogText(msg.level, msg.text);
 						return;
 					}
@@ -1350,6 +1352,7 @@
 			}
 			if (isRunning || execWorker && activeRunId !== 0) {
 				activeRunId = 0;
+				displayedRunId = 0;
 				terminateWorker();
 				setRunning(false);
 			}
@@ -1367,6 +1370,7 @@
 			if (worker) {
 				const runId = ++execSeq;
 				activeRunId = runId;
+				displayedRunId = runId;
 				setRunning(true);
 				if (activeTimer) clearTimeout(activeTimer);
 				const timeoutMs = (pluginName === 'ai' || pluginName === 'ntp' || /\bfetch\s*\(/.test(userCode))

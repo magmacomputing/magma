@@ -1,4 +1,4 @@
-import { isString, isObject, isPlainObject, isUndefined, isNotNullish, isSymbol, isEmpty, isFunction, isText, isClass } from '#library/assertion.library.js';
+import { isString, isObject, isPlainObject, isUndefined, isDefined, isNotNullish, isSymbol, isEmpty, isFunction, isText, isClass } from '#library/assertion.library.js';
 import { ownKeys, hasKey, hasAnyOf, hasNoneOf } from '#library/primitive.library.js';
 import { asArray } from '#library/coercion.library.js';
 import { Enum } from '#library/enumerate.library.js';
@@ -669,7 +669,8 @@ export function usePlugin(TempoClass: typeof Tempo, args: any[]): typeof Tempo {
 							const rawKey = `${raw}Term`;
 							const owners: Map<string, string> = (rt as any).termVersionOwners ?? ((rt as any).termVersionOwners = new Map<string, string>());
 							const pascalOwner = owners.get(pascalKey);
-							const versionKey = pascalOwner !== undefined && pascalOwner !== raw
+							const unownedConflict = isUndefined(pascalOwner) && hasKey(rt.versions, pascalKey) && rawKey !== pascalKey;
+							const versionKey = (isDefined(pascalOwner) && pascalOwner !== raw) || unownedConflict
 								? (rawKey !== pascalKey ? rawKey : `${raw}#Term`)
 								: pascalKey;
 							owners.set(versionKey, raw);
