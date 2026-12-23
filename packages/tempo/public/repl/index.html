@@ -250,6 +250,29 @@
 			box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
 		}
 
+		.btn-stop {
+			background: linear-gradient(135deg, #dc2626, #b91c1c);
+			color: #fff;
+			box-shadow: 0 0 12px rgba(220, 38, 38, 0.35);
+		}
+
+		.btn-stop:hover {
+			background: linear-gradient(135deg, #b91c1c, #991b1b);
+			box-shadow: 0 0 18px rgba(220, 38, 38, 0.5);
+		}
+
+		#runBtn {
+			min-width: 88px;
+			justify-content: center;
+			transition: background 200ms ease, box-shadow 200ms ease;
+		}
+
+		#embedRunBtn {
+			min-width: 78px;
+			justify-content: center;
+			transition: background 200ms ease, box-shadow 200ms ease;
+		}
+
 		.btn-ghost {
 			background: var(--subcard-bg);
 			color: var(--text-main);
@@ -1128,15 +1151,223 @@
 			}
 		});
 
-		// 3. Execution Sandbox
+		// 3. Execution Sandbox (Web Worker with main-thread fallback for browser-only APIs)
+		const RE_MAIN_THREAD_API = /\b(navigator\.|window\.|document\.|localStorage\b|sessionStorage\b|Tempo\.geo\.lookup\b)/;
+		const RE_AI_USAGE = /\b(plugin-ai|Tempo\.ai)\b/;
+		const WORKER_TIMEOUT_DEFAULT_MS = 5000;
+		const WORKER_TIMEOUT_NETWORK_MS = 30000;
+		const IMPORT_MAP = (() => {
+			try {
+				const el = document.querySelector('script[type="importmap"]');
+				return el ? (JSON.parse(el.textContent || '{}').imports || null) : null;
+			} catch {
+				return null;
+			}
+		})();
+		let execWorker = null;
+		let execSeq = 0;
+		let activeRunId = 0;
+		let activeTimer = null;
+		let stopUiTimer = null;
+		let isRunning = false;
+		const REPL_PREFS_KEY = 'tempo-repl-prefs';
+
+		function loadReplPrefs() {
+			try {
+				const raw = localStorage.getItem(REPL_PREFS_KEY);
+				return raw ? JSON.parse(raw) : {};
+			} catch {
+				return {};
+			}
+		}
+
+		function saveReplPrefs(patch) {
+			try {
+				const next = { ...loadReplPrefs(), ...patch };
+				localStorage.setItem(REPL_PREFS_KEY, JSON.stringify(next));
+			} catch { }
+		}
+
+		let userAutoRun = typeof loadReplPrefs().autoRun === 'boolean'
+			? loadReplPrefs().autoRun
+			: autorunToggle.checked;
+		autorunToggle.checked = userAutoRun;
+		if (embedAutorunToggle) embedAutorunToggle.checked = userAutoRun;
+
+		const STOP_UI_DELAY_MS = 250;
+
+		function applyRunButtonState(showStop) {
+			const label = showStop ? '⏹ Stop' : '▶ Run';
+			const title = showStop ? 'Stop Execution' : 'Execute Code (Ctrl+Enter)';
+			for (const btn of [runBtn, embedRunBtn]) {
+				if (!btn) continue;
+				const span = btn.querySelector('span');
+				if (span) span.textContent = label;
+				btn.classList.toggle('btn-stop', showStop);
+				btn.classList.toggle('btn-primary', !showStop);
+				btn.title = title;
+			}
+		}
+
+		function setRunning(running) {
+			isRunning = running;
+			if (stopUiTimer) {
+				clearTimeout(stopUiTimer);
+				stopUiTimer = null;
+			}
+			if (running) {
+				stopUiTimer = setTimeout(() => {
+					stopUiTimer = null;
+					if (isRunning) applyRunButtonState(true);
+				}, STOP_UI_DELAY_MS);
+			} else {
+				applyRunButtonState(false);
+			}
+		}
+
+		function stopExecution() {
+			if (!isRunning) return;
+			activeRunId = 0;
+			terminateWorker();
+			setRunning(false);
+			resultBox.classList.add('error');
+			resultBox.style.color = '';
+			resultBox.textContent = 'Cancelled: Execution stopped by user.';
+			appendLogText('warn', 'Execution stopped by user.');
+		}
+
+		function renderQuotaBadge(quota) {
+			if (!quotaBadge) return;
+			if (quota && typeof quota.remainingRequests === 'number') {
+				quotaBadge.style.display = 'inline-flex';
+				const rem = quota.remainingRequests;
+				const resetStr = quota.resetAtText || '';
+				if (quota.isCached) {
+					quotaBadge.className = 'quota-badge cached';
+					quotaBadge.textContent = `⚡ Quota: ${rem} req (Cached · 0 cost)`;
+				} else if (rem <= 3) {
+					quotaBadge.className = 'quota-badge danger';
+					quotaBadge.textContent = `🔴 Quota: ${rem} req remaining${resetStr}`;
+				} else if (rem <= 8) {
+					quotaBadge.className = 'quota-badge warning';
+					quotaBadge.textContent = `⚠️ Quota: ${rem} req remaining${resetStr}`;
+				} else {
+					quotaBadge.className = 'quota-badge';
+					quotaBadge.textContent = `⚡ Quota: ${rem} req remaining${resetStr}`;
+				}
+			} else {
+				quotaBadge.style.display = 'none';
+			}
+		}
+
+		function terminateWorker() {
+			if (activeTimer) {
+				clearTimeout(activeTimer);
+				activeTimer = null;
+			}
+			if (execWorker) {
+				execWorker.terminate();
+				execWorker = null;
+			}
+		}
+
+		function getExecWorker() {
+			if (execWorker) return execWorker;
+			if (typeof Worker === 'undefined') return null;
+			try {
+				const w = new Worker('./worker.js', { type: 'module' });
+				w.addEventListener('message', (event) => {
+					const msg = event.data;
+					if (!msg || typeof msg !== 'object') return;
+					if (msg.type === 'log' && (msg.id === activeRunId || msg.id === null)) {
+						appendLogText(msg.level, msg.text);
+						return;
+					}
+					if (msg.id !== activeRunId) return;
+					if (msg.type === 'done') {
+						clearTimeout(activeTimer);
+						activeTimer = null;
+						setRunning(false);
+						evalTimeEl.textContent = `${msg.duration} ms`;
+						renderQuotaBadge(msg.aiQuota);
+						if (msg.hasResult) {
+							resultBox.style.color = '';
+							resultBox.textContent = msg.resultText;
+						} else {
+							resultBox.textContent = '(undefined - check console stream below)';
+							resultBox.style.color = '#94a3b8';
+						}
+						updateEmbedFullLink();
+					} else if (msg.type === 'error') {
+						clearTimeout(activeTimer);
+						activeTimer = null;
+						setRunning(false);
+						evalTimeEl.textContent = `${msg.duration} ms`;
+						resultBox.classList.add('error');
+						resultBox.textContent = `${msg.name}: ${msg.message}`;
+						appendLogText('error', msg.stack);
+						if (quotaBadge) {
+							if (msg.isRateLimit) {
+								quotaBadge.style.display = 'inline-flex';
+								quotaBadge.className = 'quota-badge danger';
+								quotaBadge.textContent = '🔴 Quota Exceeded';
+							} else {
+								quotaBadge.style.display = 'none';
+							}
+						}
+						updateEmbedFullLink();
+					}
+				});
+				w.addEventListener('error', (err) => {
+					if (activeTimer) {
+						clearTimeout(activeTimer);
+						activeTimer = null;
+					}
+					resultBox.classList.add('error');
+					resultBox.textContent = `WorkerError: ${err.message || 'Execution worker failed'}`;
+					setRunning(false);
+					terminateWorker();
+				});
+				execWorker = w;
+				return w;
+			} catch {
+				return null;
+			}
+		}
+
 		async function executeCode() {
 			if (!isReady) return;
 
 			const startTime = performance.now();
+			const userCode = codeEditor.value;
 			clearConsole();
 			resultBox.classList.remove('error');
+			resultBox.style.color = '';
 			resultBox.textContent = 'Executing...';
 			if (quotaBadge) quotaBadge.style.display = 'none';
+
+			const useWorker = !RE_MAIN_THREAD_API.test(userCode);
+			const worker = useWorker ? getExecWorker() : null;
+			if (worker) {
+				const runId = ++execSeq;
+				activeRunId = runId;
+				setRunning(true);
+				if (activeTimer) clearTimeout(activeTimer);
+				const timeoutMs = (pluginName === 'ai' || pluginName === 'ntp' || /\bfetch\s*\(/.test(userCode))
+					? WORKER_TIMEOUT_NETWORK_MS
+					: WORKER_TIMEOUT_DEFAULT_MS;
+				activeTimer = setTimeout(() => {
+					if (activeRunId !== runId) return;
+					terminateWorker();
+					setRunning(false);
+					evalTimeEl.textContent = `>${timeoutMs} ms`;
+					resultBox.classList.add('error');
+					resultBox.textContent = `TimeoutError: Execution exceeded ${timeoutMs} ms (terminated runaway script)`;
+					appendLogText('error', `Execution terminated after ${timeoutMs} ms to keep the browser tab responsive.`);
+				}, timeoutMs);
+				worker.postMessage({ type: 'run', id: runId, code: userCode, pluginName, importMap: IMPORT_MAP });
+				return;
+			}
 
 			const customConsole = {
 				log: (...args) => appendLog('log', args),
@@ -1146,7 +1377,6 @@
 			};
 
 			try {
-				const userCode = codeEditor.value;
 				const asyncFn = new Function('Tempo', 'Temporal', 'console', `
 					return (async () => {
 						${userCode}
@@ -1157,31 +1387,17 @@
 				const duration = (performance.now() - startTime).toFixed(1);
 				evalTimeEl.textContent = `${duration} ms`;
 
-				const aiLimits = result?.ai?.limits
-					|| (typeof window.Tempo?.ai?.rateLimits === 'function' ? window.Tempo.ai.rateLimits() : (window.Tempo?.ai?.rateLimits || window.Tempo?.ai?.limits));
+				const usesAi = Boolean(result?.ai?.limits) || pluginName === 'ai' || RE_AI_USAGE.test(userCode);
+				const aiLimits = usesAi
+					? (result?.ai?.limits
+						|| (typeof window.Tempo?.ai?.rateLimits === 'function' ? window.Tempo.ai.rateLimits() : (window.Tempo?.ai?.rateLimits || window.Tempo?.ai?.limits)))
+					: null;
 				const isCached = result?.ai?.cached || result?.ai?.provider === 'cache';
-				if (quotaBadge) {
-					if (aiLimits && typeof aiLimits.remainingRequests === 'number') {
-						quotaBadge.style.display = 'inline-flex';
-						const rem = aiLimits.remainingRequests;
-						const resetStr = aiLimits.resetAt ? ` · Resets ${aiLimits.resetAt.format('{hh}:{mi}')}` : '';
-						if (isCached) {
-							quotaBadge.className = 'quota-badge cached';
-							quotaBadge.textContent = `⚡ Quota: ${rem} req (Cached · 0 cost)`;
-						} else if (rem <= 3) {
-							quotaBadge.className = 'quota-badge danger';
-							quotaBadge.textContent = `🔴 Quota: ${rem} req remaining${resetStr}`;
-						} else if (rem <= 8) {
-							quotaBadge.className = 'quota-badge warning';
-							quotaBadge.textContent = `⚠️ Quota: ${rem} req remaining${resetStr}`;
-						} else {
-							quotaBadge.className = 'quota-badge';
-							quotaBadge.textContent = `⚡ Quota: ${rem} req remaining${resetStr}`;
-						}
-					} else {
-						quotaBadge.style.display = 'none';
-					}
-				}
+				renderQuotaBadge(aiLimits && typeof aiLimits.remainingRequests === 'number' ? {
+					remainingRequests: aiLimits.remainingRequests,
+					resetAtText: aiLimits.resetAt ? ` · Resets ${aiLimits.resetAt.format('{hh}:{mi}')}` : '',
+					isCached,
+				} : null);
 
 				if (result !== undefined) {
 					resultBox.textContent = typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result);
@@ -1218,6 +1434,10 @@
 					try { return JSON.stringify(arg, null, 2); } catch { return String(arg); }
 				return String(arg);
 			}).join(' ');
+			appendLogText(type, formatted);
+		}
+
+		function appendLogText(type, formatted) {
 
 			const entry = document.createElement('div');
 			entry.className = 'log-entry';
@@ -1301,8 +1521,8 @@
 				updateLineNumbers();
 				updateEmbedFullLink();
 				clearConsole();
-				// Unified auto‑run handling
-				const autoRunEnabled = preset.autoRun !== false;
+				// Unified auto‑run handling (respect user preference and per-preset opt-out)
+				const autoRunEnabled = preset.autoRun !== false && userAutoRun;
 				autorunToggle.checked = autoRunEnabled;
 				if (embedAutorunToggle) embedAutorunToggle.checked = autoRunEnabled;
 				resultBox.className = 'result-box';
@@ -1324,14 +1544,18 @@
 			await loadPreset(e.target.value, true);
 		});
 
-		runBtn.addEventListener('click', executeCode);
+		runBtn.addEventListener('click', () => (isRunning ? stopExecution() : executeCode()));
 		clearBtn.addEventListener('click', clearConsole);
 
-		embedRunBtn?.addEventListener('click', executeCode);
+		embedRunBtn?.addEventListener('click', () => (isRunning ? stopExecution() : executeCode()));
 		embedAutorunToggle?.addEventListener('change', (e) => {
+			userAutoRun = e.target.checked;
+			saveReplPrefs({ autoRun: userAutoRun });
 			autorunToggle.checked = e.target.checked;
 		});
 		autorunToggle.addEventListener('change', (e) => {
+			userAutoRun = e.target.checked;
+			saveReplPrefs({ autoRun: userAutoRun });
 			if (embedAutorunToggle) embedAutorunToggle.checked = e.target.checked;
 		});
 
