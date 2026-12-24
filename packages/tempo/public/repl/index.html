@@ -1185,9 +1185,21 @@
 				}
 			}
 
+			let closedExprBrace = false;
+
 			function canStartRegex() {
+				if (closedExprBrace) return false;
 				if (!lastTok.ch) return true;
-				if ('(,=:[!&|?{};'.includes(lastTok.ch)) return true;
+				if ('(,=:[!&|?{};+-*%^~<>'.includes(lastTok.ch)) return true;
+				return Boolean(!lastTok.afterDot && lastTok.word && RE_REGEX_PREFIX_KW.test(lastTok.word));
+			}
+
+			function isObjectLiteralBrace() {
+				if (!lastTok.ch) return false;
+				if (lastTok.ch === ':') {
+					return braceStack.length > 0 && braceStack[braceStack.length - 1] === 'expr';
+				}
+				if ('(,=[!&|?+-*%^~<>'.includes(lastTok.ch)) return true;
 				return Boolean(!lastTok.afterDot && lastTok.word && RE_REGEX_PREFIX_KW.test(lastTok.word));
 			}
 
@@ -1196,7 +1208,8 @@
 				const next = code[i + 1];
 
 				if (ch === '/' && next === '/') {
-					const end = code.indexOf('\n', i + 2);
+					const m = code.slice(i + 2).search(/[\n\r\u2028\u2029]/);
+					const end = m === -1 ? -1 : i + 2 + m;
 					i = end === -1 ? len : end + 1;
 					out += ' ';
 					continue;
@@ -1215,13 +1228,14 @@
 						if (code[j] === '[') inClass = true;
 						else if (code[j] === ']') inClass = false;
 						else if (code[j] === '/' && !inClass) { j++; break; }
-						else if (code[j] === '\n') break;
+						else if (code[j] === '\n' || code[j] === '\r' || code[j] === '\u2028' || code[j] === '\u2029') break;
 						j++;
 					}
 					while (j < len && /[a-z]/i.test(code[j])) j++;
 					i = j;
 					out += ' ';
 					lastTok = { ch: '/', word: '', afterDot: false };
+					closedExprBrace = false;
 					continue;
 				}
 				if (ch === "'" || ch === '"') {
@@ -1239,19 +1253,22 @@
 					}
 					i = j;
 					lastTok = { ch: quote, word: '', afterDot: false };
+					closedExprBrace = false;
 					continue;
 				}
 				if (ch === '`') {
 					i++;
 					out += ' ';
 					skipTemplateText();
+					closedExprBrace = false;
 					continue;
 				}
 				if (ch === '{') {
-					braceStack.push('brace');
+					braceStack.push(isObjectLiteralBrace() ? 'expr' : 'block');
 					out += ch;
 					i++;
 					lastTok = { ch, word: '', afterDot: false };
+					closedExprBrace = false;
 					continue;
 				}
 				if (ch === '}') {
@@ -1260,7 +1277,9 @@
 					i++;
 					if (top === 'template') {
 						skipTemplateText();
+						closedExprBrace = false;
 					} else {
+						closedExprBrace = top === 'expr';
 						lastTok = { ch, word: '', afterDot: false };
 					}
 					continue;
@@ -1270,6 +1289,7 @@
 					out += ch;
 					i++;
 					lastTok = { ch, word: '', afterDot: false };
+					closedExprBrace = false;
 					continue;
 				}
 				if (ch === ']') {
@@ -1277,6 +1297,7 @@
 					out += ch;
 					i++;
 					lastTok = { ch, word: '', afterDot: false };
+					closedExprBrace = false;
 					continue;
 				}
 				if (/[\w$]/.test(ch)) {
@@ -1287,6 +1308,7 @@
 					out += word;
 					i = j;
 					lastTok = { ch: word[word.length - 1], word, afterDot };
+					closedExprBrace = false;
 					continue;
 				}
 				if (/\s/.test(ch)) {
@@ -1297,6 +1319,7 @@
 				out += ch;
 				i++;
 				lastTok = { ch, word: '', afterDot: false };
+				closedExprBrace = false;
 			}
 			return out;
 		}
