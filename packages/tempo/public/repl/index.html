@@ -1257,7 +1257,26 @@
 					continue;
 				}
 				if (ch === '`') {
+					const keepKey = lastTok.ch === '[' && RE_MAIN_THREAD_GLOBAL_OWNER.test(bracketOwner);
 					i++;
+					if (keepKey) {
+						let j = i;
+						let hasExpr = false;
+						let closed = false;
+						while (j < len) {
+							if (code[j] === '\\') { j += 2; continue; }
+							if (code[j] === '$' && code[j + 1] === '{') { hasExpr = true; break; }
+							if (code[j] === '`') { closed = true; break; }
+							j++;
+						}
+						if (closed && !hasExpr) {
+							out += ' ' + code.slice(i, j) + ' ';
+							i = j + 1;
+							lastTok = { ch: '`', word: '', afterDot: false };
+							closedExprBrace = false;
+							continue;
+						}
+					}
 					out += ' ';
 					skipTemplateText();
 					closedExprBrace = false;

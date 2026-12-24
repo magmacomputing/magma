@@ -14,11 +14,25 @@ let initPromise = null;
 const loadedPlugins = new Set();
 
 const RE_REGEX_PREFIX_KW = /^(?:return|throw|case|typeof|void|delete|in|instanceof|new|of|await|yield)$/;
+const RE_CONTROL_PAREN_KW = /^(?:if|while|for|with)$/;
 const RE_METHOD_MOD_KW = /^(?:async|static|get|set)$/;
+const RE_ID_START = /[\p{ID_Start}$_]/u;
+const RE_ID_CONTINUE = /[\p{ID_Continue}$\u200C\u200D]/u;
 
-function canStartRegex(lastTok, closedExprBrace) {
+function consumeUnicodeEscape(code, idx) {
+	if (code[idx] !== '\\' || code[idx + 1] !== 'u') return -1;
+	if (code[idx + 2] === '{') {
+		const close = code.indexOf('}', idx + 3);
+		return close === -1 ? -1 : close + 1;
+	}
+	return idx + 6 <= code.length ? idx + 6 : -1;
+}
+
+function canStartRegex(lastTok, closedExprBrace, closedControlParen) {
 	if (closedExprBrace) return false;
+	if (closedControlParen) return true;
 	if (!lastTok.ch) return true;
+	if (lastTok.ch === '=>') return true;
 	if ('(,=:[!&|?{};'.includes(lastTok.ch)) return true;
 	return Boolean(!lastTok.afterDot && lastTok.word && RE_REGEX_PREFIX_KW.test(lastTok.word));
 }
@@ -99,7 +113,9 @@ function rewriteDynamicImports(code) {
 	const len = code.length;
 	// Stack entries: { kind: 'block' | 'expr' | 'class' | 'template' }
 	const braceStack = [];
+	const parenStack = [];
 	let closedExprBrace = false;
+	let closedControlParen = false;
 	let lastTok = { ch: '', word: '', afterDot: false };
 	let pendingClass = false;
 	let pendingClassIsExpr = false;
@@ -126,7 +142,7 @@ function rewriteDynamicImports(code) {
 			continue;
 		}
 		// Regex literal vs division operator
-		if (ch === '/' && canStartRegex(lastTok, closedExprBrace)) {
+		if (ch === '/' && canStartRegex(lastTok, closedExprBrace, closedControlParen)) {
 			let j = i + 1;
 			let inClass = false;
 			while (j < len) {
@@ -142,6 +158,7 @@ function rewriteDynamicImports(code) {
 			i = j;
 			lastTok = { ch: '/', word: '' };
 			closedExprBrace = false;
+			closedControlParen = false;
 			continue;
 		}
 		// Single or double quoted string
@@ -221,10 +238,16 @@ function rewriteDynamicImports(code) {
 			}
 			continue;
 		}
-		// Identifiers / keywords (including `class`, `function`, and dynamic `import(...)`)
-		if (/[\w$]/.test(ch)) {
-			let j = i + 1;
-			while (j < len && /[\w$]/.test(code[j])) j++;
+		// Identifiers / keywords (including Unicode IDs, escapes, `class`, `function`, and dynamic `import(...)`)
+		const idEscEnd = ch === '\\' ? consumeUnicodeEscape(code, i) : -1;
+		if (RE_ID_START.test(ch) || idEscEnd !== -1) {
+			let j = idEscEnd !== -1 ? idEscEnd : i + 1;
+			while (j < len) {
+				const escEnd = code[j] === '\\' ? consumeUnicodeEscape(code, j) : -1;
+				if (escEnd !== -1) { j = escEnd; continue; }
+				if (RE_ID_CONTINUE.test(code[j])) { j++; continue; }
+				break;
+			}
 			const word = code.slice(i, j);
 			const afterDot = lastTok.ch === '.';
 
@@ -245,9 +268,11 @@ function rewriteDynamicImports(code) {
 				const isMethod = code[parenIdx] === '(' && isMethodContext(lastTok, braceStack) && isMethodDefinition(code, parenIdx);
 				if (code[parenIdx] === '(' && !isMethod) {
 					out += '__replImport' + code.slice(j, parenIdx + 1);
+					parenStack.push(false);
 					i = parenIdx + 1;
 					lastTok = { ch: '(', word: '', afterDot: false };
 					closedExprBrace = false;
+					closedControlParen = false;
 					continue;
 				}
 			}
@@ -256,9 +281,35 @@ function rewriteDynamicImports(code) {
 			i = j;
 			lastTok = { ch: word[word.length - 1], word, afterDot };
 			closedExprBrace = false;
+			closedControlParen = false;
 			continue;
 		}
 
+		if (ch === '=' && next === '>') {
+			out += '=>';
+			i += 2;
+			lastTok = { ch: '=>', word: '', afterDot: false };
+			closedExprBrace = false;
+			closedControlParen = false;
+			continue;
+		}
+		if (ch === '(') {
+			parenStack.push(Boolean(!lastTok.afterDot && lastTok.word && RE_CONTROL_PAREN_KW.test(lastTok.word)));
+			lastTok = { ch: '(', word: '', afterDot: false };
+			closedExprBrace = false;
+			closedControlParen = false;
+			out += ch;
+			i++;
+			continue;
+		}
+		if (ch === ')') {
+			closedControlParen = Boolean(parenStack.pop());
+			lastTok = { ch: ')', word: '', afterDot: false };
+			closedExprBrace = false;
+			out += ch;
+			i++;
+			continue;
+		}
 		if (ch === ';') {
 			pendingClass = false;
 			pendingClassIsExpr = false;
@@ -267,6 +318,7 @@ function rewriteDynamicImports(code) {
 		if (!/\s/.test(ch)) {
 			lastTok = { ch, word: '', afterDot: false };
 			closedExprBrace = false;
+			closedControlParen = false;
 		}
 		out += ch;
 		i++;
