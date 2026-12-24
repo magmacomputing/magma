@@ -105,6 +105,18 @@ Avoid mutating global `Tempo.init()` defaults per request in multi-tenant server
 
 👉 **Learn More:** [Sandbox Factory](./sandbox-factory.md)
 
+### Convert at I/O Boundaries
+Keep `Tempo` instances inside domain logic and convert to native `Temporal` types or ISO strings at database, HTTP, and JSON boundaries instead of passing legacy `Date` objects through your codebase:
+
+```typescript
+const payload = {
+  occurredAt: t.toInstant().toString(),     // Exact UTC instant for storage / APIs
+  billingDate: t.toPlainDate().toString(),  // Calendar date without timezone drift
+};
+```
+
+👉 **Learn More:** [Core Getters](../2-core-concepts/tempo.getters.md)
+
 ### Choose the Right Validation Mode
 - **`mode: 'strict'`** — fail fast at API boundaries and ingestion pipelines where invalid input should raise immediately.
 - **`mode: 'auto'`** *(default)* — balances validation with lazy evaluation for general application code.

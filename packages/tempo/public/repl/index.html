@@ -1365,12 +1365,13 @@
 			resultBox.textContent = 'Executing...';
 			if (quotaBadge) quotaBadge.style.display = 'none';
 
+			const runId = ++execSeq;
+			displayedRunId = runId;
+
 			const useWorker = !RE_MAIN_THREAD_API.test(userCode);
 			const worker = useWorker ? getExecWorker() : null;
 			if (worker) {
-				const runId = ++execSeq;
 				activeRunId = runId;
-				displayedRunId = runId;
 				setRunning(true);
 				if (activeTimer) clearTimeout(activeTimer);
 				const activePlugin = SNIPPETS[presetSelect?.value]?.plugin || pluginName;
@@ -1391,10 +1392,10 @@
 			}
 
 			const customConsole = {
-				log: (...args) => appendLog('log', args),
-				info: (...args) => appendLog('info', args),
-				warn: (...args) => appendLog('warn', args),
-				error: (...args) => appendLog('error', args),
+				log: (...args) => { if (displayedRunId === runId) appendLog('log', args); },
+				info: (...args) => { if (displayedRunId === runId) appendLog('info', args); },
+				warn: (...args) => { if (displayedRunId === runId) appendLog('warn', args); },
+				error: (...args) => { if (displayedRunId === runId) appendLog('error', args); },
 			};
 
 			try {
@@ -1405,6 +1406,7 @@
 				`);
 
 				const result = await asyncFn(window.Tempo, window.Temporal, customConsole);
+				if (displayedRunId !== runId) return;
 				const duration = (performance.now() - startTime).toFixed(1);
 				evalTimeEl.textContent = `${duration} ms`;
 
@@ -1427,6 +1429,7 @@
 					resultBox.style.color = '#94a3b8';
 				}
 			} catch (err) {
+				if (displayedRunId !== runId) return;
 				const duration = (performance.now() - startTime).toFixed(1);
 				evalTimeEl.textContent = `${duration} ms`;
 				resultBox.classList.add('error');
