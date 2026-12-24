@@ -30,7 +30,7 @@ function consumeUnicodeEscape(code, idx) {
 
 function canStartRegex(lastTok, closedExprBrace, closedControlParen) {
 	if (closedExprBrace) return false;
-	if (closedControlParen) return true;
+	if (closedControlParen && lastTok.ch === ')') return true;
 	if (!lastTok.ch) return true;
 	if (lastTok.ch === '=>') return true;
 	if ('(,=:[!&|?{};'.includes(lastTok.ch)) return true;
@@ -249,7 +249,7 @@ function rewriteDynamicImports(code) {
 				break;
 			}
 			const word = code.slice(i, j);
-			const afterDot = lastTok.ch === '.';
+			const afterDot = lastTok.ch === '.' || lastTok.ch === '#';
 
 			if (word === 'class' && !afterDot) {
 				const nextIdx = skipWsAndComments(code, j);
