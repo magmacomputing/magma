@@ -16,40 +16,33 @@ const loadedPlugins = new Set();
 const RE_REGEX_PREFIX_KW = /^(?:return|throw|case|typeof|void|delete|in|instanceof|new|of|await|yield)$/;
 const RE_METHOD_MOD_KW = /^(?:async|static|get|set)$/;
 
-function prevSignificantToken(out) {
-	let k = out.length - 1;
-	while (k >= 0 && /\s/.test(out[k])) k--;
-	if (k < 0) return { ch: '', word: '' };
-	const ch = out[k];
-	if (/[\w$]/.test(ch)) {
-		let start = k;
-		while (start > 0 && /[\w$]/.test(out[start - 1])) start--;
-		return { ch, word: out.slice(start, k + 1) };
-	}
-	return { ch, word: '' };
-}
-
-function canStartRegex(out, closedExprBrace) {
+function canStartRegex(lastTok, closedExprBrace) {
 	if (closedExprBrace) return false;
-	const { ch, word } = prevSignificantToken(out);
-	if (!ch) return true;
-	if ('(,=:[!&|?{};'.includes(ch)) return true;
-	return Boolean(word && RE_REGEX_PREFIX_KW.test(word));
+	if (!lastTok.ch) return true;
+	if ('(,=:[!&|?{};'.includes(lastTok.ch)) return true;
+	return Boolean(lastTok.word && RE_REGEX_PREFIX_KW.test(lastTok.word));
 }
 
-function isObjectLiteralBrace(out) {
-	const { ch, word } = prevSignificantToken(out);
-	if (!ch) return false;
-	if ('(,=:[!&|?'.includes(ch)) return true;
-	return Boolean(word && RE_REGEX_PREFIX_KW.test(word));
+function isObjectLiteralBrace(lastTok, braceStack) {
+	if (!lastTok.ch) return false;
+	// A colon inside a statement block (label: {} or case x: {}) is NOT an object literal.
+	if (lastTok.ch === ':') {
+		const top = braceStack.length > 0 ? braceStack[braceStack.length - 1] : null;
+		return Boolean(top && top.kind === 'expr');
+	}
+	if ('(,=[!&|?'.includes(lastTok.ch)) return true;
+	return Boolean(lastTok.word && RE_REGEX_PREFIX_KW.test(lastTok.word));
 }
 
-function isMethodContext(out, braceStack) {
+function isClassBodyBrace(pendingClass) {
+	return pendingClass;
+}
+
+function isMethodContext(lastTok, braceStack) {
 	const top = braceStack.length > 0 ? braceStack[braceStack.length - 1] : null;
-	if (!top || top.kind !== 'expr') return false;
-	const { ch, word } = prevSignificantToken(out);
-	if (ch === '{' || ch === ',' || ch === ';' || ch === '}' || ch === '*') return true;
-	return Boolean(word && RE_METHOD_MOD_KW.test(word));
+	if (!top || (top.kind !== 'expr' && top.kind !== 'class')) return false;
+	if (lastTok.ch === '{' || lastTok.ch === ',' || lastTok.ch === ';' || lastTok.ch === '}' || lastTok.ch === '*') return true;
+	return Boolean(lastTok.word && RE_METHOD_MOD_KW.test(lastTok.word));
 }
 
 function skipWsAndComments(code, idx) {
@@ -104,15 +97,17 @@ function rewriteDynamicImports(code) {
 	let out = '';
 	let i = 0;
 	const len = code.length;
-	// Stack entries: { kind: 'block' | 'expr' | 'template' }
+	// Stack entries: { kind: 'block' | 'expr' | 'class' | 'template' }
 	const braceStack = [];
 	let closedExprBrace = false;
+	let lastTok = { ch: '', word: '' };
+	let pendingClass = false;
 
 	while (i < len) {
 		const ch = code[i];
 		const next = code[i + 1];
 
-		// Line comment
+		// Line comment (leave lastTok unchanged)
 		if (ch === '/' && next === '/') {
 			const end = code.indexOf('\n', i + 2);
 			if (end === -1) { out += code.slice(i); break; }
@@ -120,7 +115,7 @@ function rewriteDynamicImports(code) {
 			i = end + 1;
 			continue;
 		}
-		// Block comment
+		// Block comment (leave lastTok unchanged)
 		if (ch === '/' && next === '*') {
 			const end = code.indexOf('*/', i + 2);
 			if (end === -1) { out += code.slice(i); break; }
@@ -129,7 +124,7 @@ function rewriteDynamicImports(code) {
 			continue;
 		}
 		// Regex literal vs division operator
-		if (ch === '/' && canStartRegex(out, closedExprBrace)) {
+		if (ch === '/' && canStartRegex(lastTok, closedExprBrace)) {
 			let j = i + 1;
 			let inClass = false;
 			while (j < len) {
@@ -143,6 +138,7 @@ function rewriteDynamicImports(code) {
 			while (j < len && /[a-z]/i.test(code[j])) j++;
 			out += code.slice(i, j);
 			i = j;
+			lastTok = { ch: '/', word: '' };
 			closedExprBrace = false;
 			continue;
 		}
@@ -157,6 +153,7 @@ function rewriteDynamicImports(code) {
 			}
 			out += code.slice(i, j);
 			i = j;
+			lastTok = { ch: quote, word: '' };
 			closedExprBrace = false;
 			continue;
 		}
@@ -171,6 +168,7 @@ function rewriteDynamicImports(code) {
 					out += '${';
 					i += 2;
 					braceStack.push({ kind: 'template' });
+					lastTok = { ch: '{', word: '' };
 					break;
 				}
 				out += code[i++];
@@ -180,9 +178,16 @@ function rewriteDynamicImports(code) {
 		}
 		// Track brace kinds for regex-vs-division and method context
 		if (ch === '{') {
-			braceStack.push({ kind: isObjectLiteralBrace(out) ? 'expr' : 'block' });
+			const kind = isClassBodyBrace(pendingClass)
+				? 'class'
+				: isObjectLiteralBrace(lastTok, braceStack)
+					? 'expr'
+					: 'block';
+			braceStack.push({ kind });
+			pendingClass = false;
 			out += ch;
 			i++;
+			lastTok = { ch: '{', word: '' };
 			closedExprBrace = false;
 			continue;
 		}
@@ -198,6 +203,7 @@ function rewriteDynamicImports(code) {
 						out += '${';
 						i += 2;
 						braceStack.push({ kind: 'template' });
+						lastTok = { ch: '{', word: '' };
 						break;
 					}
 					out += code[i++];
@@ -205,26 +211,44 @@ function rewriteDynamicImports(code) {
 				closedExprBrace = false;
 			} else {
 				closedExprBrace = top?.kind === 'expr';
+				lastTok = { ch: '}', word: '' };
 			}
 			continue;
 		}
-		// Dynamic import(...) expression (not preceded by identifier char or '.', not a method definition)
-		if (code.startsWith('import', i)) {
-			const prev = i > 0 ? code[i - 1] : '';
-			const afterImport = code[i + 6] || '';
-			if (!/[\w$.]/.test(prev) && !/[\w$]/.test(afterImport)) {
-				const j = skipWsAndComments(code, i + 6);
-				const isMethod = isMethodContext(out, braceStack) && isMethodDefinition(code, j);
-				if (code[j] === '(' && !isMethod) {
-					out += '__replImport' + code.slice(i + 6, j + 1);
-					i = j + 1;
+		// Identifiers / keywords (including `class` and dynamic `import(...)`)
+		if (/[\w$]/.test(ch)) {
+			let j = i + 1;
+			while (j < len && /[\w$]/.test(code[j])) j++;
+			const word = code.slice(i, j);
+
+			if (word === 'class' && lastTok.ch !== '.') {
+				pendingClass = true;
+			} else if (word === 'import' && lastTok.ch !== '.') {
+				const parenIdx = skipWsAndComments(code, j);
+				const isMethod = isMethodContext(lastTok, braceStack) && isMethodDefinition(code, parenIdx);
+				if (code[parenIdx] === '(' && !isMethod) {
+					out += '__replImport' + code.slice(j, parenIdx + 1);
+					i = parenIdx + 1;
+					lastTok = { ch: '(', word: '' };
 					closedExprBrace = false;
 					continue;
 				}
+			} else if (word === ';') {
+				pendingClass = false;
 			}
+
+			out += word;
+			i = j;
+			lastTok = { ch: word[word.length - 1], word };
+			closedExprBrace = false;
+			continue;
 		}
 
-		if (!/\s/.test(ch)) closedExprBrace = false;
+		if (ch === ';') pendingClass = false;
+		if (!/\s/.test(ch)) {
+			lastTok = { ch, word: '' };
+			closedExprBrace = false;
+		}
 		out += ch;
 		i++;
 	}
