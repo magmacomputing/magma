@@ -1154,12 +1154,151 @@
 		// 3. Execution Sandbox (Web Worker with main-thread fallback for browser-only APIs)
 		const RE_MAIN_THREAD_API = /\b(navigator|window|document|localStorage|sessionStorage)\b|\bTempo\.geo\.lookup\b/;
 		const RE_AI_USAGE = /\b(plugin-ai|Tempo\.ai)\b/;
+		const RE_REGEX_PREFIX_KW = /^(?:return|throw|case|typeof|void|delete|in|instanceof|new|of|await|yield)$/;
+		const RE_MAIN_THREAD_GLOBAL_OWNER = /^(?:globalThis|self)$/;
 
 		function stripCommentsAndStrings(code) {
-			return code.replace(
-				/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g,
-				' ',
-			);
+			let out = '';
+			let i = 0;
+			const len = code.length;
+			const braceStack = [];
+			let lastTok = { ch: '', word: '', afterDot: false };
+			let bracketOwner = '';
+
+			function skipTemplateText() {
+				while (i < len) {
+					if (code[i] === '\\') { i += 2; continue; }
+					if (code[i] === '`') {
+						i++;
+						out += ' ';
+						lastTok = { ch: '`', word: '', afterDot: false };
+						return;
+					}
+					if (code[i] === '$' && code[i + 1] === '{') {
+						i += 2;
+						out += ' ';
+						braceStack.push('template');
+						lastTok = { ch: '{', word: '', afterDot: false };
+						return;
+					}
+					i++;
+				}
+			}
+
+			function canStartRegex() {
+				if (!lastTok.ch) return true;
+				if ('(,=:[!&|?{};'.includes(lastTok.ch)) return true;
+				return Boolean(!lastTok.afterDot && lastTok.word && RE_REGEX_PREFIX_KW.test(lastTok.word));
+			}
+
+			while (i < len) {
+				const ch = code[i];
+				const next = code[i + 1];
+
+				if (ch === '/' && next === '/') {
+					const end = code.indexOf('\n', i + 2);
+					i = end === -1 ? len : end + 1;
+					out += ' ';
+					continue;
+				}
+				if (ch === '/' && next === '*') {
+					const end = code.indexOf('*/', i + 2);
+					i = end === -1 ? len : end + 2;
+					out += ' ';
+					continue;
+				}
+				if (ch === '/' && canStartRegex()) {
+					let j = i + 1;
+					let inClass = false;
+					while (j < len) {
+						if (code[j] === '\\') { j += 2; continue; }
+						if (code[j] === '[') inClass = true;
+						else if (code[j] === ']') inClass = false;
+						else if (code[j] === '/' && !inClass) { j++; break; }
+						else if (code[j] === '\n') break;
+						j++;
+					}
+					while (j < len && /[a-z]/i.test(code[j])) j++;
+					i = j;
+					out += ' ';
+					lastTok = { ch: '/', word: '', afterDot: false };
+					continue;
+				}
+				if (ch === "'" || ch === '"') {
+					const quote = ch;
+					let j = i + 1;
+					while (j < len) {
+						if (code[j] === '\\') { j += 2; continue; }
+						if (code[j] === quote) { j++; break; }
+						j++;
+					}
+					if (lastTok.ch === '[' && RE_MAIN_THREAD_GLOBAL_OWNER.test(bracketOwner)) {
+						out += ' ' + code.slice(i + 1, j - 1) + ' ';
+					} else {
+						out += ' ';
+					}
+					i = j;
+					lastTok = { ch: quote, word: '', afterDot: false };
+					continue;
+				}
+				if (ch === '`') {
+					i++;
+					out += ' ';
+					skipTemplateText();
+					continue;
+				}
+				if (ch === '{') {
+					braceStack.push('brace');
+					out += ch;
+					i++;
+					lastTok = { ch, word: '', afterDot: false };
+					continue;
+				}
+				if (ch === '}') {
+					const top = braceStack.pop();
+					out += top === 'template' ? ' ' : ch;
+					i++;
+					if (top === 'template') {
+						skipTemplateText();
+					} else {
+						lastTok = { ch, word: '', afterDot: false };
+					}
+					continue;
+				}
+				if (ch === '[') {
+					bracketOwner = !lastTok.afterDot ? lastTok.word : '';
+					out += ch;
+					i++;
+					lastTok = { ch, word: '', afterDot: false };
+					continue;
+				}
+				if (ch === ']') {
+					bracketOwner = '';
+					out += ch;
+					i++;
+					lastTok = { ch, word: '', afterDot: false };
+					continue;
+				}
+				if (/[\w$]/.test(ch)) {
+					let j = i + 1;
+					while (j < len && /[\w$]/.test(code[j])) j++;
+					const word = code.slice(i, j);
+					const afterDot = lastTok.ch === '.';
+					out += word;
+					i = j;
+					lastTok = { ch: word[word.length - 1], word, afterDot };
+					continue;
+				}
+				if (/\s/.test(ch)) {
+					out += ch;
+					i++;
+					continue;
+				}
+				out += ch;
+				i++;
+				lastTok = { ch, word: '', afterDot: false };
+			}
+			return out;
 		}
 		const WORKER_TIMEOUT_DEFAULT_MS = 5000;
 		const WORKER_TIMEOUT_NETWORK_MS = 30000;
