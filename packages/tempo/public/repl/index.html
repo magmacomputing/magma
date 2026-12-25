@@ -1224,7 +1224,10 @@
 		}
 
 		function isGlobalOwner(node, scope) {
-			return node?.type === 'Identifier' && isGlobalOwnerName(node.name, scope);
+			if (!node) return false;
+			if (node.type === 'Identifier') return isGlobalOwnerName(node.name, scope);
+			if (node.type === 'AssignmentExpression' && node.operator === '=') return isGlobalOwner(node.right, scope);
+			return false;
 		}
 
 		function hasGlobalBindingInVarScope(name, storageScope) {
@@ -1232,22 +1235,46 @@
 			return Boolean(storageScope.parent?.isParamScope && storageScope.parent.bindings.get(name) === 'global');
 		}
 
-		function bindVarDeclarator(decl, lookupScope, storageScope, isVar) {
+		function bindVarDeclarator(decl, lookupScope, storageScope, isVar, inConditional = false) {
 			const hasInit = Boolean(decl.init);
 			if (decl.id?.type === 'Identifier') {
 				const name = decl.id.name;
 				if (isGlobalOwner(decl.init, lookupScope)) {
 					storageScope.bindings.set(name, 'global');
 					if (isVar) promoteBindingToGlobal(name, lookupScope);
-				} else if (!isVar || hasInit || !hasGlobalBindingInVarScope(name, storageScope)) {
+				} else if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(name, storageScope)) {
 					storageScope.bindings.set(name, 'local');
+				}
+				return;
+			}
+			if (decl.id?.type === 'ArrayPattern' && decl.init?.type === 'ArrayExpression') {
+				for (let idx = 0; idx < decl.id.elements.length; idx++) {
+					const el = decl.id.elements[idx];
+					const initEl = decl.init.elements[idx];
+					if (!el) continue;
+					if (el.type === 'Identifier') {
+						if (isGlobalOwner(initEl, lookupScope)) {
+							storageScope.bindings.set(el.name, 'global');
+							if (isVar) promoteBindingToGlobal(el.name, lookupScope);
+						} else if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(el.name, storageScope)) {
+							storageScope.bindings.set(el.name, 'local');
+						}
+					} else {
+						const names = [];
+						collectPatternNames(el, names);
+						for (const name of names) {
+							if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(name, storageScope)) {
+								storageScope.bindings.set(name, 'local');
+							}
+						}
+					}
 				}
 				return;
 			}
 			const names = [];
 			collectPatternNames(decl.id, names);
 			for (const name of names) {
-				if (!isVar || hasInit || !hasGlobalBindingInVarScope(name, storageScope)) {
+				if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(name, storageScope)) {
 					storageScope.bindings.set(name, 'local');
 				}
 			}
@@ -1352,7 +1379,7 @@
 			function predeclareHoisted(node, fnScope, isStrict = false, inBlock = false) {
 				if (!node || typeof node !== 'object') return;
 				if (node.type === 'FunctionDeclaration') {
-					if ((!inBlock || !isStrict) && node.id && (node.id.name === 'self' || node.id.name === 'globalThis') && !fnScope.bindings.has(node.id.name)) {
+					if ((!inBlock || !isStrict) && node.id && (node.id.name === 'self' || node.id.name === 'globalThis') && !fnScope.bindings.has(node.id.name) && !hasGlobalBindingInVarScope(node.id.name, fnScope)) {
 						fnScope.bindings.set(node.id.name, 'local');
 					}
 					return;
@@ -1363,7 +1390,7 @@
 						const names = [];
 						collectPatternNames(decl.id, names);
 						for (const name of names) {
-							if ((name === 'self' || name === 'globalThis') && !fnScope.bindings.has(name)) {
+							if ((name === 'self' || name === 'globalThis') && !fnScope.bindings.has(name) && !hasGlobalBindingInVarScope(name, fnScope)) {
 								fnScope.bindings.set(name, 'local');
 							}
 						}
@@ -1381,22 +1408,26 @@
 				}
 			}
 
-			function walk(node, parent, parentKey, scope, inheritedStrict = false) {
+			const RE_CONDITIONAL_NODE = /^(?:IfStatement|ConditionalExpression|SwitchStatement|WhileStatement|DoWhileStatement|ForStatement|ForInStatement|ForOfStatement|TryStatement)$/;
+
+			function walk(node, parent, parentKey, scope, inheritedStrict = false, inConditional = false) {
 				if (found || !node || typeof node !== 'object') return;
+
+				const nextConditional = inConditional || RE_CONDITIONAL_NODE.test(node.type);
 
 				if (node.type === 'BlockStatement' || node.type === 'ForStatement' || node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
 					const blockScope = createScope(scope);
 					if (node.type === 'BlockStatement') {
 						for (const stmt of node.body) {
 							if (found) return;
-							walk(stmt, node, 'body', blockScope, inheritedStrict);
+							walk(stmt, node, 'body', blockScope, inheritedStrict, inConditional);
 						}
 						return;
 					}
 					for (const key in node) {
 						if (key === 'loc' || key === 'range' || key === 'type' || key === 'start' || key === 'end') continue;
 						const value = node[key];
-						if (value && typeof value.type === 'string') walk(value, node, key, blockScope, inheritedStrict);
+						if (value && typeof value.type === 'string') walk(value, node, key, blockScope, inheritedStrict, nextConditional);
 					}
 					return;
 				}
@@ -1418,7 +1449,7 @@
 					} else {
 						predeclareHoisted(node.body, bodyScope, isStrict, false);
 					}
-					walk(node.body, node, 'body', bodyScope, isStrict);
+					walk(node.body, node, 'body', bodyScope, isStrict, false);
 					return;
 				}
 				if (node.type === 'ClassDeclaration' && node.id) {
@@ -1430,16 +1461,16 @@
 					if (node.param) collectPatternNames(node.param, paramNames);
 					for (const name of paramNames) catchScope.bindings.set(name, 'local');
 					if (node.param) walkPatternExprs(node.param, catchScope, inheritedStrict);
-					walk(node.body, node, 'body', catchScope, inheritedStrict);
+					walk(node.body, node, 'body', catchScope, inheritedStrict, true);
 					return;
 				}
 				if (node.type === 'VariableDeclaration') {
 					const isVar = node.kind === 'var';
 					const storageScope = isVar ? getVarScope(scope) : scope;
 					for (const decl of node.declarations) {
-						if (decl.init) walk(decl.init, decl, 'init', scope, inheritedStrict);
+						if (decl.init) walk(decl.init, decl, 'init', scope, inheritedStrict, inConditional);
 						if (isObjectPatternGlobalRead(decl.id, decl.init, scope)) { found = true; return; }
-						bindVarDeclarator(decl, scope, storageScope, isVar);
+						bindVarDeclarator(decl, scope, storageScope, isVar, inConditional);
 						walkPatternExprs(decl.id, scope, inheritedStrict);
 					}
 					return;
@@ -1478,9 +1509,9 @@
 					if (key === 'loc' || key === 'range') continue;
 					const value = node[key];
 					if (Array.isArray(value)) {
-						for (const item of value) walk(item, node, key, scope, nextStrict);
+						for (const item of value) walk(item, node, key, scope, nextStrict, nextConditional);
 					} else if (value && typeof value.type === 'string') {
-						walk(value, node, key, scope, nextStrict);
+						walk(value, node, key, scope, nextStrict, nextConditional);
 					}
 				}
 			}
