@@ -1311,15 +1311,46 @@
 				}
 			}
 
-			function predeclareHoisted(node, fnScope) {
+			function hasUseStrictDirective(block) {
+				if (block?.type !== 'BlockStatement') return false;
+				for (const stmt of block.body) {
+					if (stmt.type !== 'ExpressionStatement' || stmt.directive === undefined) break;
+					if (stmt.directive === 'use strict') return true;
+				}
+				return false;
+			}
+
+			function bindPatternDefaults(pattern, scope) {
+				if (!pattern || typeof pattern !== 'object') return;
+				if (pattern.type === 'AssignmentPattern') {
+					if (pattern.left?.type === 'Identifier' && isGlobalOwner(pattern.right, scope)) {
+						scope.bindings.set(pattern.left.name, 'global');
+					}
+					bindPatternDefaults(pattern.left, scope);
+					return;
+				}
+				if (pattern.type === 'RestElement') { bindPatternDefaults(pattern.argument, scope); return; }
+				if (pattern.type === 'ArrayPattern') {
+					for (const el of pattern.elements) bindPatternDefaults(el, scope);
+					return;
+				}
+				if (pattern.type === 'ObjectPattern') {
+					for (const prop of pattern.properties) {
+						if (prop.type === 'Property') bindPatternDefaults(prop.value, scope);
+						else if (prop.type === 'RestElement') bindPatternDefaults(prop.argument, scope);
+					}
+				}
+			}
+
+			function predeclareHoisted(node, fnScope, isStrict = false, inBlock = false) {
 				if (!node || typeof node !== 'object') return;
 				if (node.type === 'FunctionDeclaration') {
-					if (node.id && (node.id.name === 'self' || node.id.name === 'globalThis') && !fnScope.bindings.has(node.id.name)) {
+					if ((!inBlock || !isStrict) && node.id && (node.id.name === 'self' || node.id.name === 'globalThis') && !fnScope.bindings.has(node.id.name)) {
 						fnScope.bindings.set(node.id.name, 'local');
 					}
 					return;
 				}
-				if (node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') return;
+				if (node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression' || node.type === 'StaticBlock') return;
 				if (node.type === 'VariableDeclaration' && node.kind === 'var') {
 					for (const decl of node.declarations) {
 						const names = [];
@@ -1331,13 +1362,14 @@
 						}
 					}
 				}
+				const nextInBlock = inBlock || node.type === 'BlockStatement';
 				for (const key in node) {
 					if (key === 'loc' || key === 'range') continue;
 					const value = node[key];
 					if (Array.isArray(value)) {
-						for (const item of value) predeclareHoisted(item, fnScope);
+						for (const item of value) predeclareHoisted(item, fnScope, isStrict, nextInBlock);
 					} else if (value && typeof value.type === 'string') {
-						predeclareHoisted(value, fnScope);
+						predeclareHoisted(value, fnScope, isStrict, nextInBlock);
 					}
 				}
 			}
@@ -1363,14 +1395,23 @@
 				}
 				if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') {
 					if (node.type === 'FunctionDeclaration' && node.id) scope.bindings.set(node.id.name, 'local');
-					const fnScope = createScope(scope, true);
-					if (node.type === 'FunctionExpression' && node.id) fnScope.bindings.set(node.id.name, 'local');
+					const paramScope = createScope(scope, true);
+					if (node.type === 'FunctionExpression' && node.id) paramScope.bindings.set(node.id.name, 'local');
 					const paramNames = [];
 					for (const param of node.params || []) collectPatternNames(param, paramNames);
-					for (const name of paramNames) fnScope.bindings.set(name, 'local');
-					predeclareHoisted(node.body, fnScope);
-					for (const param of node.params || []) walkPatternExprs(param, fnScope);
-					walk(node.body, node, 'body', fnScope);
+					for (const name of paramNames) paramScope.bindings.set(name, 'local');
+					for (const param of node.params || []) {
+						walkPatternExprs(param, paramScope);
+						bindPatternDefaults(param, paramScope);
+					}
+					const bodyScope = createScope(paramScope, true);
+					const isStrict = hasUseStrictDirective(node.body);
+					if (node.body?.type === 'BlockStatement') {
+						for (const stmt of node.body.body) predeclareHoisted(stmt, bodyScope, isStrict, false);
+					} else {
+						predeclareHoisted(node.body, bodyScope, isStrict, false);
+					}
+					walk(node.body, node, 'body', bodyScope);
 					return;
 				}
 				if (node.type === 'ClassDeclaration' && node.id) {
