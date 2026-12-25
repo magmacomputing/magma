@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { Pledge } from '#library/pledge.class.js';
 import { FormatModule } from '#tempo/format';
 import { MutateModule } from '#tempo/mutate';

@@ -123,7 +123,7 @@ t.set({ mm: '>2' });               // July 20th
 t.set({ wkd: '>Fri' });            // May 24th
 ```
 
-👉 **Learn More:** To read about advanced chaining, order-of-operations, and architectural limitations, see the [Slick Object Mutations Deep Dive](../2-core-concepts/tempo.mutate.md#slick-object-mutations).
+👉 **Learn More:** See the [Mutation & Math Guide](../2-core-concepts/tempo.mutate.md) for `.add()`, `.set()`, boundary keywords, and [Slick Object Mutations](../2-core-concepts/tempo.mutate.md#slick-object-mutations).
 
 ### How long until a deadline? (`until`)
 ```typescript
@@ -139,29 +139,35 @@ const t = new Tempo('yesterday');
 console.log(t.since()); // "1d ago"
 ```
 
+👉 **Learn More:** See the [Duration Logic Guide](../2-core-concepts/tempo.duration.md) for `until()`, `since()`, rounding options, and human-readable formatting.
+
 ### Comparing & Checking Equality (`compare`, `equals`)
-Compare two dates chronologically—even across different timezones—or test equality at instant or unit precision:
+Compare instants across timezones or test unit-level equality:
 ```typescript
 const nyc    = new Tempo('2026-05-10T18:00:00', { timeZone: 'America/New_York' }); // 22:00 UTC
-const london = new Tempo('2026-05-10T23:00:00', { timeZone: 'Europe/London' });    // 22:00 UTC (same instant)
-const tokyo  = new Tempo('2026-05-11T09:00:00', { timeZone: 'Asia/Tokyo' });       // 00:00 UTC (May 10 20:00 in NYC)
+const london = new Tempo('2026-05-10T23:00:00', { timeZone: 'Europe/London' });    // 22:00 UTC
+const tokyo  = new Tempo('2026-05-11T09:00:00', { timeZone: 'Asia/Tokyo' });       // 00:00 UTC
 
-// Exact instant comparison (returns -1 | 0 | 1)
-Tempo.compare(nyc, london);              // 0  (same instant across timezones)
-Tempo.compare(nyc, tokyo);               // -1 (nyc is 2 hours earlier)
-Tempo.compare(nyc);                      // Compare `nyc` against now (omitted 2nd arg)
-
-// Granular comparison projected into the 1st operand's timezone
-Tempo.compare(nyc, tokyo, 'day');        // 0  (both fall on May 10 in America/New_York; 'date' also accepted)
-Tempo.compare(nyc, tokyo, { unit: 'hour' }); // -1 (18:00 vs 20:00 in New York)
-
-// Exact instant & unit-level equality
-Tempo.equals(nyc, london);               // true (same instant across timezones)
-nyc.equals(tokyo, 'day');                // true (same calendar day in New York)
-nyc.equals('2026-05-10T23:00:00', { unit: 'day' }); // true (raw string inherits nyc's timezone)
-nyc.equals('week');                      // Is `nyc` in the current ISO week? (compares against now)
+Tempo.compare(nyc, london);       // 0  (same instant)
+Tempo.compare(nyc, tokyo, 'day'); // 0  (both May 10 in America/New_York)
+Tempo.equals(nyc, london);        // true
+nyc.equals(tokyo, 'day');         // true
 ```
-👉 **Learn More:** See [Comparisons & Predicates](../2-core-concepts/tempo.compare.md) for supported units, `{ unit }` options, `t.is.*` predicates, and timezone projection rules.
+
+### Sorting an array of Tempos
+`Tempo.compare` compares exact instants across mixed timezones and calendars automatically:
+```typescript
+const dates = [
+  new Tempo('2026-05-11T09:00:00', { timeZone: 'Asia/Tokyo' }),
+  new Tempo('2026-05-10T18:00:00', { timeZone: 'America/New_York' }),
+  new Tempo('2026-05-10T23:00:00', { timeZone: 'Europe/London' }),
+];
+
+dates.sort(Tempo.compare);
+```
+For unit-granularity sorting (e.g. `{ unit: 'day', timeZone: 'UTC', calendar: 'iso8601' }`), pass an explicit reference frame or `anchor` so comparisons stay deterministic.
+
+👉 **Learn More:** See [Comparisons & Predicates](../2-core-concepts/tempo.compare.md#tempo-compare) for supported units, `CompareOptions`, and timezone projection rules.
 
 ---
 
@@ -198,20 +204,18 @@ const t = new Tempo('now', {
 ## Business Logic and Terms
 
 ### Is it the weekend?
-Use the built-in `t.is.weekend()` and `t.is.weekday()` predicates — they are automatically locale-aware (backed by `Intl.Locale.prototype.getWeekInfo()` and Tempo's regional fallback resolver, the same data exposed by `t.intl.info.weekend`), so they adapt to regional weekend days such as Friday & Saturday (`[5, 6]`) in `ar-SA`:
+`t.is.weekend()` and `t.is.weekday()` are automatically locale-aware (e.g. Friday–Saturday in `ar-SA`):
 ```typescript
-// Standard weekend ([6, 7] for Saturday & Sunday in en-US)
 const us = new Tempo('2026-12-04', { locale: 'en-US' }); // Friday
 us.is.weekend(); // false
 us.is.weekday(); // true
 
-// Regional weekend ([5, 6] for Friday & Saturday in ar-SA)
 const sa = new Tempo('2026-12-04', { locale: 'ar-SA' }); // Friday
 sa.is.weekend(); // true
 sa.is.weekday(); // false
 ```
 
-If you need the raw ISO day-of-week numbers (`1` = Monday … `7` = Sunday), inspect `t.dow` or `t.intl.info.weekend` directly. See the [Comparisons & Predicates Guide](../2-core-concepts/tempo.compare.md) for all built-in `t.is.*` checks (`leapYear`, `today`, `past`, `future`, `dst`, `between`, and custom predicates).
+👉 **Learn More:** See the [Comparisons & Predicates Guide](../2-core-concepts/tempo.compare.md#calendar-state-checks) for all built-in `t.is.*` predicates and raw ISO weekday access.
 
 ### What Calendar Quarter are we in?
 Using the `qtr` Term plugin (`term.qtr` is a convenient alias for the full `term.quarter` property).
@@ -234,6 +238,8 @@ console.log(new Tempo({ timeZone: 'America/New_York' }).term.szn); // "Summer"
 console.log(new Tempo({ timeZone: 'Australia/Sydney' }).term.szn); // "Winter"
 ```
 
+👉 **Learn More:** See the [Terms Guide](../3-extending-tempo/tempo.term.md) for built-in Terms, hemisphere rules, and creating custom business cycles.
+
 ---
 
 ## Formatting and Localization
@@ -248,6 +254,8 @@ console.log(t.format('We are currently in the {#quarter}')); // "We are currentl
 ### Format Modifiers & Localization
 Format strings support chained colon-modifiers (e.g., `:upper`, `:locale`, `:ord`) to dynamically change the presentation casing or delegate to the native `Intl` API. You can stack them to get the exact presentation required!
 
+Without a localization or width modifier (`:locale`, `:long`, `:short`, `:narrow`), tokens use Tempo's built-in English names for speed—even when a non-English `locale` is set on the instance.
+
 ```typescript
 const t = new Tempo('2024-05-15 15:30', { locale: 'fr-FR' });
 
@@ -256,33 +264,10 @@ t.format('{mon:long}');              // "mai" (Native French Intl output via sty
 t.format('{mon:long:upper} {dd}');   // "MAI 15" (Native French Intl output)
 ```
 
-👉 **Learn More:** See the [Smart Formatting Guide](../2-core-concepts/tempo.format.md) for the complete list of available modifiers.
-
-::: tip
-**Tired of typing styling modifiers?**
-If you find yourself repeatedly writing `:long` or `:short` for the same localized date structure, save it to the global **FORMATS** registry! This creates a clean, reusable shortcut:
-```typescript
-Tempo.init({
-    locale: 'fr-FR',
-    registry: {
-        formats: {
-            'ui-date': '{wkd:long}, {dd:raw} {mon:long} {yyyy}'
-        }
-    }
-});
-
-t.format('ui-date'); // Resolved with all modifiers intact!
-```
-
-*Note: Format keys are resolved case-sensitively from the global `registry.formats` object. If the requested key is not found, Tempo will simply treat the provided string as a literal layout string rather than throwing an error.*
-:::
-
-👉 **Learn More:** To build custom zero-overhead logic evaluators (like Fiscal Years or native Intl bridges), read the [Custom Format Tokens Deep Dive](../2-core-concepts/tempo.format.md#🛠️-custom-format-tokens).
-
 👉 **Learn More:**
-- [Smart Formatting Guide](../2-core-concepts/tempo.format.md)
-- [Internationalization & Locale](../4-advanced-reference/tempo.intl.md)
-- [Smart Parsing Guide](../2-core-concepts/tempo.parse.md)
+- [Smart Formatting Guide](../2-core-concepts/tempo.format.md) — modifiers, reusable `registry.formats` presets, and custom format tokens
+- [Internationalization & Locale](../4-advanced-reference/tempo.intl.md) — locale resolution and `Intl` bridging
+- [Smart Parsing Guide](../2-core-concepts/tempo.parse.md) — parsing rules and localized layouts
 
 ---
 
@@ -298,33 +283,22 @@ for await (const t of quarterly) {
 }
 ```
 
-👉 **Learn More:** See the [Ticker Plugin Documentation](../../../plugins/ticker/doc/index.md) for detailed configuration, term-driven intervals, and `await using` syntax requirements.
+👉 **Learn More:** See the [Ticker Plugin Documentation](../9-plugins/ticker.index.md) for detailed configuration, term-driven intervals, and `await using` syntax requirements.
 
 ---
 
 ### Format & Parse Dialects Plugin (Moment, Luxon, SQL, POSIX, PHP)
-If you are migrating existing code or layouts from Moment.js, Luxon, date-fns, POSIX `strftime`, PHP, or SQL, use the [`@tempo-kit/plugin-dialects`](../../../plugins/dialects/doc/index.md) community plugin.
+If you are migrating layouts from Moment.js, Luxon, date-fns, POSIX `strftime`, PHP, or SQL, use the [`@tempo-kit/plugin-dialects`](../9-plugins/dialects.index.md) community plugin.
 
 ```typescript
-// Zero-config drop-in import automatically mounts dialect shims:
 import '@tempo-kit/plugin-dialects/install';
 
 const t = new Tempo('2026-10-24T15:30:00');
-
-// Luxon convenience shim (.toFormat)
-t.toFormat('yyyy-MM-dd HH:mm:ss');          // "2026-10-24 15:30:00"
-
-// LDML & Moment parsing
-Tempo.fromFormat('2026-10-24', 'yyyy-MM-dd'); // LDML parsing via Luxon shim
-Tempo.dialects.parse('2026-10-24', 'YYYY-MM-DD', 'moment'); // Moment layout parsing
-
-// Direct dialect formatters
-t.dialects.sql('YYYY-MM-DD HH24:MI:SS');     // Oracle / PostgreSQL TO_CHAR
-t.dialects.php('Y-m-d H:i:s');               // PHP date()
-t.dialects.go('2006-01-02 15:04:05');        // Go reference layout
+t.toFormat('yyyy-MM-dd HH:mm:ss');       // "2026-10-24 15:30:00" (Luxon)
+t.dialects.sql('YYYY-MM-DD HH24:MI:SS'); // Oracle / PostgreSQL TO_CHAR
 ```
 
-👉 **Learn More:** See the [Dialects Plugin Documentation](../../../plugins/dialects/doc/index.md) for full token specifications, multi-candidate parsing fallbacks, and cross-ecosystem translation.
+👉 **Learn More:** See the [Dialects Plugin Documentation](../9-plugins/dialects.index.md) for full token specifications, parsing shims, and cross-ecosystem translation.
 
 ---
 
@@ -338,33 +312,8 @@ const tempo = new Tempo(new Date());
 
 ### Converting to `Temporal` Objects
 ```typescript
-const zdt = new Tempo().toDateTime();    // Temporal.ZonedDateTime (or .toDateTime())
+const zdt = new Tempo().toDateTime();    // Temporal.ZonedDateTime
 const instant = new Tempo().toInstant(); // Temporal.Instant
 const pdt = new Tempo().toPlainDate();   // Temporal.PlainDate
 ```
-
-### Sorting an array of Tempos
-`Tempo.compare` compares exact instants on the timeline, so standard sorting automatically handles any mix of timezones and calendars with zero manual alignment:
-```typescript
-const dates = [
-  new Tempo('2026-05-11T09:00:00', { timeZone: 'Asia/Tokyo' }),       // May 11 00:00 UTC
-  new Tempo('2026-05-10T18:00:00', { timeZone: 'America/New_York' }), // May 10 22:00 UTC (2h earlier)
-  new Tempo('2026-05-10T23:00:00', { timeZone: 'Europe/London' }),    // May 10 22:00 UTC (same instant as NYC)
-];
-
-dates.sort(Tempo.compare); // Chronological order across mixed timezones
-```
-
-When sorting at a coarser **unit** granularity (such as `'day'` or `'month'`), pass an `anchor` or explicit `timeZone` / `calendar` in `CompareOptions` so Tempo evaluates every pair against one consistent reference frame:
-```typescript
-// Option A: Anchor mixed items to a reference Tempo (e.g. dates[0])
-dates.sort((a, b) => Tempo.compare(a, b, { unit: 'day', anchor: dates[0] }));
-
-// Option B: Normalize evaluations to an explicit fixed timezone & calendar (order-independent)
-dates.sort((a, b) => Tempo.compare(a, b, { unit: 'day', timeZone: 'UTC', calendar: 'iso8601' }));
-```
-
-::: info Granular Sorting: `anchor` vs. Fixed Frame
-Without `anchor` or `timeZone` / `calendar`, `Tempo.compare(a, b, 'day')` evaluates in `a`'s timezone and calendar—which is asymmetric if `.sort()` swaps mixed-zone elements freely. Passing `anchor: dates[0]` is convenient when the first item defines your reference zone, though different initial array orders can change which element acts as the anchor; specifying a fixed `{ timeZone, calendar }` guarantees deterministic results regardless of input order.
-:::
 

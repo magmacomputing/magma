@@ -1,13 +1,15 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { ParseEngine } from '#tempo/parse';
 import '#tempo/mutate';
 import '#tempo/format';
 import { defineTerm, defineSpan, getTermRange } from '#tempo/term';
+import { TermModule } from '#tempo/module/module.term.js';
 import { QuarterTerm, TimelineTerm } from '#tempo/terms';
 
 describe('Term Dispatch Refactor', () => {
 	beforeEach(() => {
 		Tempo.init();
+		Tempo.use(TermModule);
 		Tempo.use(QuarterTerm);
 		Tempo.use(TimelineTerm);
 	});

@@ -226,7 +226,7 @@ return \`Transpiled POSIX to Oracle: \${posixToOracle.pattern}\`;`,
 const now = new Tempo();
 console.log('Moon Phase:', now.term.lunar.phase);
 console.log('Illumination:', (now.term.lunar.illumination * 100).toFixed(1) + '%');
-console.log('Is King Tide?', now.term.tides.isKingTide);
+console.log('Is Spring Tide?', now.term.tides.isSpringTide);
 
 return \`Phase: \${now.term.lunar.phase} (\${(now.term.lunar.illumination * 100).toFixed(0)}% illuminated)\`;`,
 	},
@@ -364,16 +364,19 @@ Tempo.use(TickerPlugin);
 
 console.log('Starting 1-second cadence ticker...');
 let count = 0;
-const ticker = Tempo.ticker({ seconds: 1 }, (t, stop) => {
-  count++;
-  console.log(\`Tick #\${count}:\`, t.format('{hh}:{mi}:{ss}'));
-  if (count >= 3) {
-    console.log('Ticker stopped after 3 ticks.');
-    stop();
-  }
+await new Promise((resolve) => {
+  Tempo.ticker({ seconds: 1 }, (t, stop) => {
+    count++;
+    console.log(\`Tick #\${count}:\`, t.format('{hh}:{mi}:{ss}'));
+    if (count >= 3) {
+      console.log('Ticker stopped after 3 ticks.');
+      stop();
+      resolve();
+    }
+  });
 });
 
-return 'Ticker started (executes in console stream)';`,
+return 'Ticker completed (3 ticks).';`,
 	},
 
 	dynamic: {

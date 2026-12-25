@@ -172,7 +172,6 @@ export default withMermaid(defineConfig({
           text: 'Core Concepts',
           items: [
             { text: 'Configuration', link: '/doc/2-core-concepts/tempo.config' },
-            { text: 'Cache Management', link: '/doc/2-core-concepts/tempo.cache' },
             { text: 'Core Getters', link: '/doc/2-core-concepts/tempo.getters' },
             { text: 'Smart Parsing', link: '/doc/2-core-concepts/tempo.parse' },
             { text: 'Smart Formatting', link: '/doc/2-core-concepts/tempo.format' },
@@ -200,10 +199,12 @@ export default withMermaid(defineConfig({
           items: [
             { text: 'Sandbox Factory', link: '/doc/4-advanced-reference/sandbox-factory' },
             { text: 'Parse Planner', link: '/doc/4-advanced-reference/tempo.planner' },
+            { text: 'Cache Management', link: '/doc/4-advanced-reference/tempo.cache' },
             { text: 'Internationalization & Locale', link: '/doc/4-advanced-reference/tempo.intl' },
             { text: 'Shorthand Engine', link: '/doc/4-advanced-reference/tempo.shorthand' },
             { text: 'Relative & Weekday Parsing', link: '/doc/4-advanced-reference/tempo.weekday' },
             { text: 'Debugging', link: '/doc/4-advanced-reference/tempo.debugging' },
+            { text: 'Best Practices & Patterns', link: '/doc/4-advanced-reference/tempo.best-practices' },
             { text: 'Glossary', link: '/doc/4-advanced-reference/glossary' }
           ]
         },

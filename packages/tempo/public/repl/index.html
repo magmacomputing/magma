@@ -250,6 +250,29 @@
 			box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
 		}
 
+		.btn-stop {
+			background: linear-gradient(135deg, #dc2626, #b91c1c);
+			color: #fff;
+			box-shadow: 0 0 12px rgba(220, 38, 38, 0.35);
+		}
+
+		.btn-stop:hover {
+			background: linear-gradient(135deg, #b91c1c, #991b1b);
+			box-shadow: 0 0 18px rgba(220, 38, 38, 0.5);
+		}
+
+		#runBtn {
+			min-width: 88px;
+			justify-content: center;
+			transition: background 200ms ease, box-shadow 200ms ease;
+		}
+
+		#embedRunBtn {
+			min-width: 78px;
+			justify-content: center;
+			transition: background 200ms ease, box-shadow 200ms ease;
+		}
+
 		.btn-ghost {
 			background: var(--subcard-bg);
 			color: var(--text-main);
@@ -1128,25 +1151,632 @@
 			}
 		});
 
-		// 3. Execution Sandbox
+		// 3. Execution Sandbox (Web Worker with main-thread fallback for browser-only APIs)
+		const RE_MAIN_THREAD_GLOBAL = /^(?:navigator|window|document|localStorage|sessionStorage)$/;
+		const RE_MAIN_THREAD_API = /\b(navigator|window|document|localStorage|sessionStorage)\b|\bTempo\.geo\.lookup\b/;
+		const RE_AI_USAGE = /\b(plugin-ai|Tempo\.ai)\b/;
+		const ACORN_URL = 'https://esm.sh/acorn@8';
+		const ACORN_WAIT_MS = 1500;
+		const ASYNC_WRAP_PREFIX = 'async function __repl() {\n';
+		const ASYNC_WRAP_SUFFIX = '\n}';
+		const AST_PARSE_OPTIONS = {
+			ecmaVersion: 'latest',
+			sourceType: 'script',
+			allowReturnOutsideFunction: false,
+			allowAwaitOutsideFunction: false,
+			allowHashBang: true,
+		};
+		let parseJs = null;
+		const acornReady = import(ACORN_URL)
+			.then((mod) => { parseJs = mod.parse; })
+			.catch(() => { /* offline / CDN blocked — fallback below */ });
+
+		function collectPatternNames(pattern, out) {
+			if (!pattern || typeof pattern !== 'object') return;
+			if (pattern.type === 'Identifier') { out.push(pattern.name); return; }
+			if (pattern.type === 'AssignmentPattern') return collectPatternNames(pattern.left, out);
+			if (pattern.type === 'RestElement') return collectPatternNames(pattern.argument, out);
+			if (pattern.type === 'ArrayPattern') {
+				for (const el of pattern.elements) collectPatternNames(el, out);
+				return;
+			}
+			if (pattern.type === 'ObjectPattern') {
+				for (const prop of pattern.properties) {
+					collectPatternNames(prop.type === 'RestElement' ? prop.argument : prop.value, out);
+				}
+			}
+		}
+
+		function createScope(parent, isFnScope = false, isParamScope = false) {
+			return {
+				parent,
+				isFnScope,
+				isParamScope,
+				// Map name -> 'global' (globalThis/self or alias) | 'local' (shadows any outer global/alias)
+				bindings: new Map(),
+			};
+		}
+
+		function getVarScope(scope) {
+			let cur = scope;
+			while (cur && !cur.isFnScope && cur.parent) cur = cur.parent;
+			return cur;
+		}
+
+		function promoteBindingToGlobal(name, scope) {
+			let cur = scope;
+			while (cur) {
+				if (cur.bindings.has(name)) {
+					cur.bindings.set(name, 'global');
+					return;
+				}
+				cur = cur.parent;
+			}
+		}
+
+		function isGlobalOwnerName(name, scope) {
+			let cur = scope;
+			while (cur) {
+				if (cur.bindings.has(name)) return cur.bindings.get(name) === 'global';
+				cur = cur.parent;
+			}
+			return name === 'globalThis' || name === 'self';
+		}
+
+		function isGlobalOwner(node, scope) {
+			if (!node) return false;
+			if (node.type === 'Identifier') return isGlobalOwnerName(node.name, scope);
+			if (node.type === 'AssignmentExpression' && node.operator === '=') return isGlobalOwner(node.right, scope);
+			return false;
+		}
+
+		function hasGlobalBindingInVarScope(name, storageScope) {
+			if (storageScope.bindings.get(name) === 'global') return true;
+			return Boolean(storageScope.parent?.isParamScope && storageScope.parent.bindings.get(name) === 'global');
+		}
+
+		function bindVarDeclarator(decl, lookupScope, storageScope, isVar, inConditional = false) {
+			const hasInit = Boolean(decl.init);
+			if (decl.id?.type === 'Identifier') {
+				const name = decl.id.name;
+				if (isGlobalOwner(decl.init, lookupScope)) {
+					storageScope.bindings.set(name, 'global');
+					if (isVar) promoteBindingToGlobal(name, lookupScope);
+				} else if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(name, storageScope)) {
+					storageScope.bindings.set(name, 'local');
+				}
+				return;
+			}
+			if (decl.id?.type === 'ArrayPattern' && decl.init?.type === 'ArrayExpression') {
+				for (let idx = 0; idx < decl.id.elements.length; idx++) {
+					const el = decl.id.elements[idx];
+					const initEl = decl.init.elements[idx];
+					if (!el) continue;
+					if (el.type === 'Identifier') {
+						if (isGlobalOwner(initEl, lookupScope)) {
+							storageScope.bindings.set(el.name, 'global');
+							if (isVar) promoteBindingToGlobal(el.name, lookupScope);
+						} else if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(el.name, storageScope)) {
+							storageScope.bindings.set(el.name, 'local');
+						}
+					} else {
+						const names = [];
+						collectPatternNames(el, names);
+						for (const name of names) {
+							if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(name, storageScope)) {
+								storageScope.bindings.set(name, 'local');
+							}
+						}
+					}
+				}
+				return;
+			}
+			const names = [];
+			collectPatternNames(decl.id, names);
+			for (const name of names) {
+				if (!isVar || (hasInit && !inConditional) || !hasGlobalBindingInVarScope(name, storageScope)) {
+					storageScope.bindings.set(name, 'local');
+				}
+			}
+		}
+
+		function getStaticPropName(prop, computed) {
+			if (!prop) return null;
+			if (!computed && prop.type === 'Identifier') return prop.name;
+			if (computed && prop.type === 'Literal' && typeof prop.value === 'string') return prop.value;
+			if (computed && prop.type === 'TemplateLiteral' && prop.expressions.length === 0 && prop.quasis.length === 1) {
+				return prop.quasis[0].value.cooked ?? null;
+			}
+			return null;
+		}
+
+		function isMainThreadPropertyKey(node, parent, parentKey) {
+			if (!parent) return false;
+			if (parent.type === 'MemberExpression' && parentKey === 'property' && !parent.computed) return true;
+			if ((parent.type === 'Property' || parent.type === 'MethodDefinition' || parent.type === 'PropertyDefinition') && parentKey === 'key' && !parent.computed) return true;
+			if ((parent.type === 'LabeledStatement' || parent.type === 'BreakStatement' || parent.type === 'ContinueStatement') && parentKey === 'label') return true;
+			return false;
+		}
+
+		function isObjectPatternGlobalRead(pattern, rhs, scope) {
+			if (pattern?.type !== 'ObjectPattern' || !isGlobalOwner(rhs, scope)) return false;
+			for (const prop of pattern.properties) {
+				if (prop.type !== 'Property') continue;
+				const key = getStaticPropName(prop.key, prop.computed);
+				if (typeof key === 'string' && RE_MAIN_THREAD_GLOBAL.test(key)) return true;
+			}
+			return false;
+		}
+
+		function needsMainThread(code) {
+			if (!parseJs) return RE_MAIN_THREAD_API.test(code);
+			let ast;
+			try {
+				ast = parseJs(ASYNC_WRAP_PREFIX + code + ASYNC_WRAP_SUFFIX, AST_PARSE_OPTIONS);
+			} catch {
+				// Let the Worker surface syntax errors safely off the main thread.
+				return false;
+			}
+			let found = false;
+			function walkPatternExprs(pattern, scope, inheritedStrict = false) {
+				if (found || !pattern || typeof pattern !== 'object') return;
+				if (pattern.type === 'AssignmentPattern') {
+					walk(pattern.right, pattern, 'right', scope, inheritedStrict);
+					walkPatternExprs(pattern.left, scope, inheritedStrict);
+					return;
+				}
+				if (pattern.type === 'RestElement') {
+					walkPatternExprs(pattern.argument, scope, inheritedStrict);
+					return;
+				}
+				if (pattern.type === 'ArrayPattern') {
+					for (const el of pattern.elements) walkPatternExprs(el, scope, inheritedStrict);
+					return;
+				}
+				if (pattern.type === 'ObjectPattern') {
+					for (const prop of pattern.properties) {
+						if (prop.type === 'RestElement') {
+							walkPatternExprs(prop.argument, scope, inheritedStrict);
+						} else if (prop.type === 'Property') {
+							if (prop.computed) walk(prop.key, prop, 'key', scope, inheritedStrict);
+							walkPatternExprs(prop.value, scope, inheritedStrict);
+						}
+					}
+				}
+			}
+
+			function hasUseStrictDirective(block) {
+				if (block?.type !== 'BlockStatement') return false;
+				for (const stmt of block.body) {
+					if (stmt.type !== 'ExpressionStatement' || stmt.directive === undefined) break;
+					if (stmt.directive === 'use strict') return true;
+				}
+				return false;
+			}
+
+			function bindPatternDefaults(pattern, scope) {
+				if (!pattern || typeof pattern !== 'object') return;
+				if (pattern.type === 'AssignmentPattern') {
+					if (pattern.left?.type === 'Identifier' && isGlobalOwner(pattern.right, scope)) {
+						scope.bindings.set(pattern.left.name, 'global');
+					}
+					bindPatternDefaults(pattern.left, scope);
+					return;
+				}
+				if (pattern.type === 'RestElement') { bindPatternDefaults(pattern.argument, scope); return; }
+				if (pattern.type === 'ArrayPattern') {
+					for (const el of pattern.elements) bindPatternDefaults(el, scope);
+					return;
+				}
+				if (pattern.type === 'ObjectPattern') {
+					for (const prop of pattern.properties) {
+						if (prop.type === 'Property') bindPatternDefaults(prop.value, scope);
+						else if (prop.type === 'RestElement') bindPatternDefaults(prop.argument, scope);
+					}
+				}
+			}
+
+			function predeclareHoisted(node, fnScope, isStrict = false, inBlock = false) {
+				if (!node || typeof node !== 'object') return;
+				if (node.type === 'FunctionDeclaration') {
+					if ((!inBlock || !isStrict) && node.id && (node.id.name === 'self' || node.id.name === 'globalThis') && !fnScope.bindings.has(node.id.name) && !hasGlobalBindingInVarScope(node.id.name, fnScope)) {
+						fnScope.bindings.set(node.id.name, 'local');
+					}
+					return;
+				}
+				if (node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression' || node.type === 'StaticBlock') return;
+				if (node.type === 'VariableDeclaration' && node.kind === 'var') {
+					for (const decl of node.declarations) {
+						const names = [];
+						collectPatternNames(decl.id, names);
+						for (const name of names) {
+							if ((name === 'self' || name === 'globalThis') && !fnScope.bindings.has(name) && !hasGlobalBindingInVarScope(name, fnScope)) {
+								fnScope.bindings.set(name, 'local');
+							}
+						}
+					}
+				}
+				const nextInBlock = inBlock || node.type === 'BlockStatement';
+				for (const key in node) {
+					if (key === 'loc' || key === 'range') continue;
+					const value = node[key];
+					if (Array.isArray(value)) {
+						for (const item of value) predeclareHoisted(item, fnScope, isStrict, nextInBlock);
+					} else if (value && typeof value.type === 'string') {
+						predeclareHoisted(value, fnScope, isStrict, nextInBlock);
+					}
+				}
+			}
+
+			const RE_CONDITIONAL_NODE = /^(?:IfStatement|ConditionalExpression|SwitchStatement|WhileStatement|DoWhileStatement|ForStatement|ForInStatement|ForOfStatement|TryStatement)$/;
+
+			function walk(node, parent, parentKey, scope, inheritedStrict = false, inConditional = false) {
+				if (found || !node || typeof node !== 'object') return;
+
+				const nextConditional = inConditional || RE_CONDITIONAL_NODE.test(node.type);
+
+				if (node.type === 'BlockStatement' || node.type === 'ForStatement' || node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
+					const blockScope = createScope(scope);
+					if (node.type === 'BlockStatement') {
+						for (const stmt of node.body) {
+							if (found) return;
+							walk(stmt, node, 'body', blockScope, inheritedStrict, inConditional);
+						}
+						return;
+					}
+					for (const key in node) {
+						if (key === 'loc' || key === 'range' || key === 'type' || key === 'start' || key === 'end') continue;
+						const value = node[key];
+						if (value && typeof value.type === 'string') walk(value, node, key, blockScope, inheritedStrict, nextConditional);
+					}
+					return;
+				}
+				if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') {
+					if (node.type === 'FunctionDeclaration' && node.id) scope.bindings.set(node.id.name, 'local');
+					const paramScope = createScope(scope, true, true);
+					if (node.type === 'FunctionExpression' && node.id) paramScope.bindings.set(node.id.name, 'local');
+					const paramNames = [];
+					for (const param of node.params || []) collectPatternNames(param, paramNames);
+					for (const name of paramNames) paramScope.bindings.set(name, 'local');
+					const isStrict = inheritedStrict || hasUseStrictDirective(node.body);
+					for (const param of node.params || []) {
+						bindPatternDefaults(param, paramScope);
+						walkPatternExprs(param, paramScope, isStrict);
+					}
+					const bodyScope = createScope(paramScope, true);
+					if (node.body?.type === 'BlockStatement') {
+						for (const stmt of node.body.body) predeclareHoisted(stmt, bodyScope, isStrict, false);
+					} else {
+						predeclareHoisted(node.body, bodyScope, isStrict, false);
+					}
+					walk(node.body, node, 'body', bodyScope, isStrict, false);
+					return;
+				}
+				if (node.type === 'ClassDeclaration' && node.id) {
+					scope.bindings.set(node.id.name, 'local');
+				}
+				if (node.type === 'CatchClause') {
+					const catchScope = createScope(scope);
+					const paramNames = [];
+					if (node.param) collectPatternNames(node.param, paramNames);
+					for (const name of paramNames) catchScope.bindings.set(name, 'local');
+					if (node.param) walkPatternExprs(node.param, catchScope, inheritedStrict);
+					walk(node.body, node, 'body', catchScope, inheritedStrict, true);
+					return;
+				}
+				if (node.type === 'VariableDeclaration') {
+					const isVar = node.kind === 'var';
+					const storageScope = isVar ? getVarScope(scope) : scope;
+					for (const decl of node.declarations) {
+						if (decl.init) walk(decl.init, decl, 'init', scope, inheritedStrict, inConditional);
+						if (isObjectPatternGlobalRead(decl.id, decl.init, scope)) { found = true; return; }
+						bindVarDeclarator(decl, scope, storageScope, isVar, inConditional);
+						walkPatternExprs(decl.id, scope, inheritedStrict);
+					}
+					return;
+				}
+
+				if (node.type === 'Identifier' && RE_MAIN_THREAD_GLOBAL.test(node.name) && !isMainThreadPropertyKey(node, parent, parentKey)) {
+					found = true;
+					return;
+				}
+				if (node.type === 'MemberExpression' && isGlobalOwner(node.object, scope)) {
+					const key = getStaticPropName(node.property, node.computed);
+					if (typeof key === 'string' && RE_MAIN_THREAD_GLOBAL.test(key)) {
+						found = true;
+						return;
+					}
+				}
+				if (node.type === 'AssignmentExpression' && node.operator === '=' && node.left?.type === 'Identifier' && isGlobalOwner(node.right, scope)) {
+					promoteBindingToGlobal(node.left.name, scope);
+				}
+				if (node.type === 'AssignmentExpression' && isObjectPatternGlobalRead(node.left, node.right, scope)) {
+					found = true;
+					return;
+				}
+				if (
+					node.type === 'MemberExpression' && !node.computed &&
+					node.property?.type === 'Identifier' && node.property.name === 'lookup' &&
+					node.object?.type === 'MemberExpression' && !node.object.computed &&
+					node.object.property?.type === 'Identifier' && node.object.property.name === 'geo' &&
+					node.object.object?.type === 'Identifier' && node.object.object.name === 'Tempo'
+				) {
+					found = true;
+					return;
+				}
+				const nextStrict = (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') ? true : inheritedStrict;
+				for (const key in node) {
+					if (key === 'loc' || key === 'range') continue;
+					const value = node[key];
+					if (Array.isArray(value)) {
+						for (const item of value) walk(item, node, key, scope, nextStrict, nextConditional);
+					} else if (value && typeof value.type === 'string') {
+						walk(value, node, key, scope, nextStrict, nextConditional);
+					}
+				}
+			}
+			walk(ast, null, '', createScope(null, true));
+			return found;
+		}
+		const WORKER_TIMEOUT_DEFAULT_MS = 5000;
+		const WORKER_TIMEOUT_NETWORK_MS = 30000;
+		const IMPORT_MAP = (() => {
+			try {
+				const el = document.querySelector('script[type="importmap"]');
+				return el ? (JSON.parse(el.textContent || '{}').imports || null) : null;
+			} catch {
+				return null;
+			}
+		})();
+		let execWorker = null;
+		let execSeq = 0;
+		let activeRunId = 0;
+		let displayedRunId = 0;
+		let activeTimer = null;
+		let stopUiTimer = null;
+		let isRunning = false;
+		const REPL_PREFS_KEY = 'tempo-repl-prefs';
+
+		function loadReplPrefs() {
+			try {
+				const raw = localStorage.getItem(REPL_PREFS_KEY);
+				return raw ? JSON.parse(raw) : {};
+			} catch {
+				return {};
+			}
+		}
+
+		function saveReplPrefs(patch) {
+			try {
+				const next = { ...loadReplPrefs(), ...patch };
+				localStorage.setItem(REPL_PREFS_KEY, JSON.stringify(next));
+			} catch { }
+		}
+
+		let userAutoRun = typeof loadReplPrefs().autoRun === 'boolean'
+			? loadReplPrefs().autoRun
+			: autorunToggle.checked;
+		autorunToggle.checked = userAutoRun;
+		if (embedAutorunToggle) embedAutorunToggle.checked = userAutoRun;
+
+		const STOP_UI_DELAY_MS = 250;
+
+		function applyRunButtonState(showStop) {
+			const label = showStop ? '⏹ Stop' : '▶ Run';
+			const title = showStop ? 'Stop Execution' : 'Execute Code (Ctrl+Enter)';
+			for (const btn of [runBtn, embedRunBtn]) {
+				if (!btn) continue;
+				const span = btn.querySelector('span');
+				if (span) span.textContent = label;
+				btn.classList.toggle('btn-stop', showStop);
+				btn.classList.toggle('btn-primary', !showStop);
+				btn.title = title;
+			}
+		}
+
+		function setRunning(running) {
+			isRunning = running;
+			if (stopUiTimer) {
+				clearTimeout(stopUiTimer);
+				stopUiTimer = null;
+			}
+			if (running) {
+				stopUiTimer = setTimeout(() => {
+					stopUiTimer = null;
+					if (isRunning) applyRunButtonState(true);
+				}, STOP_UI_DELAY_MS);
+			} else {
+				applyRunButtonState(false);
+			}
+		}
+
+		function stopExecution() {
+			if (!isRunning) return;
+			if (autorunTimer) {
+				clearTimeout(autorunTimer);
+				autorunTimer = null;
+			}
+			activeRunId = 0;
+			displayedRunId = 0;
+			terminateWorker();
+			setRunning(false);
+			resultBox.classList.add('error');
+			resultBox.style.color = '';
+			resultBox.textContent = 'Cancelled: Execution stopped by user.';
+			appendLogText('warn', 'Execution stopped by user.');
+		}
+
+		function renderQuotaBadge(quota) {
+			if (!quotaBadge) return;
+			if (quota && typeof quota.remainingRequests === 'number') {
+				quotaBadge.style.display = 'inline-flex';
+				const rem = quota.remainingRequests;
+				const resetStr = quota.resetAtText || '';
+				if (quota.isCached) {
+					quotaBadge.className = 'quota-badge cached';
+					quotaBadge.textContent = `⚡ Quota: ${rem} req (Cached · 0 cost)`;
+				} else if (rem <= 3) {
+					quotaBadge.className = 'quota-badge danger';
+					quotaBadge.textContent = `🔴 Quota: ${rem} req remaining${resetStr}`;
+				} else if (rem <= 8) {
+					quotaBadge.className = 'quota-badge warning';
+					quotaBadge.textContent = `⚠️ Quota: ${rem} req remaining${resetStr}`;
+				} else {
+					quotaBadge.className = 'quota-badge';
+					quotaBadge.textContent = `⚡ Quota: ${rem} req remaining${resetStr}`;
+				}
+			} else {
+				quotaBadge.style.display = 'none';
+			}
+		}
+
+		function terminateWorker() {
+			if (activeTimer) {
+				clearTimeout(activeTimer);
+				activeTimer = null;
+			}
+			if (execWorker) {
+				execWorker.terminate();
+				execWorker = null;
+			}
+		}
+
+		function getExecWorker() {
+			if (execWorker) return execWorker;
+			if (typeof Worker === 'undefined' || window.origin === 'null') return null;
+			try {
+				const w = new Worker('./worker.js', { type: 'module' });
+				w.addEventListener('message', (event) => {
+					const msg = event.data;
+					if (!msg || typeof msg !== 'object') return;
+					if (msg.type === 'log' && (msg.id === displayedRunId || msg.id === null)) {
+						appendLogText(msg.level, msg.text);
+						return;
+					}
+					if (msg.id !== activeRunId) return;
+					if (msg.type === 'done') {
+						clearTimeout(activeTimer);
+						activeTimer = null;
+						activeRunId = 0;
+						setRunning(false);
+						evalTimeEl.textContent = `${msg.duration} ms`;
+						renderQuotaBadge(msg.aiQuota);
+						if (msg.hasResult) {
+							resultBox.style.color = '';
+							resultBox.textContent = msg.resultText;
+						} else {
+							resultBox.textContent = '(undefined - check console stream below)';
+							resultBox.style.color = '#94a3b8';
+						}
+						updateEmbedFullLink();
+					} else if (msg.type === 'error') {
+						clearTimeout(activeTimer);
+						activeTimer = null;
+						activeRunId = 0;
+						setRunning(false);
+						if (msg.isInitError) terminateWorker();
+						evalTimeEl.textContent = `${msg.duration} ms`;
+						resultBox.classList.add('error');
+						resultBox.textContent = `${msg.name}: ${msg.message}`;
+						appendLogText('error', msg.stack);
+						if (quotaBadge) {
+							if (msg.isRateLimit) {
+								quotaBadge.style.display = 'inline-flex';
+								quotaBadge.className = 'quota-badge danger';
+								quotaBadge.textContent = '🔴 Quota Exceeded';
+							} else {
+								quotaBadge.style.display = 'none';
+							}
+						}
+						updateEmbedFullLink();
+					}
+				});
+				w.addEventListener('error', (err) => {
+					if (activeTimer) {
+						clearTimeout(activeTimer);
+						activeTimer = null;
+					}
+					resultBox.classList.add('error');
+					resultBox.textContent = `WorkerError: ${err.message || 'Execution worker failed'}`;
+					setRunning(false);
+					terminateWorker();
+				});
+				execWorker = w;
+				return w;
+			} catch {
+				return null;
+			}
+		}
+
 		async function executeCode() {
 			if (!isReady) return;
+			if (autorunTimer) {
+				clearTimeout(autorunTimer);
+				autorunTimer = null;
+			}
+			if (isRunning || execWorker && activeRunId !== 0) {
+				activeRunId = 0;
+				displayedRunId = 0;
+				terminateWorker();
+				setRunning(false);
+			}
 
 			const startTime = performance.now();
+			const userCode = codeEditor.value;
 			clearConsole();
 			resultBox.classList.remove('error');
+			resultBox.style.color = '';
 			resultBox.textContent = 'Executing...';
 			if (quotaBadge) quotaBadge.style.display = 'none';
 
+			const runId = ++execSeq;
+			displayedRunId = runId;
+
+			if (!parseJs) {
+				let acornTimer = null;
+				setRunning(true);
+				try {
+					await Promise.race([
+						acornReady,
+						new Promise((resolve) => { acornTimer = setTimeout(resolve, ACORN_WAIT_MS); }),
+					]);
+				} finally {
+					if (acornTimer) clearTimeout(acornTimer);
+				}
+				if (displayedRunId !== runId) return;
+				setRunning(false);
+			}
+			const useWorker = !needsMainThread(userCode);
+			const worker = useWorker ? getExecWorker() : null;
+			if (worker) {
+				activeRunId = runId;
+				setRunning(true);
+				if (activeTimer) clearTimeout(activeTimer);
+				const activePlugin = SNIPPETS[presetSelect?.value]?.plugin || pluginName;
+				const timeoutMs = (activePlugin === 'ai' || activePlugin === 'ntp' || RE_AI_USAGE.test(userCode) || /\bfetch\s*\(/.test(userCode))
+					? WORKER_TIMEOUT_NETWORK_MS
+					: WORKER_TIMEOUT_DEFAULT_MS;
+				activeTimer = setTimeout(() => {
+					if (activeRunId !== runId) return;
+					terminateWorker();
+					setRunning(false);
+					evalTimeEl.textContent = `>${timeoutMs} ms`;
+					resultBox.classList.add('error');
+					resultBox.textContent = `TimeoutError: Execution exceeded ${timeoutMs} ms (terminated runaway script)`;
+					appendLogText('error', `Execution terminated after ${timeoutMs} ms to keep the browser tab responsive.`);
+				}, timeoutMs);
+				worker.postMessage({ type: 'run', id: runId, code: userCode, pluginName, importMap: IMPORT_MAP });
+				return;
+			}
+
 			const customConsole = {
-				log: (...args) => appendLog('log', args),
-				info: (...args) => appendLog('info', args),
-				warn: (...args) => appendLog('warn', args),
-				error: (...args) => appendLog('error', args),
+				log: (...args) => { if (displayedRunId === runId) appendLog('log', args); },
+				info: (...args) => { if (displayedRunId === runId) appendLog('info', args); },
+				warn: (...args) => { if (displayedRunId === runId) appendLog('warn', args); },
+				error: (...args) => { if (displayedRunId === runId) appendLog('error', args); },
 			};
 
 			try {
-				const userCode = codeEditor.value;
 				const asyncFn = new Function('Tempo', 'Temporal', 'console', `
 					return (async () => {
 						${userCode}
@@ -1154,34 +1784,21 @@
 				`);
 
 				const result = await asyncFn(window.Tempo, window.Temporal, customConsole);
+				if (displayedRunId !== runId) return;
 				const duration = (performance.now() - startTime).toFixed(1);
 				evalTimeEl.textContent = `${duration} ms`;
 
-				const aiLimits = result?.ai?.limits
-					|| (typeof window.Tempo?.ai?.rateLimits === 'function' ? window.Tempo.ai.rateLimits() : (window.Tempo?.ai?.rateLimits || window.Tempo?.ai?.limits));
+				const usesAi = Boolean(result?.ai?.limits) || pluginName === 'ai' || RE_AI_USAGE.test(userCode);
+				const aiLimits = usesAi
+					? (result?.ai?.limits
+						|| (typeof window.Tempo?.ai?.rateLimits === 'function' ? window.Tempo.ai.rateLimits() : (window.Tempo?.ai?.rateLimits || window.Tempo?.ai?.limits)))
+					: null;
 				const isCached = result?.ai?.cached || result?.ai?.provider === 'cache';
-				if (quotaBadge) {
-					if (aiLimits && typeof aiLimits.remainingRequests === 'number') {
-						quotaBadge.style.display = 'inline-flex';
-						const rem = aiLimits.remainingRequests;
-						const resetStr = aiLimits.resetAt ? ` · Resets ${aiLimits.resetAt.format('{hh}:{mi}')}` : '';
-						if (isCached) {
-							quotaBadge.className = 'quota-badge cached';
-							quotaBadge.textContent = `⚡ Quota: ${rem} req (Cached · 0 cost)`;
-						} else if (rem <= 3) {
-							quotaBadge.className = 'quota-badge danger';
-							quotaBadge.textContent = `🔴 Quota: ${rem} req remaining${resetStr}`;
-						} else if (rem <= 8) {
-							quotaBadge.className = 'quota-badge warning';
-							quotaBadge.textContent = `⚠️ Quota: ${rem} req remaining${resetStr}`;
-						} else {
-							quotaBadge.className = 'quota-badge';
-							quotaBadge.textContent = `⚡ Quota: ${rem} req remaining${resetStr}`;
-						}
-					} else {
-						quotaBadge.style.display = 'none';
-					}
-				}
+				renderQuotaBadge(aiLimits && typeof aiLimits.remainingRequests === 'number' ? {
+					remainingRequests: aiLimits.remainingRequests,
+					resetAtText: aiLimits.resetAt ? ` · Resets ${aiLimits.resetAt.format('{hh}:{mi}')}` : '',
+					isCached,
+				} : null);
 
 				if (result !== undefined) {
 					resultBox.textContent = typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result);
@@ -1190,6 +1807,7 @@
 					resultBox.style.color = '#94a3b8';
 				}
 			} catch (err) {
+				if (displayedRunId !== runId) return;
 				const duration = (performance.now() - startTime).toFixed(1);
 				evalTimeEl.textContent = `${duration} ms`;
 				resultBox.classList.add('error');
@@ -1218,6 +1836,10 @@
 					try { return JSON.stringify(arg, null, 2); } catch { return String(arg); }
 				return String(arg);
 			}).join(' ');
+			appendLogText(type, formatted);
+		}
+
+		function appendLogText(type, formatted) {
 
 			const entry = document.createElement('div');
 			entry.className = 'log-entry';
@@ -1301,8 +1923,8 @@
 				updateLineNumbers();
 				updateEmbedFullLink();
 				clearConsole();
-				// Unified auto‑run handling
-				const autoRunEnabled = preset.autoRun !== false;
+				// Unified auto‑run handling (respect user preference and per-preset opt-out)
+				const autoRunEnabled = preset.autoRun !== false && userAutoRun;
 				autorunToggle.checked = autoRunEnabled;
 				if (embedAutorunToggle) embedAutorunToggle.checked = autoRunEnabled;
 				resultBox.className = 'result-box';
@@ -1324,14 +1946,18 @@
 			await loadPreset(e.target.value, true);
 		});
 
-		runBtn.addEventListener('click', executeCode);
+		runBtn.addEventListener('click', () => (isRunning ? stopExecution() : executeCode()));
 		clearBtn.addEventListener('click', clearConsole);
 
-		embedRunBtn?.addEventListener('click', executeCode);
+		embedRunBtn?.addEventListener('click', () => (isRunning ? stopExecution() : executeCode()));
 		embedAutorunToggle?.addEventListener('change', (e) => {
+			userAutoRun = e.target.checked;
+			saveReplPrefs({ autoRun: userAutoRun });
 			autorunToggle.checked = e.target.checked;
 		});
 		autorunToggle.addEventListener('change', (e) => {
+			userAutoRun = e.target.checked;
+			saveReplPrefs({ autoRun: userAutoRun });
 			if (embedAutorunToggle) embedAutorunToggle.checked = e.target.checked;
 		});
 

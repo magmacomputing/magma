@@ -1,12 +1,12 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { FormatModule } from '#tempo/format';
 import { DurationModule } from '#tempo/duration';
 import { MutateModule } from '#tempo/mutate';
 import { ParseModule } from '#tempo/parse';
 import { StandardTerms } from '#tempo/terms';
-import { TermsModule } from '#tempo';
+import { TermModule } from '#tempo/module/module.term.js';
 
-Tempo.use([ParseModule, FormatModule, MutateModule, DurationModule, TermsModule, StandardTerms]);
+Tempo.use([ParseModule, FormatModule, MutateModule, DurationModule, TermModule, StandardTerms]);
 
 describe('Number-Word Pilot (0-10)', () => {
 	it('should resolve word-based counts in weekday patterns', () => {

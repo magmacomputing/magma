@@ -1,6 +1,6 @@
 {
   "name": "tempo-kit",
-  "version": "5.3.1",
+  "version": "5.3.2",
   "engines": {
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
@@ -335,7 +335,7 @@
     "build:resolve": "tsx bin/resolve-types.ts",
     "build:version": "node bin/update-version.mjs",
     "prebuild": "npm run build:version",
-    "clean": "tempo-cli rm dist",
+    "clean": "tempo-cli rm dist .tsbuildinfo",
     "prepublishOnly": "tempo-cli prepublish",
     "docs:api": "typedoc && typedoc --options typedoc.library.json && node bin/expand-typedoc.mjs",
     "docs:dev": "npm run build && tempo-cli build-plugins && npm run docs:api && node bin/build-catalog.mjs && node bin/harvest-plugins.mjs && node bin/generate-llms-txt.mjs && vitepress dev",
@@ -362,7 +362,6 @@
     "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.4.0",
     "@tempo-kit/plugin-ticker": "*",
-    "magic-string": "^1.4.5",
     "markdown-it-mathjax3": "^4.3.2",
     "mermaid": "^12.4.1",
     "tempo-fns": "*",

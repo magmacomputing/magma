@@ -185,17 +185,17 @@ export default defineConfig({
           color: 'cyan',
           isolate: true,
           include: ['packages/tempo/test/**/*.{test,spec}.ts'],
-          exclude: ['**/node_modules/**', '**/test/**/*.core.test.ts', '**/test/**/*.lazy.test.ts'],
+          exclude: ['**/node_modules/**', '**/test/**/*.lite.test.ts', '**/test/**/*.lazy.test.ts'],
           setupFiles: ['./packages/library/test/support/temporal-polyfill.ts', './packages/tempo/test/support/setup.console-spy.ts'],
         } as any
       },
       {
         extends: './packages/tempo/vitest.config.ts',
         test: {
-          name: 'Tempo: Core',
+          name: 'Tempo: Lite',
           color: 'blue',
           isolate: true,
-          include: ['packages/tempo/test/**/*.core.test.ts', 'packages/tempo/test/**/*.lazy.test.ts'],
+          include: ['packages/tempo/test/**/*.lite.test.ts', 'packages/tempo/test/**/*.lazy.test.ts'],
           exclude: ['**/node_modules/**'],
           setupFiles: ['./packages/library/test/support/temporal-polyfill.ts', './packages/tempo/test/support/setup.console-spy.ts'],
         } as any

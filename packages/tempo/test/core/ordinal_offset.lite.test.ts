@@ -1,12 +1,13 @@
 import { inspect } from 'node:util';
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { Enum } from 'tempo-kit/library';
 import { delegator } from '#library/proxy.library.js';
 import { FormatModule } from '#tempo/format';
+import { SandboxModule } from '#tempo/sandbox';
 import { parseWeekday, parseDate, resolveNumber } from '#tempo/engine/engine.lexer.js';
 import '#tempo/parse';
 
-Tempo.use(FormatModule);
+Tempo.use([FormatModule, SandboxModule]);
 
 describe('Core Ordinal Offset Parsing', () => {
 	beforeEach(() => {

@@ -23,13 +23,13 @@ import { describe, it, expect } from 'vitest';
 ---
 
 ## 2. Prefer `#`-Prefixed Subpath Imports (`src/` & `dist/` Parity)
-- **Use `#`-prefixed aliases** (such as `#tempo`, `#tempo/core`, `#tempo/terms`, `#library`, `#functions`, `#library/assertion.library.js`, etc.) rather than relative `../src/...` paths whenever an alias exists in `vitest.config.mts`.
+- **Use `#`-prefixed aliases** (such as `#tempo`, `#tempo/lite`, `#tempo/terms`, `#library`, `#functions`, `#library/assertion.library.js`, etc.) rather than relative `../src/...` paths whenever an alias exists in `vitest.config.mts`.
 - **Rationale**: `vitest.config.mts` dynamically resolves `#`-prefixed imports to `src/` during standard runs and to `dist/` when `TEST_DIST=true`, allowing the exact same test suite to validate both source TypeScript and compiled distribution artifacts without modification.
 
 ```ts
 // Preferred (works seamlessly against both src/ and TEST_DIST=true dist/)
 import { Tempo } from '#tempo';
-import { Tempo as CoreTempo } from '#tempo/core';
+import { Tempo as LiteTempo } from '#tempo/lite';
 import { DstTerm } from '#tempo/terms/dst';
 import { Interval } from '#library/scheduling/interval.class.js';
 
@@ -39,9 +39,9 @@ import { Tempo } from '../../src/tempo.index.js';
 
 ---
 
-## 3. Use `*.core.test.ts` for Lightweight Core (`tempo-kit/core`) Tests
-- **Suffix tests targeting the minimal/lite core with `.core.test.ts`** (e.g. `constructor.core.test.ts`, `duration.core.test.ts`, `term-dispatch.core.test.ts`), and import from `#tempo/core`.
-- **Rationale**: `vitest.config.mts` explicitly excludes `**/*.core.test.ts` (and `**/*.lazy.test.ts`) from the standard **`Tempo`** project and runs them in a separate, isolated **`Tempo: Core`** project so core-only tests never leak or inherit pre-loaded standard modules or built-in terms.
+## 3. Use `*.lite.test.ts` for Lightweight (`tempo-kit/lite`) Tests
+- **Suffix tests targeting the minimal/lite runtime with `.lite.test.ts`** (e.g. `constructor.lite.test.ts`, `entry.lite.test.ts`, `duration.lite.test.ts`, `term-dispatch.lite.test.ts`), and import from `#tempo/lite`.
+- **Rationale**: `vitest.config.mts` explicitly excludes `**/*.lite.test.ts` (and `**/*.lazy.test.ts`) from the standard **`Tempo`** project and runs them in a separate, isolated **`Tempo: Lite`** project so lite-only tests never leak or inherit pre-loaded standard modules or built-in terms.
 
 ---
 

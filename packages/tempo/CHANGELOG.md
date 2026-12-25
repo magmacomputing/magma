@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.2] - 2026-12-21
+
+### Fixed
+- **Consistent PascalCase `*Term` Keys in `Tempo.versions` (`support.plugin.ts`)**: Capitalized the first character of `config.scope || config.key` before appending `Term` (e.g. `QuarterTerm`, `SeasonTerm`, `TimeOfDayTerm`, `DaylightTerm`), aligning with PascalCase `*Module` keys such as `ParseModule` and `FormatModule`.
+- **Keep `tsbuildinfo` Out of Published `dist/` (`src/tsconfig.json`, `package.json`)**: Moved `tsBuildInfoFile` to `../.tsbuildinfo/src.tsbuildinfo` and updated `clean` to remove `.tsbuildinfo` alongside `dist`, preventing incremental TypeScript cache files from being shipped in npm tarballs.
+- **Clean Built-In REPL Links & Sandbox Manifest CORS (`PluginRepl.vue`, `repl/index.html`, `firebase.json`)**: Omitted `#code=...` URL fragments when a snippet matches the built-in manifest (retaining `#code=...` for custom/edited snippets and the **Share** button) and added `Access-Control-Allow-Origin: *` for `/repl/*.js` so sandboxed REPL iframes can dynamically import manifests.
+
 ## [5.3.1] - 2026-12-19
 
 ### Added

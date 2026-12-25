@@ -1,4 +1,4 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { getRuntime } from '#tempo/support';
 
 describe('Tempo.duration() (Core)', () => {

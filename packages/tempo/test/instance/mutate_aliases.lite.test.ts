@@ -1,9 +1,10 @@
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { MutateModule } from '#tempo/mutate';
+import { SandboxModule } from '#tempo/sandbox';
 import '#tempo/parse';
 import { getAliasContext } from '../../src/engine/engine.normalizer.js';
 
-Tempo.use(MutateModule);
+Tempo.use([MutateModule, SandboxModule]);
 
 describe('Mutate Module Aliases (plus, minus, with)', () => {
 	it('should support .plus() as an alias for .add()', () => {

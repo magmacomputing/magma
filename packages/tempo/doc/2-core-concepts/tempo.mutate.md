@@ -38,9 +38,9 @@ t.set({ year: 2026, month: 1 }); // Sets to January 2026
 ```
 
 ::: tip Looking for `.with()`? Use `.set()`!
-If you are coming from native TC39 `Temporal`, you will not find a `.with()` method on `Tempo`—and that is intentional.
+If you are coming from native TC39 `Temporal`, Tempo uses **`.set()`** as its primary mutation method. While `Tempo` accepts `.with()` as a convenience alias that delegates directly to `.set()`, its signature differs from `Temporal`'s `.with(fields, { overflow })`:
 
-While `Temporal`'s `.with(fields, { overflow })` accepts only field bags (with `.withTimeZone()` and `.withCalendar()` as separate methods), Tempo's `.set(value, options)` unifies plain field replacement, string shorthands, boundary keywords (`{ month: 'start' }`), Slick modifiers, and `{ timeZone }` / `{ calendar }` options under one consistent signature. Because their parameter and option alignments differ, Tempo keeps `.set()` rather than aliasing `.with()`.
+Tempo's `.set(value, options)` unifies plain field replacement, string shorthands, boundary keywords (`{ month: 'start' }`), Slick modifiers, and `t.Options` (`{ timeZone }`, `{ calendar }`, etc.) under one consistent signature. It does not accept `Temporal`'s `{ overflow }` option (use `Tempo`'s `mode` / `catch` options for validation behavior instead).
 :::
 
 ### Navigating to Boundaries

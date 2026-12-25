@@ -5,11 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { Tempo } from '#tempo/core';
+import { Tempo } from '#tempo/lite';
 import { FormatModule } from '#tempo/format';
+import { GeoModule } from '#tempo/geo';
+import { SandboxModule } from '#tempo/sandbox';
 import '#tempo/parse';
 
-Tempo.use(FormatModule);
+Tempo.use([FormatModule, GeoModule, SandboxModule]);
 
 describe('Tempo Core', () => {
 	beforeEach(() => {
