@@ -1187,10 +1187,11 @@
 			}
 		}
 
-		function createScope(parent, isFnScope = false) {
+		function createScope(parent, isFnScope = false, isParamScope = false) {
 			return {
 				parent,
 				isFnScope,
+				isParamScope,
 				// Map name -> 'global' (globalThis/self or alias) | 'local' (shadows any outer global/alias)
 				bindings: new Map(),
 			};
@@ -1226,13 +1227,18 @@
 			return node?.type === 'Identifier' && isGlobalOwnerName(node.name, scope);
 		}
 
+		function hasGlobalBindingInVarScope(name, storageScope) {
+			if (storageScope.bindings.get(name) === 'global') return true;
+			return Boolean(storageScope.parent?.isParamScope && storageScope.parent.bindings.get(name) === 'global');
+		}
+
 		function bindVarDeclarator(decl, lookupScope, storageScope, isVar) {
 			if (decl.id?.type === 'Identifier') {
 				const name = decl.id.name;
 				if (isGlobalOwner(decl.init, lookupScope)) {
 					storageScope.bindings.set(name, 'global');
 					if (isVar) promoteBindingToGlobal(name, lookupScope);
-				} else if (!isVar || storageScope.bindings.get(name) !== 'global') {
+				} else if (!isVar || !hasGlobalBindingInVarScope(name, storageScope)) {
 					storageScope.bindings.set(name, 'local');
 				}
 				return;
@@ -1240,7 +1246,7 @@
 			const names = [];
 			collectPatternNames(decl.id, names);
 			for (const name of names) {
-				if (!isVar || storageScope.bindings.get(name) !== 'global') {
+				if (!isVar || !hasGlobalBindingInVarScope(name, storageScope)) {
 					storageScope.bindings.set(name, 'local');
 				}
 			}
@@ -1374,7 +1380,7 @@
 				}
 			}
 
-			function walk(node, parent, parentKey, scope) {
+			function walk(node, parent, parentKey, scope, inheritedStrict = false) {
 				if (found || !node || typeof node !== 'object') return;
 
 				if (node.type === 'BlockStatement' || node.type === 'ForStatement' || node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
@@ -1382,36 +1388,36 @@
 					if (node.type === 'BlockStatement') {
 						for (const stmt of node.body) {
 							if (found) return;
-							walk(stmt, node, 'body', blockScope);
+							walk(stmt, node, 'body', blockScope, inheritedStrict);
 						}
 						return;
 					}
 					for (const key in node) {
 						if (key === 'loc' || key === 'range' || key === 'type' || key === 'start' || key === 'end') continue;
 						const value = node[key];
-						if (value && typeof value.type === 'string') walk(value, node, key, blockScope);
+						if (value && typeof value.type === 'string') walk(value, node, key, blockScope, inheritedStrict);
 					}
 					return;
 				}
 				if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') {
 					if (node.type === 'FunctionDeclaration' && node.id) scope.bindings.set(node.id.name, 'local');
-					const paramScope = createScope(scope, true);
+					const paramScope = createScope(scope, true, true);
 					if (node.type === 'FunctionExpression' && node.id) paramScope.bindings.set(node.id.name, 'local');
 					const paramNames = [];
 					for (const param of node.params || []) collectPatternNames(param, paramNames);
 					for (const name of paramNames) paramScope.bindings.set(name, 'local');
 					for (const param of node.params || []) {
-						walkPatternExprs(param, paramScope);
 						bindPatternDefaults(param, paramScope);
+						walkPatternExprs(param, paramScope);
 					}
 					const bodyScope = createScope(paramScope, true);
-					const isStrict = hasUseStrictDirective(node.body);
+					const isStrict = inheritedStrict || hasUseStrictDirective(node.body);
 					if (node.body?.type === 'BlockStatement') {
 						for (const stmt of node.body.body) predeclareHoisted(stmt, bodyScope, isStrict, false);
 					} else {
 						predeclareHoisted(node.body, bodyScope, isStrict, false);
 					}
-					walk(node.body, node, 'body', bodyScope);
+					walk(node.body, node, 'body', bodyScope, isStrict);
 					return;
 				}
 				if (node.type === 'ClassDeclaration' && node.id) {
@@ -1470,9 +1476,9 @@
 					if (key === 'loc' || key === 'range') continue;
 					const value = node[key];
 					if (Array.isArray(value)) {
-						for (const item of value) walk(item, node, key, scope);
+						for (const item of value) walk(item, node, key, scope, inheritedStrict);
 					} else if (value && typeof value.type === 'string') {
-						walk(value, node, key, scope);
+						walk(value, node, key, scope, inheritedStrict);
 					}
 				}
 			}
