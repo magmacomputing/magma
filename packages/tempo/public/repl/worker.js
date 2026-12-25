@@ -43,7 +43,9 @@ const PARSE_OPTIONS = {
 };
 
 function rewriteDynamicImports(code) {
-	if (!parseJs) return code;
+	if (!parseJs) {
+		return code.replace(/(?<![.\p{ID_Continue}$#])import\s*\(/gu, '__replImport(');
+	}
 	let ast;
 	try {
 		ast = parseJs(ASYNC_WRAP_PREFIX + code + ASYNC_WRAP_SUFFIX, PARSE_OPTIONS);

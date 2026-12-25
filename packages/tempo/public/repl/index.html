@@ -1156,6 +1156,7 @@
 		const RE_MAIN_THREAD_API = /\b(navigator|window|document|localStorage|sessionStorage)\b|\bTempo\.geo\.lookup\b/;
 		const RE_AI_USAGE = /\b(plugin-ai|Tempo\.ai)\b/;
 		const ACORN_URL = 'https://esm.sh/acorn@8';
+		const ACORN_WAIT_MS = 1500;
 		const ASYNC_WRAP_PREFIX = 'async function __repl() {\n';
 		const ASYNC_WRAP_SUFFIX = '\n}';
 		const AST_PARSE_OPTIONS = {
@@ -1170,52 +1171,51 @@
 			.then((mod) => { parseJs = mod.parse; })
 			.catch(() => { /* offline / CDN blocked — fallback below */ });
 
-		function collectBindingNames(pattern, out) {
+		function collectPatternNames(pattern, out) {
 			if (!pattern || typeof pattern !== 'object') return;
-			if (pattern.type === 'Identifier') {
-				if (pattern.name === 'self' || pattern.name === 'globalThis') out.add(pattern.name);
-				return;
-			}
-			if (pattern.type === 'AssignmentPattern') return collectBindingNames(pattern.left, out);
-			if (pattern.type === 'RestElement') return collectBindingNames(pattern.argument, out);
+			if (pattern.type === 'Identifier') { out.push(pattern.name); return; }
+			if (pattern.type === 'AssignmentPattern') return collectPatternNames(pattern.left, out);
+			if (pattern.type === 'RestElement') return collectPatternNames(pattern.argument, out);
 			if (pattern.type === 'ArrayPattern') {
-				for (const el of pattern.elements) collectBindingNames(el, out);
+				for (const el of pattern.elements) collectPatternNames(el, out);
 				return;
 			}
 			if (pattern.type === 'ObjectPattern') {
 				for (const prop of pattern.properties) {
-					collectBindingNames(prop.type === 'RestElement' ? prop.argument : prop.value, out);
+					collectPatternNames(prop.type === 'RestElement' ? prop.argument : prop.value, out);
 				}
 			}
 		}
 
-		function collectShadowedGlobals(ast) {
-			const shadowed = new Set();
-			(function scan(node) {
-				if (!node || typeof node !== 'object') return;
-				if (node.type === 'VariableDeclarator') collectBindingNames(node.id, shadowed);
-				else if ((node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') && node.id) collectBindingNames(node.id, shadowed);
-				else if (node.type === 'CatchClause' && node.param) collectBindingNames(node.param, shadowed);
-				else if ((node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') && Array.isArray(node.params)) {
-					for (const param of node.params) collectBindingNames(param, shadowed);
-				}
-				for (const key in node) {
-					if (key === 'loc' || key === 'range') continue;
-					const value = node[key];
-					if (Array.isArray(value)) {
-						for (const item of value) scan(item);
-					} else if (value && typeof value.type === 'string') {
-						scan(value);
-					}
-				}
-			})(ast);
-			return shadowed;
+		function createScope(parent) {
+			return {
+				parent,
+				// Map name -> 'global' (globalThis/self or alias) | 'local' (shadows any outer global/alias)
+				bindings: new Map(),
+			};
 		}
 
-		function isGlobalOwner(node, shadowedGlobals) {
-			return node?.type === 'Identifier'
-				&& (node.name === 'globalThis' || node.name === 'self')
-				&& !shadowedGlobals.has(node.name);
+		function isGlobalOwnerName(name, scope) {
+			let cur = scope;
+			while (cur) {
+				if (cur.bindings.has(name)) return cur.bindings.get(name) === 'global';
+				cur = cur.parent;
+			}
+			return name === 'globalThis' || name === 'self';
+		}
+
+		function isGlobalOwner(node, scope) {
+			return node?.type === 'Identifier' && isGlobalOwnerName(node.name, scope);
+		}
+
+		function bindVarDeclarator(decl, scope) {
+			if (decl.id?.type === 'Identifier') {
+				scope.bindings.set(decl.id.name, isGlobalOwner(decl.init, scope) ? 'global' : 'local');
+				return;
+			}
+			const names = [];
+			collectPatternNames(decl.id, names);
+			for (const name of names) scope.bindings.set(name, 'local');
 		}
 
 		function getStaticPropName(prop, computed) {
@@ -1236,6 +1236,16 @@
 			return false;
 		}
 
+		function isObjectPatternGlobalRead(pattern, rhs, scope) {
+			if (pattern?.type !== 'ObjectPattern' || !isGlobalOwner(rhs, scope)) return false;
+			for (const prop of pattern.properties) {
+				if (prop.type !== 'Property') continue;
+				const key = getStaticPropName(prop.key, prop.computed);
+				if (typeof key === 'string' && RE_MAIN_THREAD_GLOBAL.test(key)) return true;
+			}
+			return false;
+		}
+
 		function needsMainThread(code) {
 			if (!parseJs) return RE_MAIN_THREAD_API.test(code);
 			let ast;
@@ -1245,40 +1255,70 @@
 				// Let the Worker surface syntax errors safely off the main thread.
 				return false;
 			}
-			const shadowedGlobals = collectShadowedGlobals(ast);
 			let found = false;
-			(function walk(node, parent, parentKey) {
+			function walk(node, parent, parentKey, scope) {
 				if (found || !node || typeof node !== 'object') return;
+
+				if (node.type === 'BlockStatement' || node.type === 'ForStatement' || node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
+					const blockScope = createScope(scope);
+					if (node.type === 'BlockStatement') {
+						for (const stmt of node.body) {
+							if (found) return;
+							walk(stmt, node, 'body', blockScope);
+						}
+						return;
+					}
+					for (const key in node) {
+						if (key === 'loc' || key === 'range' || key === 'type' || key === 'start' || key === 'end') continue;
+						const value = node[key];
+						if (value && typeof value.type === 'string') walk(value, node, key, blockScope);
+					}
+					return;
+				}
+				if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') {
+					if (node.type === 'FunctionDeclaration' && node.id) scope.bindings.set(node.id.name, 'local');
+					const fnScope = createScope(scope);
+					if (node.type === 'FunctionExpression' && node.id) fnScope.bindings.set(node.id.name, 'local');
+					const paramNames = [];
+					for (const param of node.params || []) collectPatternNames(param, paramNames);
+					for (const name of paramNames) fnScope.bindings.set(name, 'local');
+					walk(node.body, node, 'body', fnScope);
+					return;
+				}
+				if (node.type === 'ClassDeclaration' && node.id) {
+					scope.bindings.set(node.id.name, 'local');
+				}
+				if (node.type === 'CatchClause') {
+					const catchScope = createScope(scope);
+					const paramNames = [];
+					if (node.param) collectPatternNames(node.param, paramNames);
+					for (const name of paramNames) catchScope.bindings.set(name, 'local');
+					walk(node.body, node, 'body', catchScope);
+					return;
+				}
+				if (node.type === 'VariableDeclaration') {
+					for (const decl of node.declarations) {
+						if (decl.init) walk(decl.init, decl, 'init', scope);
+						if (isObjectPatternGlobalRead(decl.id, decl.init, scope)) { found = true; return; }
+						bindVarDeclarator(decl, scope);
+					}
+					return;
+				}
+
 				if (node.type === 'Identifier' && RE_MAIN_THREAD_GLOBAL.test(node.name) && !isMainThreadPropertyKey(node, parent, parentKey)) {
 					found = true;
 					return;
 				}
-				if (node.type === 'MemberExpression' && isGlobalOwner(node.object, shadowedGlobals)) {
+				if (node.type === 'MemberExpression' && isGlobalOwner(node.object, scope)) {
 					const key = getStaticPropName(node.property, node.computed);
 					if (typeof key === 'string' && RE_MAIN_THREAD_GLOBAL.test(key)) {
 						found = true;
 						return;
 					}
 				}
-				if (node.type === 'VariableDeclarator' && node.id?.type === 'ObjectPattern' && isGlobalOwner(node.init, shadowedGlobals)) {
-					for (const prop of node.id.properties) {
-						if (prop.type !== 'Property') continue;
-						const key = getStaticPropName(prop.key, prop.computed);
-						if (typeof key === 'string' && RE_MAIN_THREAD_GLOBAL.test(key)) {
-							found = true;
-							return;
-						}
-					}
-				}
-				if (node.type === 'AssignmentExpression' && node.left?.type === 'ObjectPattern' && isGlobalOwner(node.right, shadowedGlobals)) {
-					for (const prop of node.left.properties) {
-						if (prop.type !== 'Property') continue;
-						const key = getStaticPropName(prop.key, prop.computed);
-						if (typeof key === 'string' && RE_MAIN_THREAD_GLOBAL.test(key)) {
-							found = true;
-							return;
-						}
-					}
+				if (node.type === 'AssignmentExpression' && isObjectPatternGlobalRead(node.left, node.right, scope)) {
+					found = true;
+					return;
 				}
 				if (
 					node.type === 'MemberExpression' && !node.computed &&
@@ -1294,12 +1334,13 @@
 					if (key === 'loc' || key === 'range') continue;
 					const value = node[key];
 					if (Array.isArray(value)) {
-						for (const item of value) walk(item, node, key);
+						for (const item of value) walk(item, node, key, scope);
 					} else if (value && typeof value.type === 'string') {
-						walk(value, node, key);
+						walk(value, node, key, scope);
 					}
 				}
-			})(ast, null, '');
+			}
+			walk(ast, null, '', createScope(null));
 			return found;
 		}
 		const WORKER_TIMEOUT_DEFAULT_MS = 5000;
@@ -1516,8 +1557,20 @@
 			const runId = ++execSeq;
 			displayedRunId = runId;
 
-			await acornReady;
-			if (displayedRunId !== runId) return;
+			if (!parseJs) {
+				let acornTimer = null;
+				setRunning(true);
+				try {
+					await Promise.race([
+						acornReady,
+						new Promise((resolve) => { acornTimer = setTimeout(resolve, ACORN_WAIT_MS); }),
+					]);
+				} finally {
+					if (acornTimer) clearTimeout(acornTimer);
+				}
+				if (displayedRunId !== runId) return;
+				setRunning(false);
+			}
 			const useWorker = !needsMainThread(userCode);
 			const worker = useWorker ? getExecWorker() : null;
 			if (worker) {
