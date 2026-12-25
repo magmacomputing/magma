@@ -1226,14 +1226,24 @@
 			return node?.type === 'Identifier' && isGlobalOwnerName(node.name, scope);
 		}
 
-		function bindVarDeclarator(decl, lookupScope, storageScope) {
+		function bindVarDeclarator(decl, lookupScope, storageScope, isVar) {
 			if (decl.id?.type === 'Identifier') {
-				storageScope.bindings.set(decl.id.name, isGlobalOwner(decl.init, lookupScope) ? 'global' : 'local');
+				const name = decl.id.name;
+				if (isGlobalOwner(decl.init, lookupScope)) {
+					storageScope.bindings.set(name, 'global');
+					if (isVar) promoteBindingToGlobal(name, lookupScope);
+				} else if (!isVar || storageScope.bindings.get(name) !== 'global') {
+					storageScope.bindings.set(name, 'local');
+				}
 				return;
 			}
 			const names = [];
 			collectPatternNames(decl.id, names);
-			for (const name of names) storageScope.bindings.set(name, 'local');
+			for (const name of names) {
+				if (!isVar || storageScope.bindings.get(name) !== 'global') {
+					storageScope.bindings.set(name, 'local');
+				}
+			}
 		}
 
 		function getStaticPropName(prop, computed) {
@@ -1301,6 +1311,37 @@
 				}
 			}
 
+			function predeclareHoisted(node, fnScope) {
+				if (!node || typeof node !== 'object') return;
+				if (node.type === 'FunctionDeclaration') {
+					if (node.id && (node.id.name === 'self' || node.id.name === 'globalThis') && !fnScope.bindings.has(node.id.name)) {
+						fnScope.bindings.set(node.id.name, 'local');
+					}
+					return;
+				}
+				if (node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') return;
+				if (node.type === 'VariableDeclaration' && node.kind === 'var') {
+					for (const decl of node.declarations) {
+						const names = [];
+						collectPatternNames(decl.id, names);
+						for (const name of names) {
+							if ((name === 'self' || name === 'globalThis') && !fnScope.bindings.has(name)) {
+								fnScope.bindings.set(name, 'local');
+							}
+						}
+					}
+				}
+				for (const key in node) {
+					if (key === 'loc' || key === 'range') continue;
+					const value = node[key];
+					if (Array.isArray(value)) {
+						for (const item of value) predeclareHoisted(item, fnScope);
+					} else if (value && typeof value.type === 'string') {
+						predeclareHoisted(value, fnScope);
+					}
+				}
+			}
+
 			function walk(node, parent, parentKey, scope) {
 				if (found || !node || typeof node !== 'object') return;
 
@@ -1325,11 +1366,10 @@
 					const fnScope = createScope(scope, true);
 					if (node.type === 'FunctionExpression' && node.id) fnScope.bindings.set(node.id.name, 'local');
 					const paramNames = [];
-					for (const param of node.params || []) {
-						walkPatternExprs(param, fnScope);
-						collectPatternNames(param, paramNames);
-					}
+					for (const param of node.params || []) collectPatternNames(param, paramNames);
 					for (const name of paramNames) fnScope.bindings.set(name, 'local');
+					predeclareHoisted(node.body, fnScope);
+					for (const param of node.params || []) walkPatternExprs(param, fnScope);
 					walk(node.body, node, 'body', fnScope);
 					return;
 				}
@@ -1339,21 +1379,20 @@
 				if (node.type === 'CatchClause') {
 					const catchScope = createScope(scope);
 					const paramNames = [];
-					if (node.param) {
-						walkPatternExprs(node.param, catchScope);
-						collectPatternNames(node.param, paramNames);
-					}
+					if (node.param) collectPatternNames(node.param, paramNames);
 					for (const name of paramNames) catchScope.bindings.set(name, 'local');
+					if (node.param) walkPatternExprs(node.param, catchScope);
 					walk(node.body, node, 'body', catchScope);
 					return;
 				}
 				if (node.type === 'VariableDeclaration') {
-					const storageScope = node.kind === 'var' ? getVarScope(scope) : scope;
+					const isVar = node.kind === 'var';
+					const storageScope = isVar ? getVarScope(scope) : scope;
 					for (const decl of node.declarations) {
 						if (decl.init) walk(decl.init, decl, 'init', scope);
 						if (isObjectPatternGlobalRead(decl.id, decl.init, scope)) { found = true; return; }
+						bindVarDeclarator(decl, scope, storageScope, isVar);
 						walkPatternExprs(decl.id, scope);
-						bindVarDeclarator(decl, scope, storageScope);
 					}
 					return;
 				}
