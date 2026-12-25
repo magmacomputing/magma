@@ -1187,12 +1187,30 @@
 			}
 		}
 
-		function createScope(parent) {
+		function createScope(parent, isFnScope = false) {
 			return {
 				parent,
+				isFnScope,
 				// Map name -> 'global' (globalThis/self or alias) | 'local' (shadows any outer global/alias)
 				bindings: new Map(),
 			};
+		}
+
+		function getVarScope(scope) {
+			let cur = scope;
+			while (cur && !cur.isFnScope && cur.parent) cur = cur.parent;
+			return cur;
+		}
+
+		function promoteBindingToGlobal(name, scope) {
+			let cur = scope;
+			while (cur) {
+				if (cur.bindings.has(name)) {
+					cur.bindings.set(name, 'global');
+					return;
+				}
+				cur = cur.parent;
+			}
 		}
 
 		function isGlobalOwnerName(name, scope) {
@@ -1208,14 +1226,14 @@
 			return node?.type === 'Identifier' && isGlobalOwnerName(node.name, scope);
 		}
 
-		function bindVarDeclarator(decl, scope) {
+		function bindVarDeclarator(decl, lookupScope, storageScope) {
 			if (decl.id?.type === 'Identifier') {
-				scope.bindings.set(decl.id.name, isGlobalOwner(decl.init, scope) ? 'global' : 'local');
+				storageScope.bindings.set(decl.id.name, isGlobalOwner(decl.init, lookupScope) ? 'global' : 'local');
 				return;
 			}
 			const names = [];
 			collectPatternNames(decl.id, names);
-			for (const name of names) scope.bindings.set(name, 'local');
+			for (const name of names) storageScope.bindings.set(name, 'local');
 		}
 
 		function getStaticPropName(prop, computed) {
@@ -1256,6 +1274,33 @@
 				return false;
 			}
 			let found = false;
+			function walkPatternExprs(pattern, scope) {
+				if (found || !pattern || typeof pattern !== 'object') return;
+				if (pattern.type === 'AssignmentPattern') {
+					walk(pattern.right, pattern, 'right', scope);
+					walkPatternExprs(pattern.left, scope);
+					return;
+				}
+				if (pattern.type === 'RestElement') {
+					walkPatternExprs(pattern.argument, scope);
+					return;
+				}
+				if (pattern.type === 'ArrayPattern') {
+					for (const el of pattern.elements) walkPatternExprs(el, scope);
+					return;
+				}
+				if (pattern.type === 'ObjectPattern') {
+					for (const prop of pattern.properties) {
+						if (prop.type === 'RestElement') {
+							walkPatternExprs(prop.argument, scope);
+						} else if (prop.type === 'Property') {
+							if (prop.computed) walk(prop.key, prop, 'key', scope);
+							walkPatternExprs(prop.value, scope);
+						}
+					}
+				}
+			}
+
 			function walk(node, parent, parentKey, scope) {
 				if (found || !node || typeof node !== 'object') return;
 
@@ -1277,10 +1322,13 @@
 				}
 				if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') {
 					if (node.type === 'FunctionDeclaration' && node.id) scope.bindings.set(node.id.name, 'local');
-					const fnScope = createScope(scope);
+					const fnScope = createScope(scope, true);
 					if (node.type === 'FunctionExpression' && node.id) fnScope.bindings.set(node.id.name, 'local');
 					const paramNames = [];
-					for (const param of node.params || []) collectPatternNames(param, paramNames);
+					for (const param of node.params || []) {
+						walkPatternExprs(param, fnScope);
+						collectPatternNames(param, paramNames);
+					}
 					for (const name of paramNames) fnScope.bindings.set(name, 'local');
 					walk(node.body, node, 'body', fnScope);
 					return;
@@ -1291,16 +1339,21 @@
 				if (node.type === 'CatchClause') {
 					const catchScope = createScope(scope);
 					const paramNames = [];
-					if (node.param) collectPatternNames(node.param, paramNames);
+					if (node.param) {
+						walkPatternExprs(node.param, catchScope);
+						collectPatternNames(node.param, paramNames);
+					}
 					for (const name of paramNames) catchScope.bindings.set(name, 'local');
 					walk(node.body, node, 'body', catchScope);
 					return;
 				}
 				if (node.type === 'VariableDeclaration') {
+					const storageScope = node.kind === 'var' ? getVarScope(scope) : scope;
 					for (const decl of node.declarations) {
 						if (decl.init) walk(decl.init, decl, 'init', scope);
 						if (isObjectPatternGlobalRead(decl.id, decl.init, scope)) { found = true; return; }
-						bindVarDeclarator(decl, scope);
+						walkPatternExprs(decl.id, scope);
+						bindVarDeclarator(decl, scope, storageScope);
 					}
 					return;
 				}
@@ -1315,6 +1368,9 @@
 						found = true;
 						return;
 					}
+				}
+				if (node.type === 'AssignmentExpression' && node.operator === '=' && node.left?.type === 'Identifier' && isGlobalOwner(node.right, scope)) {
+					promoteBindingToGlobal(node.left.name, scope);
 				}
 				if (node.type === 'AssignmentExpression' && isObjectPatternGlobalRead(node.left, node.right, scope)) {
 					found = true;
@@ -1340,7 +1396,7 @@
 					}
 				}
 			}
-			walk(ast, null, '', createScope(null));
+			walk(ast, null, '', createScope(null, true));
 			return found;
 		}
 		const WORKER_TIMEOUT_DEFAULT_MS = 5000;
