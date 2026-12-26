@@ -57,7 +57,7 @@ export default withMermaid(defineConfig({
   srcDir: '.',
   srcExclude: ['**/plan/**', '**/archive/**', '**/bench/**', '**/scratch/**', 'CHANGELOG.md'],
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${docsBase}tempo-logo.svg` }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${docsBase}img/tempo-logo.svg` }]
   ],
   transformHead({ pageData }) {
     if (pageData.relativePath === '404.md') return [];
@@ -76,8 +76,9 @@ export default withMermaid(defineConfig({
       ['meta', { property: 'og:title', content: pageTitle }],
       ['meta', { property: 'og:description', content: pageDescription }],
       ['meta', { property: 'og:url', content: canonicalUrl }],
-      ['meta', { property: 'og:image', content: `${SITE_ORIGIN}/tempo-logo.png` }],
-      ['meta', { name: 'twitter:card', content: 'summary' }],
+      ['meta', { property: 'og:image', content: `${SITE_ORIGIN}/img/tempo-cover.jpg` }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:image', content: `${SITE_ORIGIN}/img/tempo-cover.jpg` }],
       ['meta', { name: 'twitter:title', content: pageTitle }],
       ['meta', { name: 'twitter:description', content: pageDescription }],
     ];

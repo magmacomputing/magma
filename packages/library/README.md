@@ -1,4 +1,4 @@
-# <img src="https://tempo-kit.web.app/library-logo.svg" width="48" height="48" style="vertical-align:middle; display:inline-block; margin-right:8px;" alt="Tempo Library Logo" /> Tempo-Kit Library (Internal Reference)
+# <img src="https://tempo-kit.web.app/img/library-logo.svg" width="48" height="48" style="vertical-align:middle; display:inline-block; margin-right:8px;" alt="Tempo Library Logo" /> Tempo-Kit Library (Internal Reference)
 
 > [!NOTE]
 > **Internal Reference Package**: `packages/library` is an internal monorepo utility suite used across Tempo packages. It is **not** published as a standalone package on npm, and is provided in the documentation as a reference guide for internal architectural utilities and shared routines.

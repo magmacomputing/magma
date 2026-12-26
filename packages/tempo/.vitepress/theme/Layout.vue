@@ -33,9 +33,9 @@ const navScopeClass = computed(() => {
 });
 
 const logoUrl = computed(() => {
-	if (isSetupPage.value) return withBase('/registry-logo.svg');
-	if (isPluginPage.value) return withBase('/plugin-logo.svg');
-	return withBase('/tempo-logo.svg');
+	if (isSetupPage.value) return withBase('/img/registry-logo.svg');
+	if (isPluginPage.value) return withBase('/img/plugin-logo.svg');
+	return withBase('/img/tempo-logo.svg');
 });
 
 const v4CounterpartHref = computed(() => {
