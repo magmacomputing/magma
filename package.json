@@ -46,7 +46,7 @@
     "repl": "npm run repl --workspace=tempo-kit",
     "repl:plugins": "tsx --import ./packages/library/test/support/temporal-polyfill.ts ./packages/plugins/.bin/repl.mts",
     "repl:dist": "npm run repl:dist --workspace=tempo-kit",
-    "repl:core": "npm run repl:core --workspace=tempo-kit",
+    "repl:lite": "npm run repl:lite --workspace=tempo-kit",
     "docs:dev": "npm run docs:dev --workspace=tempo-kit",
     "docs:build": "npm run docs:build --workspace=tempo-kit",
     "docs:preview": "npm run docs:preview --workspace=tempo-kit",
