@@ -162,7 +162,7 @@ Plugin documentation in `doc/` is organized into three distinct tiers:
 
 1. **Primary Landing / Index Page (`doc/index.md` & `README.md`)**:
    Every plugin has a canonical entrypoint providing:
-   - **Hero Branding**: Logo (`![Tempo Plugin](/plugin-logo.svg)` on docs, constrained to 90px max-width; full raw GitHub URL on README) and centered badge row.
+   - **Hero Branding**: Logo (`![Tempo Plugin](/img/plugin-logo.svg)` on docs, constrained to 90px max-width; full raw GitHub URL on README) and centered badge row.
    - **Introduction & Value Proposition**: Clear explanation of what problem the plugin solves, its architectural benefits, and why it exists.
    - **Installation & Quickstart**: Canonical package install command (`npm install @tempo-kit/plugin-[name]`) and minimal copyable initialization snippet.
    - **Interactive Live REPL**: Embedded `<PluginRepl plugin="[name]" />` component (docs) or sandbox callout link (README) allowing users to execute code directly in the browser sandbox.
@@ -205,7 +205,7 @@ To maintain visual hierarchy and clean reading UX across VitePress:
    # [Sub-Page Title]
    ```
 2. **Omit Redundant Badges & Hero Logo**:
-   The 90px hero logo (`/plugin-logo.svg`) and badge rows belong strictly on the primary `doc/index.md` landing page. Do **not** duplicate them on sub-pages; keep sub-pages focused purely on technical concepts and patterns.
+   The 90px hero logo (`/img/plugin-logo.svg`) and badge rows belong strictly on the primary `doc/index.md` landing page. Do **not** duplicate them on sub-pages; keep sub-pages focused purely on technical concepts and patterns.
 3. **Internal Sibling Navigation**:
    Cross-link between sibling guides within the plugin using relative links (e.g. `[Deep Dive](./deep-dive.md)` or `[Use Cases](./use-cases-and-patterns.md)`). The monorepo harvester automatically translates these into flat VitePress topic routes (`[pluginId].[file].md`).
 
@@ -237,7 +237,7 @@ Every plugin's `doc/index.md` must present a **consistent face** so readers movi
 
 | # | Element | Heading | Required | Notes |
 | :-: | :--- | :--- | :-: | :--- |
-| 1 | Logo | *(none)* `![Tempo Plugin](/plugin-logo.svg)` | Yes | First line of the file. |
+| 1 | Logo | *(none)* `![Tempo Plugin](/img/plugin-logo.svg)` | Yes | First line of the file. |
 | 2 | Title | `# @tempo-kit/plugin-[name]` | Yes | Single H1 per page. |
 | 3 | Badges | *(none)* centered `<p align="center">` row | Yes | 4 badges (see below). |
 | 4 | Overview | *(none)* 1–2 sentence paragraph | Yes | Opens with what the plugin provides, linking to Tempo. Optional second paragraph or `::: warning` notice for critical caveats (e.g. security). |
@@ -249,7 +249,7 @@ Every plugin's `doc/index.md` must present a **consistent face** so readers movi
 | 10 | License | `## License` | Yes | Final section. Standard community wording (see below). |
 
 ````markdown
-![Tempo Plugin](/plugin-logo.svg)
+![Tempo Plugin](/img/plugin-logo.svg)
 
 # @tempo-kit/plugin-[name]
 
@@ -310,7 +310,7 @@ This is a **Community** plugin. It is completely free and open-source for person
 
 ### Primary Landing Page Structure Details (`README.md` & `doc/index.md`)
 
-- **Logo**: `![Tempo Plugin](https://tempo-kit.web.app/plugin-logo.svg)` (for README) or `![Tempo Plugin](/plugin-logo.svg)` (for docs, styled with max-width: 90px).
+- **Logo**: `![Tempo Plugin](https://tempo-kit.web.app/img/plugin-logo.svg)` (for README) or `![Tempo Plugin](/img/plugin-logo.svg)` (for docs, styled with max-width: 90px).
 - **Header**: `# @tempo-kit/plugin-[name]`
 - **Badges**: Standard visual indicators placed immediately below the Header. Badges must be aligned horizontally in a **single centered row** using `<p align="center">` with `style="display: inline-block; margin: 0 4px;"`:
   - **`README.md` (5 Badges)**: NPM Version, Peer Dependency, License, TypeScript Ready, and Docs VitePress:
@@ -657,7 +657,7 @@ Before wrapping up a new or updated community plugin, verify every item below an
   - [ ] Link to full documentation (`https://tempo-kit.web.app/doc/9-plugins/[name].index.html`).
   - [ ] Explicit **Community / MIT** licensing statement.
 - [ ] **`doc/index.md` & Sub-Guides**:
-  - [ ] Logo (`/plugin-logo.svg`) and **4** centered badges (no redundant Docs badge).
+  - [ ] Logo (`/img/plugin-logo.svg`) and **4** centered badges (no redundant Docs badge).
   - [ ] `<PluginRepl plugin="[name]" />` placed directly under `## Quickstart` (no separate `## Interactive REPL` heading).
 - [ ] **REPL & VitePress Wiring**:
   - [ ] `SNIPPETS.[name]` added to both `packages/tempo/public/repl/snippets.manifest.js` and `packages/tempo/.vitepress/theme/data/snippets.manifest.js`.

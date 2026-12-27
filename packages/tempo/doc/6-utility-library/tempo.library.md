@@ -1,4 +1,4 @@
-![Tempo Library](/library-logo.svg)
+![Tempo Library](/img/library-logo.svg)
 
 # Tempo Library Functionality
 

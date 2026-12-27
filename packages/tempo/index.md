@@ -6,9 +6,12 @@ titleTemplate: false
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
-import { withBase } from 'vitepress'
+import { withBase, useData } from 'vitepress'
 
-const logoUrl = withBase('/tempo-logo.svg')
+const { isDark } = useData()
+const coverUrl = withBase('/img/tempo-cover.jpg')
+const coverLightUrl = withBase('/img/tempo-cover-light.jpg')
+const activeCoverUrl = computed(() => isDark.value ? coverUrl : coverLightUrl)
 const getStartedUrl = withBase('/README')
 
 // --- Clock State ---
@@ -369,11 +372,11 @@ function focusActiveCard() {
 }
 </script>
 
-<div class="tempo-hero">
+<div class="tempo-hero" :class="{ 'is-dark': isDark }">
+  <img :src="activeCoverUrl" class="tempo-hero-bg" alt="" aria-hidden="true">
   <div class="tempo-hero-content">
     <div class="tempo-hero-left">
       <div class="tempo-title-row">
-        <img :src="logoUrl" class="tempo-hero-logo" alt="Tempo Logo">
         <h1 class="tempo-hero-name">Tempo</h1>
       </div>
       <div class="tempo-tagline-row">
@@ -471,12 +474,58 @@ function focusActiveCard() {
 
 <style scoped>
 .tempo-hero {
-  padding: 80px 24px 64px;
+  position: relative;
+  padding: 64px 40px;
   max-width: 1152px;
-  margin: 0 auto;
+  margin: 24px auto 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background-color: #f4f7fb;
+  border: 1px solid rgba(52, 152, 219, 0.24);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+  transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+  --vp-c-text-1: #1e293b;
+  --vp-c-text-2: #475569;
+  --vp-c-bg-soft: rgba(255, 255, 255, 0.68);
+  --vp-c-bg-mute: rgba(15, 23, 42, 0.08);
+  --vp-c-border: rgba(52, 152, 219, 0.35);
+}
+
+.tempo-hero.is-dark {
+  background-color: #09101a;
+  border: 1px solid rgba(52, 152, 219, 0.22);
+  box-shadow: 0 20px 50px rgba(8, 14, 24, 0.28);
+  --vp-c-text-1: #eef4fa;
+  --vp-c-text-2: #a9bfd4;
+  --vp-c-bg-soft: rgba(16, 28, 44, 0.52);
+  --vp-c-bg-mute: rgba(255, 255, 255, 0.12);
+  --vp-c-border: rgba(93, 173, 226, 0.32);
+}
+
+.tempo-hero-bg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 42%;
+  transform: translateX(-42%);
+  height: 100%;
+  width: auto;
+  max-width: none;
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.35s ease;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.tempo-hero.is-dark .tempo-hero-bg {
+  opacity: 0.78;
 }
 
 .tempo-hero-content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -525,11 +574,18 @@ function focusActiveCard() {
 }
 
 .tempo-hero-tagline {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: #2c3e50;
+  color: var(--vp-c-text-1);
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.35;
+  max-width: 340px;
+}
+
+@media (max-width: 960px) {
+  .tempo-hero-tagline {
+    margin: 0 auto;
+  }
 }
 
 .tempo-hero-actions {
@@ -586,9 +642,12 @@ function focusActiveCard() {
 }
 
 .tempo-clock-svg {
-  width: 200px;
-  height: 200px;
-  filter: drop-shadow(0 8px 30px rgba(0, 0, 0, 0.12));
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  filter: drop-shadow(0 8px 30px rgba(0, 0, 0, 0.18));
 }
 
 .tempo-clock-face {
@@ -619,11 +678,15 @@ function focusActiveCard() {
 }
 
 .tempo-tz-select {
-  background: var(--vp-c-bg-soft);
+  color-scheme: light;
+  background-color: var(--vp-c-bg-soft);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
   color: var(--vp-c-text-2);
   border: 1px solid var(--vp-c-border);
   border-radius: 4px;
-  padding: 4px 12px;
+  padding: 4px 28px 4px 12px;
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
   font-size: 0.8rem;
   margin-top: 8px;
@@ -634,10 +697,25 @@ function focusActiveCard() {
   -webkit-appearance: none;
 }
 
+.tempo-tz-select option {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+.tempo-hero.is-dark .tempo-tz-select {
+  color-scheme: dark;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a9bfd4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+.tempo-hero.is-dark .tempo-tz-select option {
+  background-color: #0f1b2b;
+  color: #eef4fa;
+}
+
 .tempo-tz-select:hover {
   border-color: var(--vp-c-brand-1);
   color: var(--vp-c-text-1);
-  background: var(--vp-c-bg-mute);
+  background-color: var(--vp-c-bg-mute);
 }
 
 .tempo-tz-select:focus {

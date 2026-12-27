@@ -1,4 +1,4 @@
-![Tempo Plugin](https://tempo-kit.web.app/plugin-logo.svg)
+![Tempo Plugin](https://tempo-kit.web.app/img/plugin-logo.svg)
 
 # @tempo-kit/plugin-roman
 

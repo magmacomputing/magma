@@ -1,4 +1,4 @@
-![Tempo Plugin](/plugin-logo.svg)
+![Tempo Plugin](/img/plugin-logo.svg)
 
 # @tempo-kit/plugin-spatial
 

@@ -7,6 +7,18 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      { "source": "/plugin-logo.svg", "destination": "/img/plugin-logo.svg", "type": 301 },
+      { "source": "/tempo-logo.svg", "destination": "/img/tempo-logo.svg", "type": 301 },
+      { "source": "/tempo-logo.png", "destination": "/img/tempo-logo.png", "type": 301 },
+      { "source": "/tempo-logo-cyan.svg", "destination": "/img/tempo-logo-cyan.svg", "type": 301 },
+      { "source": "/tempo-logo-white.svg", "destination": "/img/tempo-logo-white.svg", "type": 301 },
+      { "source": "/book-icon.svg", "destination": "/img/book-icon.svg", "type": 301 },
+      { "source": "/library-logo.svg", "destination": "/img/library-logo.svg", "type": 301 },
+      { "source": "/registry-logo.svg", "destination": "/img/registry-logo.svg", "type": 301 },
+      { "source": "/repl-logo.svg", "destination": "/img/repl-logo.svg", "type": 301 },
+      { "source": "/functions-logo.svg", "destination": "/img/functions-logo.svg", "type": 301 }
+    ],
     "headers": [
       {
         "source": "/providers.v1.json",
