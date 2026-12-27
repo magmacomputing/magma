@@ -44,6 +44,9 @@ export default withMermaid(defineConfig({
   base: docsBase,
   title: "Tempo",
   description: "The Professional Date-Time Library for the JavaScript Temporal API",
+  sitemap: {
+    hostname: SITE_ORIGIN,
+  },
   mermaid: {
     themeVariables: {
       fontSize: '14px',
@@ -71,6 +74,7 @@ export default withMermaid(defineConfig({
 
     return [
       ['link', { rel: 'canonical', href: canonicalUrl }],
+      ['meta', { name: 'robots', content: 'max-image-preview:large' }],
       ['meta', { property: 'og:type', content: 'website' }],
       ['meta', { property: 'og:site_name', content: 'Tempo (tempo-kit)' }],
       ['meta', { property: 'og:title', content: pageTitle }],
