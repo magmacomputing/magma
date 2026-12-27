@@ -4,7 +4,7 @@ set -e
 
 # Define the paths that constitute "documentation" in this repository/package.
 TEMPO_ROOT="$(git rev-parse --show-toplevel)/packages/tempo"
-DOC_PATHS=("$TEMPO_ROOT/doc/" "$TEMPO_ROOT/img/" "$TEMPO_ROOT/index.md" "$TEMPO_ROOT/typedoc.json" "$TEMPO_ROOT/.vitepress/")
+DOC_PATHS=("$TEMPO_ROOT/doc/" "$TEMPO_ROOT/img/" "$TEMPO_ROOT/public/img/" "$TEMPO_ROOT/index.md" "$TEMPO_ROOT/typedoc.json" "$TEMPO_ROOT/.vitepress/")
 
 CURRENT_BRANCH=$(git branch --show-current)
 

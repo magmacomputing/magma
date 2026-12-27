@@ -11,6 +11,7 @@ import { withBase, useData } from 'vitepress'
 const { isDark } = useData()
 const coverUrl = withBase('/img/tempo-cover.jpg')
 const coverLightUrl = withBase('/img/tempo-cover-light.jpg')
+const activeCoverUrl = computed(() => isDark.value ? coverUrl : coverLightUrl)
 const getStartedUrl = withBase('/README')
 
 // --- Clock State ---
@@ -372,8 +373,7 @@ function focusActiveCard() {
 </script>
 
 <div class="tempo-hero" :class="{ 'is-dark': isDark }">
-  <img :src="coverLightUrl" class="tempo-hero-bg tempo-hero-bg-light" alt="" aria-hidden="true">
-  <img :src="coverUrl" class="tempo-hero-bg tempo-hero-bg-dark" alt="" aria-hidden="true">
+  <img :src="activeCoverUrl" class="tempo-hero-bg" alt="" aria-hidden="true">
   <div class="tempo-hero-content">
     <div class="tempo-hero-left">
       <div class="tempo-title-row">
@@ -511,6 +511,7 @@ function focusActiveCard() {
   height: 100%;
   width: auto;
   max-width: none;
+  opacity: 0.9;
   pointer-events: none;
   z-index: 0;
   transition: opacity 0.35s ease;
@@ -518,19 +519,7 @@ function focusActiveCard() {
   mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 
-.tempo-hero-bg-light {
-  opacity: 0.9;
-}
-
-.tempo-hero-bg-dark {
-  opacity: 0;
-}
-
-.tempo-hero.is-dark .tempo-hero-bg-light {
-  opacity: 0;
-}
-
-.tempo-hero.is-dark .tempo-hero-bg-dark {
+.tempo-hero.is-dark .tempo-hero-bg {
   opacity: 0.78;
 }
 
