@@ -29,28 +29,21 @@ The library uses a private `Symbol` called `$Target`. Only code with access to t
 ## Implementation Details
 
 ### `proxy.library.ts`
-The core logic resides in `proxify`, which now supports an optional `lock` parameter.
+The core logic resides in `proxify`, which takes a `ProxyMode` (`'frozen' | 'readonly' | 'mutable'`, defaulting to `'frozen'`) and an optional `skip` `WeakSet<object>` for deep-freeze cycle/exclusion tracking.
 
-- **Hard Freeze** (`frozen=true, lock=true`): Both the proxy and the target are immutable.
-- **Soft Freeze** (`frozen=true, lock=false`): The proxy is read-only, but the target stays mutable.
+- **Hard Freeze** (`mode = 'frozen'`): Both the proxy and the target are immutable (`frozen: true, lock: true`).
+- **Soft Freeze** (`mode = 'readonly'`): The proxy is read-only, while the underlying target stays mutable (`frozen: true, lock: false`).
+- **Mutable** (`mode = 'mutable'`): Neither the proxy nor the target is locked (`frozen: false, lock: false`).
 
 ```typescript
-export function proxify<T extends object>(target: T, frozen = true, lock = frozen) {
-    const tgt = (target as any)[$Target] ?? target;         // unwrap proxy
-
-    // Hard Freeze: prevent all mutation to the target
-    if (lock) secure(tgt); 
-
-    return new Proxy(tgt, {
-        set: (_, key, val) => {
-            // Soft Freeze: Proxy blocks mutation, but target stays mutable
-            return frozen ? false : Reflect.set(tgt, key, val);
-        },
-        deleteProperty: (_, key) => {
-            return frozen ? false : Reflect.deleteProperty(tgt, key);
-        },
-        // ... other traps
-    });
+export function proxify<T extends object>(target: T, mode?: 'frozen' | 'readonly', skip?: WeakSet<object>): Readonly<T>;
+export function proxify<T extends object>(target: T, mode: 'mutable', skip?: WeakSet<object>): T;
+export function proxify<T extends object>(target: T, mode?: ProxyMode, skip?: WeakSet<object>): Readonly<T> | T;
+export function proxify<T extends object>(target: T, mode: ProxyMode = 'frozen', skip = new WeakSet<object>()): any {
+	const validMode = assertProxyMode(mode);
+	const frozen = validMode !== 'mutable';
+	const lock = validMode === 'frozen';
+	return factory(target, { frozen, lock, skip, bind: frozen });
 }
 ```
 
@@ -59,11 +52,11 @@ The `enumify` utility uses Soft Freeze by default for registries that are intend
 
 ```typescript
 export function enumify(list, frozen = false) {
-    const target = Object.create(proto, descriptors);
-    
-    // By defaulting to frozen=false, we create a Soft Freeze (proxy is frozen, target is not locked).
-    // This allows extensible library registries to be safely updated via the private symbol.
-    return proxify(target, true, frozen); 
+	const target = Object.create(proto, descriptors);
+
+	// Proxy is always read-only; the target is frozen only when requested.
+	// This allows extensible library registries to be safely updated via the private $Target symbol.
+	return proxify(target, frozen ? 'frozen' : 'readonly');
 }
 ```
 

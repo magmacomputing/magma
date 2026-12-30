@@ -11,7 +11,18 @@
     "calendar",
     "time",
     "scheduling",
-    "cron"
+    "cron",
+    "tc39-temporal",
+    "datetime",
+    "timezone",
+    "duration",
+    "interval",
+    "parsing",
+    "formatting",
+    "tree-shakeable",
+    "typescript",
+    "javascript",
+    "date-fns-alternative"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
