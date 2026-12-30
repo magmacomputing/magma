@@ -2,6 +2,10 @@
 
 The **Soft Freeze** is a design pattern used in the Tempo library to balance **Public Immutability** with **Internal Extensibility**. It ensures that shared registries (like `NUMBER`, `FORMAT`, or `DURATION`) are read-only for users while remaining mutable for internal library features like plugin and runtime updates.
 
+::: info Internal Implementation Notes
+Internal helpers, file names, and private symbols (such as `$Target` and `proxify`) described below are **not part of the public API** and may change between releases.
+:::
+
 ## The Problem
 
 Standard JavaScript `Object.freeze()` is a "Hard Freeze":
@@ -28,44 +32,15 @@ The library uses a private `Symbol` called `$Target`. Only code with access to t
 
 ## Implementation Details
 
-### `proxy.library.ts`
-The core logic resides in `proxify`, which now supports an optional `lock` parameter.
+### `proxify` (`proxy.library.ts`)
+The core logic resides in an internal `proxify` helper that takes a `ProxyMode` (`'frozen' | 'readonly' | 'mutable'`, defaulting to `'frozen'`) and an optional `WeakSet<object>` for cycle/exclusion tracking:
 
-- **Hard Freeze** (`frozen=true, lock=true`): Both the proxy and the target are immutable.
-- **Soft Freeze** (`frozen=true, lock=false`): The proxy is read-only, but the target stays mutable.
+- **Hard Freeze** (`'frozen'`): Both the proxy and the target are immutable.
+- **Soft Freeze** (`'readonly'`): The proxy is read-only, while the underlying target stays mutable for controlled internal updates via the private `$Target` symbol.
+- **Mutable** (`'mutable'`): Neither the proxy nor the target is locked.
 
-```typescript
-export function proxify<T extends object>(target: T, frozen = true, lock = frozen) {
-    const tgt = (target as any)[$Target] ?? target;         // unwrap proxy
-
-    // Hard Freeze: prevent all mutation to the target
-    if (lock) secure(tgt); 
-
-    return new Proxy(tgt, {
-        set: (_, key, val) => {
-            // Soft Freeze: Proxy blocks mutation, but target stays mutable
-            return frozen ? false : Reflect.set(tgt, key, val);
-        },
-        deleteProperty: (_, key) => {
-            return frozen ? false : Reflect.deleteProperty(tgt, key);
-        },
-        // ... other traps
-    });
-}
-```
-
-### `enumerate.library.ts`
-The `enumify` utility uses Soft Freeze by default for registries that are intended to be extensible.
-
-```typescript
-export function enumify(list, frozen = false) {
-    const target = Object.create(proto, descriptors);
-    
-    // By defaulting to frozen=false, we create a Soft Freeze (proxy is frozen, target is not locked).
-    // This allows extensible library registries to be safely updated via the private symbol.
-    return proxify(target, true, frozen); 
-}
-```
+### `enumify` (`enumerate.library.ts`)
+The internal `enumify` helper uses **Soft Freeze** (`'readonly'`) by default for registries intended to be extensible, and **Hard Freeze** (`'frozen'`) when immutability is explicitly requested — keeping the returned proxy read-only in both cases.
 
 ## Benefits
 1. **Bulletproof Public API**: Users cannot accidentally overwrite library constants.

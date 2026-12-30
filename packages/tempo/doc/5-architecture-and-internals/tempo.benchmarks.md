@@ -75,7 +75,7 @@ console.table(results);
 
 ### Metrics Collected
 
-The `BenchmarkModule` is platform-aware. Using the internal `getContext()` utility, it tracks:
+The `BenchmarkModule` is platform-aware. Using an internal runtime-context helper, it tracks:
 - **`totalTimeMs`**: Total elapsed time using high-resolution timers (`performance.now()`).
 - **`microSecPerOp`**: The average number of microseconds (µs) taken per operation.
 - **`successRate`**: The percentage of strings that successfully resolved to a valid date.

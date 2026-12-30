@@ -1,6 +1,6 @@
 import { asType, getType } from '#library/type.library.js';
 import { isNumeric, isBranded, isReference, isFunction } from '#library/assertion.library.js';
-import { ownEntries, unwrap, defineFrom, defineProp, walkPrototype } from '#library/primitive.library.js';
+import { ownEntries, defineFrom, defineProp, walkPrototype } from '#library/primitive.library.js';
 import { secure, proxify } from '#library/proxy.library.js';
 import { Serializable, StringTag } from '#library/decorator.library.js';
 import type { Property, Index, KeyOf, ValueOf, Invert, LooseKey } from '#library/type.library.js';
@@ -141,7 +141,7 @@ const enumMethods = {
 		return enumMethods.keys(enumObj).length;
 	},
 
-	/** 
+	/**
 	 * Safely invert an enum into a Value -> Key lookup dictionary.
 	 * Supports aliased enums (last-key-wins on duplicate values).
 	 */
@@ -230,9 +230,9 @@ export namespace Enum {
 /**
  * @internal Prefer `Enum.create(...)`.
  * # Enumify
- * create a Proxy-based Registry (Enum) from an Object or Array.  
- * Enums are immutable (frozen) and provide methods for iteration, search, and extension.  
- * 
+ * create a Proxy-based Registry (Enum) from an Object or Array.
+ * Enums are immutable (frozen) and provide methods for iteration, search, and extension.
+ *
  * @example
  * ```typescript
  * const Status = Enum.create(['Active', 'Inactive', 'Pending']);

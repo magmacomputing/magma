@@ -37,7 +37,12 @@
     "localization",
     "immutable",
     "extensible",
-    "typescript"
+    "typescript",
+    "javascript",
+    "tc39-temporal",
+    "date-fns-alternative",
+    "dayjs-alternative",
+    "luxon-alternative"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",

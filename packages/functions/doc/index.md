@@ -144,7 +144,7 @@ const getStartedUrl = withBase('/functions/')
 
 `tempo-fns` is a comprehensive suite of **pure, functional date-time utilities** built exclusively for the modern JavaScript and TypeScript ecosystem. 
 
-Designed to seamlessly augment the new [ECMAScript Temporal API](https://tc39.es/proposal-temporal/docs/), this library delivers the advanced calendar, scheduling, and timezone logic that modern web applications demand—without polluting your bundles.
+Designed to seamlessly augment the standard [ECMAScript Temporal API](https://tc39.es/proposal-temporal/docs/), this library delivers the advanced calendar, scheduling, and timezone logic that modern web applications demand—without polluting your bundles.
 
 ### Why `tempo-fns`?
 - **100% Pure Functions:** Every utility is a pure, standalone function. No mutated state, no side effects.

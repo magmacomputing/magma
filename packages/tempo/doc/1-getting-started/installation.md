@@ -6,7 +6,7 @@
 
 `Tempo` expects the host environment to provide `Temporal`, either through native runtime support or a user-supplied polyfill.
 
-`Temporal` is the modern [ECMAScript date-time API](https://tc39.es/proposal-temporal/) shipping natively in modern environments (Deno 2.7+, Node.js 26+, Chrome 144+, Firefox 139+). In environments that do not yet support Temporal natively (check [caniuse.com/temporal](https://caniuse.com/temporal)), bundle `@js-temporal/polyfill`. To avoid needlessly inflating package sizes for modern apps, `Tempo` does not bundle a `Temporal` polyfill by default.
+`Temporal` is the standard [ECMAScript date-time API](https://tc39.es/proposal-temporal/) (**Baseline: Newly Available** as of December 2026), shipping natively in modern environments (Deno 2.7+, Node.js 26+, Chrome/Edge 144+, Firefox 139+, Safari 27.3+). For older runtimes (such as Node.js 22/24 LTS) or un-updated browsers (check [caniuse.com/temporal](https://caniuse.com/temporal)), bundle `@js-temporal/polyfill`. To avoid needlessly inflating package sizes for modern apps, `Tempo` does not bundle a `Temporal` polyfill by default.
 
 ::: warning
 Node.js environments that ship `Temporal` behind a feature flag (`--harmony-temporal`) may have incomplete implementations. For stability, we strongly recommend using `@js-temporal/polyfill` instead of the native flag until you upgrade to an official unflagged release.

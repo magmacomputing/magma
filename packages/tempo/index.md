@@ -408,8 +408,11 @@ function focusActiveCard() {
           <circle cx="100" cy="100" r="2.5" class="tempo-hub-inner" />
         </svg>
         <div class="tempo-time-display">
+          <p class="tempo-iso-time">{{ timeStr }}</p>
           <div class="tempo-status-row">
-            <p class="tempo-iso-time">{{ timeStr }}</p>
+            <select v-model="selectedTz" class="tempo-tz-select" aria-label="Select Timezone">
+              <option v-for="tz in uniqueZones" :key="tz" :value="tz">{{ tz }}</option>
+            </select>
             <button 
               @click="toggleTicker"
               :class="['tempo-ticker-status', tickerActive ? 'is-active' : (isManualTickerPaused ? 'is-paused' : 'is-standby'), isResuming ? 'is-resuming' : '']"
@@ -418,9 +421,6 @@ function focusActiveCard() {
               {{ tickerActive ? 'Live' : (isResuming ? 'Syncing...' : (isManualTickerPaused ? 'Start' : 'Standby')) }}
             </button>
           </div>
-          <select v-model="selectedTz" class="tempo-tz-select" aria-label="Select Timezone">
-            <option v-for="tz in uniqueZones" :key="tz" :value="tz">{{ tz }}</option>
-          </select>
         </div>
       </div>
     </div>
@@ -533,10 +533,29 @@ function focusActiveCard() {
   gap: 64px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 700px) {
+  .tempo-hero {
+    padding: 0 0 32px;
+  }
+  .tempo-hero-bg {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  }
   .tempo-hero-content {
     flex-direction: column;
     text-align: center;
+    padding: 12px 20px 0;
+    gap: 28px;
   }
 }
 
@@ -553,10 +572,10 @@ function focusActiveCard() {
   gap: 24px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 700px) {
   .tempo-title-row {
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
 }
 
@@ -573,6 +592,12 @@ function focusActiveCard() {
   line-height: 1;
 }
 
+@media (max-width: 700px) {
+  .tempo-hero-name {
+    font-size: 3.5rem;
+  }
+}
+
 .tempo-hero-tagline {
   font-size: 1.5rem;
   font-weight: 700;
@@ -582,8 +607,9 @@ function focusActiveCard() {
   max-width: 340px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 700px) {
   .tempo-hero-tagline {
+    font-size: 1.2rem;
     margin: 0 auto;
   }
 }
@@ -594,9 +620,10 @@ function focusActiveCard() {
   margin-top: 24px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 700px) {
   .tempo-hero-actions {
     justify-content: center;
+    flex-wrap: wrap;
   }
 }
 
@@ -639,6 +666,8 @@ function focusActiveCard() {
   flex-direction: column;
   align-items: center;
   gap: 24px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .tempo-clock-svg {
@@ -648,6 +677,59 @@ function focusActiveCard() {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   filter: drop-shadow(0 8px 30px rgba(0, 0, 0, 0.18));
+}
+
+@media (width > 700px) and (max-width: 1100px) {
+  .tempo-hero {
+    padding: 48px 24px 48px 32px;
+  }
+  .tempo-hero-bg {
+    left: 34%;
+    transform: translateX(-34%);
+  }
+  .tempo-hero-content {
+    gap: 24px;
+  }
+  .tempo-hero-right {
+    min-width: 0;
+  }
+}
+
+@media (width > 700px) and (max-width: 960px) {
+  .tempo-hero {
+    padding: 36px 20px 36px 28px;
+  }
+  .tempo-hero-content {
+    gap: 20px;
+  }
+  .tempo-hero-name {
+    font-size: 3.4rem;
+  }
+  .tempo-hero-tagline {
+    font-size: 1.15rem;
+    max-width: 260px;
+  }
+  .tempo-hero-right {
+    min-width: 0;
+  }
+  .tempo-clock-mini {
+    gap: 16px;
+  }
+  .tempo-clock-svg {
+    width: 132px;
+    height: 132px;
+  }
+}
+
+@media (max-width: 700px) {
+  .tempo-hero-right {
+    min-width: 0;
+    width: 100%;
+  }
+  .tempo-clock-svg {
+    width: 148px;
+    height: 148px;
+  }
 }
 
 .tempo-clock-face {
@@ -666,6 +748,9 @@ function focusActiveCard() {
 
 .tempo-time-display {
   text-align: center;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
 }
 
 .tempo-iso-time {
@@ -675,6 +760,13 @@ function focusActiveCard() {
   color: var(--vp-c-text-1);
   margin: 0;
   white-space: nowrap;
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .tempo-iso-time {
+    white-space: normal;
+  }
 }
 
 .tempo-tz-select {
@@ -689,7 +781,12 @@ function focusActiveCard() {
   padding: 4px 28px 4px 12px;
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
   font-size: 0.8rem;
-  margin-top: 8px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
   outline: none;
   transition: all 0.2s;
@@ -721,6 +818,16 @@ function focusActiveCard() {
 .tempo-tz-select:focus {
   border-color: var(--vp-c-brand-1);
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+@media (width > 700px) and (max-width: 960px) {
+  .tempo-iso-time {
+    font-size: 0.82rem;
+  }
+  .tempo-tz-select {
+    font-size: 0.72rem;
+    padding: 3px 24px 3px 8px;
+  }
 }
 
 .tempo-carousel-container {
@@ -824,11 +931,16 @@ function focusActiveCard() {
 .tempo-status-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: center;
+  margin-top: 8px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .tempo-ticker-status {
+  flex-shrink: 0;
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
