@@ -666,6 +666,8 @@ function focusActiveCard() {
   flex-direction: column;
   align-items: center;
   gap: 24px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .tempo-clock-svg {
@@ -677,7 +679,7 @@ function focusActiveCard() {
   filter: drop-shadow(0 8px 30px rgba(0, 0, 0, 0.18));
 }
 
-@media (max-width: 1100px) and (min-width: 701px) {
+@media (width > 700px) and (max-width: 1100px) {
   .tempo-hero {
     padding: 48px 24px 48px 32px;
   }
@@ -689,11 +691,11 @@ function focusActiveCard() {
     gap: 24px;
   }
   .tempo-hero-right {
-    min-width: auto;
+    min-width: 0;
   }
 }
 
-@media (max-width: 960px) and (min-width: 701px) {
+@media (width > 700px) and (max-width: 960px) {
   .tempo-hero {
     padding: 36px 20px 36px 28px;
   }
@@ -708,7 +710,7 @@ function focusActiveCard() {
     max-width: 260px;
   }
   .tempo-hero-right {
-    min-width: auto;
+    min-width: 0;
   }
   .tempo-clock-mini {
     gap: 16px;
@@ -746,6 +748,9 @@ function focusActiveCard() {
 
 .tempo-time-display {
   text-align: center;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
 }
 
 .tempo-iso-time {
@@ -755,6 +760,13 @@ function focusActiveCard() {
   color: var(--vp-c-text-1);
   margin: 0;
   white-space: nowrap;
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .tempo-iso-time {
+    white-space: normal;
+  }
 }
 
 .tempo-tz-select {
@@ -769,6 +781,12 @@ function focusActiveCard() {
   padding: 4px 28px 4px 12px;
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
   font-size: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
   outline: none;
   transition: all 0.2s;
@@ -802,7 +820,7 @@ function focusActiveCard() {
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
 }
 
-@media (max-width: 960px) and (min-width: 701px) {
+@media (width > 700px) and (max-width: 960px) {
   .tempo-iso-time {
     font-size: 0.82rem;
   }
@@ -913,12 +931,16 @@ function focusActiveCard() {
 .tempo-status-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
   margin-top: 8px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .tempo-ticker-status {
+  flex-shrink: 0;
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
