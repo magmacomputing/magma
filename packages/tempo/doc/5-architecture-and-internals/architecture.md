@@ -2,6 +2,10 @@
 
 Tempo introduces several industry-leading architectural patterns designed for maximum resilience in complex Monorepo and Proxy-wrapped environments.
 
+::: info Internal Implementation Notes
+Private symbols, `#` fields, and internal helper names mentioned in this section (e.g., `sym.$Register`, `Tempo.#term`, `getLazyDelegator`) are **illustrative implementation details**, not part of the public API, and may change between releases.
+:::
+
 ## 🌐 Shared Global Registry
 
 ### TempoRuntime — single hardened bridge

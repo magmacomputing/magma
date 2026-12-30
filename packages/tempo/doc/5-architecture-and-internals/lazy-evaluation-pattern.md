@@ -1,5 +1,9 @@
 # The Immutable Proxy-Delegator Lazy Evaluation Pattern
 
+::: info Internal Implementation Notes
+Private fields (`#term`, `#fmt`), helpers (`delegate`), and the `#setLazy` snippet below are **illustrative internal details**, not part of the public API, and may change between releases.
+:::
+
 When building complex JavaScript libraries (like date-time utilities), exposing numerous computed properties as getters on an object is common. However, computing them all upfront is expensive, and re-computing them on every access is wasteful. The standard solution is "Lazy Evaluation": evaluate the getter on first access, and then overwrite the getter with the literal value.
 
 But what if the base object is strictly **immutable** (via `Object.freeze`)? 
