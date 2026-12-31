@@ -70,6 +70,17 @@ describe('Tempo.min / Tempo.max / t.clamp', () => {
 		expect(new Tempo('2027-02-01T00:00:00Z').clamp(iv)).toBe(t3);
 	});
 
+	it('rejects wrapped non-finite or null option values', () => {
+		expect(() => Tempo.min({ value: NaN, catch: true } as any)).toThrow(RangeError);
+		expect(() => Tempo.max({ value: Infinity, catch: true } as any)).toThrow(RangeError);
+		expect(() => Tempo.min({ value: null } as any)).toThrow(RangeError);
+		expect(() => Tempo.max({ value: null } as any)).toThrow(RangeError);
+		expect(() => t2.clamp({ value: NaN, catch: true } as any, t3)).toThrow(RangeError);
+		expect(() => t2.clamp(t1, { value: Infinity, catch: true } as any)).toThrow(RangeError);
+		expect(() => t2.clamp({ value: null } as any, t3)).toThrow(RangeError);
+		expect(() => t2.clamp(t1, { value: null } as any)).toThrow(RangeError);
+	});
+
 	it('exposes a lazy memoized .interval getter on TermSpan', () => {
 		const span = t2.term.quarter.span;
 		const iv1 = span.interval;

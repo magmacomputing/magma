@@ -1044,7 +1044,8 @@ export class Tempo {
 			return null;
 		const methodName = direction < 0 ? 'min' : 'max';
 		const coerce = (val: t.DateTime | t.Options): Tempo => {
-			if (isNull(val) || isNonFinite(val))
+			const operand = isOptionsObject(val) && hasOwn(val, 'value') ? val.value : val;
+			if (isNull(operand) || isNonFinite(operand))
 				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
 			let inst: Tempo;
 			try {
@@ -1845,9 +1846,13 @@ export class Tempo {
 		}
 		if (!this.isValid)
 			throw new RangeError('Cannot clamp an invalid Tempo date-time.');
-		if (isNonFinite(rawMin))
+		const minIsWrapped = isOptionsObject(rawMin) && hasOwn(rawMin, 'value');
+		const maxIsWrapped = isOptionsObject(rawMax) && hasOwn(rawMax, 'value');
+		const minOperand = minIsWrapped ? (rawMin as t.Options).value : rawMin;
+		const maxOperand = maxIsWrapped ? (rawMax as t.Options).value : rawMax;
+		if (isNonFinite(minOperand) || (minIsWrapped && isNull(minOperand)))
 			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
-		if (isNonFinite(rawMax))
+		if (isNonFinite(maxOperand) || (maxIsWrapped && isNull(maxOperand)))
 			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
 		let minT = isNotNullish(rawMin) ? (host.isTempo(rawMin) ? rawMin : new host(rawMin as any)) : null;
 		let maxT = isNotNullish(rawMax) ? (host.isTempo(rawMax) ? rawMax : new host(rawMax as any)) : null;

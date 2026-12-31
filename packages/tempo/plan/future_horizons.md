@@ -31,3 +31,7 @@ For features and architectural investigations targeted beyond the initial v5.0 G
     2. *Security audit*: Run `npm audit` / `npm audit fix` to resolve transitive vulnerability advisories.
     3. *Verification*: Validate the updated toolchain with `npm run build:all`, `npm test`, `npm run test:dist`, and `npm run docs:build`.
 
+* **Optional `bounds` Parameter on `Interval.contains()`** *(Consideration)*:
+  - Keep `Interval` and `TermSpan` strictly half-open `'[)'` (matching Luxon, Joda-Time, and ThreeTen-Extra) so `abuts()`, `union()`, `intersection()`, `each()`, `splitBy()`, and `clamp()` avoid a 4×4 mixed-bounds matrix.
+  - If inclusive/open membership checks on an `Interval` come up in real use, add an optional parameter to `contains()` only (e.g., `interval.contains(point, bounds = '[)')`) reusing the existing `BOUNDS` enum (`'[)' | '[]' | '()' | '(]'`) with zero extra state on `Interval`.
+

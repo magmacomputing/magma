@@ -35,4 +35,12 @@ describe('tempo-fns formatRelative & formatDistanceToNow', () => {
 		const future = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
 		expect(formatDistanceToNow(future)).toMatch(/in 3 hours/i);
 	});
+
+	it('promotes unit when rounding crosses the next threshold boundary', () => {
+		const base = '2026-06-15T12:00:00Z';
+		expect(formatRelative('2026-06-15T12:00:59.700Z', base)).toBe('in 1 minute');
+		expect(formatRelative('2026-06-15T12:59:59Z', base)).toBe('in 1 hour');
+		expect(formatRelative('2026-06-15T11:00:01Z', base)).toBe('1 hour ago');
+		expect(formatRelative('2026-06-16T11:59:59Z', base)).toBe('tomorrow');
+	});
 });

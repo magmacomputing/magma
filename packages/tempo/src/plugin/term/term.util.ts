@@ -57,7 +57,8 @@ export const defineTerm = <T extends TermPlugin, Opts = any>(term: T): TermFacto
 		defineProp(result, 'name', name, 'configurable');
 
 	registerTerm(result);
-	return deepFreeze(result) as TermFactory<T, Opts>;
+	deepFreeze(rest);
+	return Object.freeze(result) as TermFactory<T, Opts>;
 }
 
 /**
@@ -489,7 +490,8 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 
 			if (next) {
 				const snapNext = { ...next };
-				end = () => snapNext.span?.start ?? resolve(snapNext, zdt);
+				const nextStart = snapNext.span?.start;
+				end = () => nextStart ?? resolve(snapNext, zdt);
 			} else {
 				const roll = { ...snapMatch };
 				if (isNumber(roll.year)) roll.year++;
@@ -536,7 +538,8 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 
 			if (next) {
 				const snapNext = { ...next };
-				end = () => snapNext.span?.start ?? resolve(snapNext, zdt);
+				const nextStart = snapNext.span?.start;
+				end = () => nextStart ?? resolve(snapNext, zdt);
 			} else {
 				const roll = { ...snapMatch };
 				if (isNumber(roll.year)) roll.year++;
@@ -567,7 +570,8 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 		end = snapMatch.span.end;
 	} else if (next) {
 		const snapNext = { ...next };
-		end = () => snapNext.span?.start ?? resolve(snapNext, zdt);
+		const nextStart = snapNext.span?.start;
+		end = () => nextStart ?? resolve(snapNext, zdt);
 	} else {
 		const roll = { ...snapMatch };
 		if (isNumber(roll.year)) roll.year++;

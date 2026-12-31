@@ -22,12 +22,13 @@ export interface RelativeFormatOptions {
 }
 
 const THRESHOLDS: readonly { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
-	{ unit: 'year', seconds: 31_536_000 },
-	{ unit: 'month', seconds: 2_592_000 },
-	{ unit: 'week', seconds: 604_800 },
-	{ unit: 'day', seconds: 86_400 },
-	{ unit: 'hour', seconds: 3_600 },
+	{ unit: 'second', seconds: 1 },
 	{ unit: 'minute', seconds: 60 },
+	{ unit: 'hour', seconds: 3_600 },
+	{ unit: 'day', seconds: 86_400 },
+	{ unit: 'week', seconds: 604_800 },
+	{ unit: 'month', seconds: 2_592_000 },
+	{ unit: 'year', seconds: 31_536_000 },
 ];
 
 const EXPLICIT_UNIT_SECONDS: Record<string, number> = {
@@ -78,12 +79,14 @@ export function formatRelative(
 		return rtf.format(Math.round(diffSeconds / divisor), options.unit);
 	}
 
-	const absSeconds = Math.abs(diffSeconds);
-	for (const { unit, seconds } of THRESHOLDS) {
-		if (absSeconds >= seconds)
-			return rtf.format(Math.round(diffSeconds / seconds), unit);
+	for (let i = 0; i < THRESHOLDS.length - 1; i++) {
+		const { unit, seconds } = THRESHOLDS[i];
+		const rounded = Math.round(diffSeconds / seconds);
+		if (Math.abs(rounded) * seconds < THRESHOLDS[i + 1].seconds)
+			return rtf.format(rounded, unit);
 	}
-	return rtf.format(Math.round(diffSeconds), 'second');
+	const { unit, seconds } = THRESHOLDS[THRESHOLDS.length - 1];
+	return rtf.format(Math.round(diffSeconds / seconds), unit);
 }
 
 /**
