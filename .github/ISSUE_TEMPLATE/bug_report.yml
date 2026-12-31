@@ -1,0 +1,72 @@
+name: "Bug Report"
+description: Report a bug or unexpected behavior in Tempo (tempo-kit, tempo-fns, or plugins)
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! A minimal reproduction helps us diagnose and fix it quickly.
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Affected Package
+      description: Which package exhibits the issue?
+      options:
+        - tempo-kit
+        - tempo-fns
+        - tempo-lib
+        - Plugin (please specify below)
+        - Documentation / Website
+        - Other / Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Version & Environment
+      placeholder: "e.g., tempo-kit v5.4.0, Node.js v22.x / Chrome 131"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the bug clearly, including expected vs. actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Options
+      description: Relevant options (timeZone, locale, calendar, mode, anchor date, etc.).
+      placeholder: '{ timeZone: "Australia/Sydney", locale: "en-AU" }'
+    validations:
+      required: false
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal Reproduction Code
+      description: Paste a minimal snippet that reproduces the issue.
+      render: typescript
+      placeholder: |
+        import { Tempo } from 'tempo-kit';
+
+        const t = new Tempo('2026-01-30', { timeZone: 'UTC' });
+        console.log(t.toString());
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Output / Stack Trace
+      description: Paste any error messages or stack traces (optional).
+      render: text
+    validations:
+      required: false

@@ -1,0 +1,49 @@
+name: "Feature Request"
+description: Suggest a new feature, API improvement, or parity addition
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement! Sharing the concrete use case helps us keep the API focused and ergonomic.
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Target Package
+      description: Where would this feature fit best?
+      options:
+        - tempo-kit
+        - tempo-fns
+        - tempo-lib
+        - Plugin (please specify below)
+        - Documentation / Website
+        - Other / Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What are you trying to accomplish, and what is missing or awkward today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the API shape or behavior you'd like to see (optional).
+      render: typescript
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any workarounds, existing Tempo/`Temporal` helpers, or other library conventions you considered?
+    validations:
+      required: false
