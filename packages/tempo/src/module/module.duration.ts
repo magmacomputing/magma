@@ -19,15 +19,20 @@ declare module '../tempo.class.js' {
 		function duration(input: any): Tempo.Duration;
 	}
 
+	interface SinceOptions extends Tempo.Options {
+		/** Compares calendar boundaries (`'day' | 'month' | 'year'`) instead of elapsed duration for `Intl.RelativeTimeFormat` phrasing (e.g. `'yesterday'`, `'last month'`, `'next year'`). */
+		calendarUnit?: 'day' | 'month' | 'year';
+	}
+
 	interface Tempo {
 		/** time duration until (returns Duration) */						until(dateTimeOrOpts?: Tempo.DateTime | Tempo.Options, opts?: Tempo.Options): Tempo.Duration;
 		/** time duration until (with unit, returns number) */	until(unit: Tempo.Unit, opts?: Tempo.Options): number;
 		/** time duration until another date-time (with unit) */until(dateTimeOrOpts: Tempo.DateTime | Tempo.Options, unit: Tempo.Unit): number;
 		/** fallback: union of possible returns */							until(optsOrDate?: Tempo.DateTime | Tempo.Until | Tempo.Options, optsOrUntil?: Tempo.Options | Tempo.Until): number | Tempo.Duration;
 
-		/** time elapsed since (with unit) */										since(until: Tempo.Until, opts?: Tempo.Options): string;
+		/** time elapsed since (with unit) */										since(until: Tempo.Until, opts?: SinceOptions): string;
 		/** time elapsed since another date-time (with unit) */	since(dateTimeOrOpts: Tempo.DateTime | Tempo.Options, until: Tempo.Until): string;
-		/** time elapsed since another date-time (w'out unit) */since(dateTimeOrOpts?: Tempo.DateTime | Tempo.Options, opts?: Tempo.Options): string;
+		/** time elapsed since another date-time (w'out unit) */since(dateTimeOrOpts?: Tempo.DateTime | Tempo.Options, opts?: SinceOptions): string;
 		/** time elapsed since another date-time */							since(optsOrDate?: any, optsOrUntil?: any): string;
 	}
 }
@@ -196,8 +201,10 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			value = arg;
 	}
 
+	const calendarUnit = opts.calendarUnit;
+	const parseOpts = isDefined(calendarUnit) ? (() => { const { calendarUnit: _cu, ...rest } = opts; return rest; })() : opts;
 	const selfZdt = this.toDateTime();
-	const offset = new (this.constructor as any)(value, { ...opts, anchor: this, mode: enums.MODE.Strict });
+	const offset = new (this.constructor as any)(value, { ...parseOpts, anchor: this, mode: enums.MODE.Strict });
 	const offsetZdt = offset.toDateTime();
 
 	const [selfTz, selfCal] = getTemporalIds(selfZdt);
@@ -251,15 +258,26 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 		const getOpt = (key: string, legacy: string, def: string) =>
 			rtOptions?.[key] || rtConfig?.[key] || opts[legacy] || (this as any).config[legacy] || def;
 
-		const getFormatted = (val: number, u: any) => {
+		const getFormatted = (val: number, u: any, defStyle = 'narrow', defNumeric = 'always') => {
 			const su = singular(u);
 			if (isFunction(rtf)) return rtf(val, su);
 			if (rtf instanceof Intl.RelativeTimeFormat) return rtf.format(val, su);
 
-			const style = getOpt('style', 'rtfStyle', 'narrow');
-			const numeric = getOpt('numeric', 'rtfNumeric', 'always');
+			const style = getOpt('style', 'rtfStyle', defStyle);
+			const numeric = getOpt('numeric', 'rtfNumeric', defNumeric);
 
 			return getRelativeTime(val, su as Intl.RelativeTimeFormatUnit, locale, style, numeric);
+		}
+
+		if (isDefined(calendarUnit)) {
+			const selfDate = selfZdt.toPlainDate();
+			const offsetDate = offsetZdt.withTimeZone(selfTz).withCalendar(selfCal).toPlainDate();
+			const delta = calendarUnit === 'year'
+				? offsetDate.year - selfDate.year
+				: calendarUnit === 'month'
+					? selfDate.with({ day: 1 }).until(offsetDate.with({ day: 1 }), { largestUnit: 'months' }).months
+					: selfDate.until(offsetDate, { largestUnit: 'days' }).days;
+			return getFormatted(delta, calendarUnit, 'long', 'auto');
 		}
 
 		switch (res.unit) {
@@ -273,7 +291,7 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			case 'milliseconds':
 			case 'microseconds':
 			case 'nanoseconds':
-				return `${fraction}`;
+				return Number(fraction) === 0 ? getFormatted(0, 'seconds') : `${fraction}`;
 			default:
 				return dur.toString();
 		}

@@ -1,4 +1,5 @@
 import type { Property, ValueOf } from '#library/type.library.js';
+import type { Interval } from '#library/scheduling/interval.class.js';
 import type { Tempo } from '../../tempo.class.js';
 import type { Duration } from '../../tempo.type.js';
 import { TermError, TermHook } from '#tempo/support';
@@ -154,6 +155,8 @@ export interface TermSpan {
 	remaining: Duration | Temporal.Duration;
 	/** Normalized progress ratio through the range (0.0 .. 1.0) */
 	progress: number;
+	/** Lazily constructed `Interval` spanning `[start, end]`. */
+	readonly interval: Interval<Tempo>;
 }
 
 /**

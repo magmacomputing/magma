@@ -208,3 +208,33 @@ oneMonth.scale(1.5).iso; // → 'P1M15DT12H' (31-day January × 1.5 = 46.5 days)
 
 > [!TIP]
 > Using native `Temporal.Duration` directly without `Tempo`? The exact same engine is exported standalone from `tempo-fns` as `scaleDuration`, `multiplyDuration`, and `divideDuration`.
+
+---
+
+## Relative Time & Calendar-Day Phrasing (`t.since()`)
+
+`t.since()` formats relative differences using native `Intl.RelativeTimeFormat`. By default it uses compact elapsed output (`style: 'narrow'`, `numeric: 'always'`), which you can customize via `intl.relativeTimeFormat` (or `rtfStyle` / `rtfNumeric`):
+
+```typescript
+const now = new Tempo('2026-06-15T12:00:00Z');
+now.since('2026-06-15T10:00:00Z', 'hours'); // → '2h ago'
+now.since('2026-06-15T10:00:00Z', { unit: 'hours', rtfStyle: 'long' }); // → '2 hours ago'
+now.since(now); // → 'PT0S' (no unit returns ISO 8601 duration)
+now.since(now, 'milliseconds'); // → 'in 0 secs' (clean zero sub-second fallback)
+```
+
+Pass `{ calendarUnit: 'day' | 'month' | 'year' }` to compare **calendar boundaries** instead of elapsed duration (DST-safe: a 23- or 25-hour day is still exactly 1 calendar day) — ideal when 11 PM yesterday vs. 1 AM today should read as **`"yesterday"`** rather than **`"2 hours ago"`**, or Jan 31 vs. Feb 1 as **`"last month"`**:
+
+```typescript
+new Tempo('2026-06-15T01:00:00Z').since('2026-06-14T23:00:00Z', { calendarUnit: 'day' });
+// → 'yesterday' (defaults to style: 'long', numeric: 'auto')
+
+new Tempo('2026-02-01T00:00:00Z').since('2026-01-31T23:00:00Z', { calendarUnit: 'month' });
+// → 'last month'
+
+new Tempo('2027-01-01T00:00:00Z').since('2026-12-31T23:00:00Z', { calendarUnit: 'year' });
+// → 'last year'
+```
+
+> [!TIP]
+> Need pure standalone relative formatting without `tempo-kit`? `tempo-fns` exports `formatRelative()` and `formatDistanceToNow()`.

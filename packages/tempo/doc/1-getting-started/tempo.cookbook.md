@@ -317,3 +317,49 @@ const instant = new Tempo().toInstant(); // Temporal.Instant
 const pdt = new Tempo().toPlainDate();   // Temporal.PlainDate
 ```
 
+---
+
+## Everyday Recipes (`v5.4.0`)
+
+### Clamping Dates to a Window or Fiscal Quarter
+```typescript
+// Keep user input inside a [min, max] range (reversed bounds auto-swap; null = open-ended)
+const start = new Tempo('2026-01-01T00:00:00Z');
+const end   = new Tempo('2026-12-31T23:59:59Z');
+const safe  = userDate.clamp(start, end);
+
+// Pick earliest / latest across mixed inputs
+const first = Tempo.min(a, b, '2026-03-01T00:00:00Z');
+const last  = Tempo.max(a, b, '2026-09-01T00:00:00Z');
+
+// Clamp directly against a Term's lazy .interval getter
+const inQuarter = new Tempo('2026-06-15').term.quarter.span.interval.clamp(userDate);
+```
+
+### Calendar-Day Relative Phrasing (`"yesterday"` / `"tomorrow"`)
+```typescript
+const today = new Tempo('2026-06-15T01:00:00Z');
+today.since('2026-06-14T23:00:00Z', { calendarUnit: 'day' });   // → 'yesterday'
+today.since('2026-06-16T02:00:00Z', { calendarUnit: 'day' });   // → 'tomorrow'
+new Tempo('2026-02-01T00:00:00Z').since('2026-01-31T23:00:00Z', { calendarUnit: 'month' }); // → 'last month'
+```
+
+### Wire Formats (SQL, HTTP, RFC 2822)
+Tempo parses HTTP `GMT` and RFC 2822 colon-free offsets (`+1000`, `-0500`) out of the box:
+```typescript
+const fromHttp = new Tempo('Wed, 21 Oct 2015 07:28:00 GMT');
+const fromRfc  = new Tempo('Wed, 21 Oct 2015 17:28:00 +1000');
+
+// Output:
+const sql  = fromHttp.format('{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}'); // → '2015-10-21 07:28:00'
+const http = new Date(fromHttp.epoch.ms).toUTCString();           // → 'Wed, 21 Oct 2015 07:28:00 GMT'
+```
+
+### Inspecting Parse Errors Safely
+```typescript
+const parsed = new Tempo(rawInput, { catch: true });
+if (!parsed.isValid) {
+  console.warn(parsed.error?.reason, parsed.error?.explanation, parsed.error?.input);
+}
+```
+

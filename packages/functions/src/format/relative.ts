@@ -1,0 +1,90 @@
+import { coerceZonedDateTime, getTemporal, type DateInput } from '../support/temporal.js';
+
+/** Options for `formatRelative()` and `formatDistanceToNow()`. */
+export interface RelativeFormatOptions {
+	/** BCP 47 locale identifier (defaults to `'en'`). */
+	locale?: string;
+	/** Formatting style passed to `Intl.RelativeTimeFormat` (defaults to `'long'`). */
+	style?: Intl.RelativeTimeFormatStyle;
+	/** Numeric phrasing passed to `Intl.RelativeTimeFormat` (defaults to `'auto'`). */
+	numeric?: Intl.RelativeTimeFormatNumeric;
+	/** Compares calendar boundaries (`'day' | 'month' | 'year'`) instead of elapsed duration. */
+	calendarUnit?: 'day' | 'month' | 'year';
+	/** Explicit unit override (otherwise selects the largest meaningful unit). */
+	unit?: Intl.RelativeTimeFormatUnit;
+}
+
+const THRESHOLDS: readonly { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
+	{ unit: 'year', seconds: 31_536_000 },
+	{ unit: 'month', seconds: 2_592_000 },
+	{ unit: 'week', seconds: 604_800 },
+	{ unit: 'day', seconds: 86_400 },
+	{ unit: 'hour', seconds: 3_600 },
+	{ unit: 'minute', seconds: 60 },
+];
+
+const EXPLICIT_UNIT_SECONDS: Record<string, number> = {
+	year: 31_536_000,
+	quarter: 7_776_000,
+	month: 2_592_000,
+	week: 604_800,
+	day: 86_400,
+	hour: 3_600,
+	minute: 60,
+	second: 1,
+};
+
+/**
+ * Formats the relative distance from `baseDate` to `date` using native `Intl.RelativeTimeFormat`.
+ */
+export function formatRelative(
+	date: DateInput,
+	baseDate?: DateInput,
+	options: RelativeFormatOptions = {},
+): string {
+	const target = coerceZonedDateTime(date);
+	const TemporalAPI = getTemporal();
+	const base = baseDate !== undefined
+		? coerceZonedDateTime(baseDate)
+		: TemporalAPI.Now.zonedDateTimeISO(target.timeZoneId);
+
+	const locale = options.locale ?? 'en';
+	const style = options.style ?? 'long';
+	const numeric = options.numeric ?? 'auto';
+	const rtf = new Intl.RelativeTimeFormat(locale, { style, numeric });
+
+	if (options.calendarUnit) {
+		const baseDatePlain = base.toPlainDate();
+		const targetDatePlain = target.withTimeZone(base.timeZoneId).toPlainDate();
+		const delta = options.calendarUnit === 'year'
+			? targetDatePlain.year - baseDatePlain.year
+			: options.calendarUnit === 'month'
+				? baseDatePlain.with({ day: 1 }).until(targetDatePlain.with({ day: 1 }), { largestUnit: 'months' }).months
+				: baseDatePlain.until(targetDatePlain, { largestUnit: 'days' }).days;
+		return rtf.format(delta, options.calendarUnit);
+	}
+
+	const diffSeconds = Number(target.epochNanoseconds - base.epochNanoseconds) / 1e9;
+	if (options.unit) {
+		const normalized = options.unit.endsWith('s') ? options.unit.slice(0, -1) : options.unit;
+		const divisor = EXPLICIT_UNIT_SECONDS[normalized] ?? 1;
+		return rtf.format(Math.round(diffSeconds / divisor), options.unit);
+	}
+
+	const absSeconds = Math.abs(diffSeconds);
+	for (const { unit, seconds } of THRESHOLDS) {
+		if (absSeconds >= seconds)
+			return rtf.format(Math.round(diffSeconds / seconds), unit);
+	}
+	return rtf.format(Math.round(diffSeconds), 'second');
+}
+
+/**
+ * Formats the relative distance from the current time to `date` using native `Intl.RelativeTimeFormat`.
+ */
+export function formatDistanceToNow(
+	date: DateInput,
+	options: RelativeFormatOptions = {},
+): string {
+	return formatRelative(date, undefined, options);
+}

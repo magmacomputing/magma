@@ -426,3 +426,24 @@ Tempo applies strict validation and standardization to all incoming coordinate p
 Tempo uses a "Scan-and-Consume" engine called the **Master Guard**. This allows it to check your input string against dozens of patterns (weekdays, months, custom events) in a single pass.
 
 In version **2.9.0**, the Master Guard has been optimized with a **Versioned Registry**. The engine now tracks a `#version` counter on the alias registry, ensuring that the guard's pattern list is only rebuilt when a mutation actually occurs. This provides near-instant validation for high-volume parsing tasks.
+
+---
+
+## 🩺 Structured Parse Error Diagnostics (`t.error`)
+
+When `catch: true` swallows a parse failure (or an unrecognized string fails strict/composer resolution), `t.isValid` is `false` and `t.error` exposes a frozen diagnostic object (or `undefined` when valid):
+
+```typescript
+const t = new Tempo('broken', { catch: true });
+
+if (!t.isValid) {
+  console.log(t.error);
+  // {
+  //   reason: 'unparseable', // 'unparseable' | 'invalid-timezone' | 'invalid-calendar' | 'out-of-range'
+  //   explanation: 'Tempo parse returned undefined',
+  //   input: 'broken',
+  // }
+}
+```
+
+When an underlying exception is caught, `t.error.cause` preserves the original error object. Valid instances incur zero allocation (`t.error === undefined`).

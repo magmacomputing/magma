@@ -34,6 +34,28 @@ const meeting = new Interval(
 ```
 *Note: Because `Interval` uses duck-typing to read `epochNanoseconds`, it natively supports all Temporal point-in-time types (`Instant`, `ZonedDateTime`, etc.) and `Tempo` instances right out of the box.*
 
+You can also construct an interval without `new` using `Interval.from(start, end)` (matching `Tempo.from()` and `Temporal.*.from()`):
+
+```typescript
+const meeting = Interval.from(
+  Temporal.Instant.from('2026-07-15T14:00:00Z'),
+  Temporal.Instant.from('2026-07-15T15:00:00Z')
+);
+```
+
+Every `TermSpan` (such as `t.term.quarter.span` or `t.term.season.span`) also exposes a **lazy, memoized `.interval` getter** so you can call `contains()`, `overlaps()`, `each()`, `splitBy()`, and `clamp()` directly on any Term range with zero cost until accessed.
+
+### `clamp(point)`
+Clamps a point inclusively to `[start, end]`, respecting open-ended `null` bounds (`start === null` or `end === null`):
+
+```typescript
+const window = Interval.from(
+  new Tempo('2026-03-01T00:00:00Z'),
+  new Tempo('2026-03-31T23:59:59Z')
+);
+window.clamp(new Tempo('2026-04-10T00:00:00Z')); // → 2026-03-31T23:59:59Z
+```
+
 ### Open-Ended Boundaries
 Both `Tempo.Interval` and the pure `Interval` class fully support open-ended time spans! Just pass `null` for the `start` or `end` parameter.
 

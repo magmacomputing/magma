@@ -104,6 +104,11 @@ export class Interval<T = any> {
 	/** Type guard to check if a value is an authentic Interval instance */
 	declare static isInterval: IntervalTypeGuard;
 
+	/** Creates an `Interval` from optional start and end boundaries (parity with `Tempo.from()` / `Temporal.*.from()`). */
+	static from<T = any>(start: T | null, end: T | null): Interval<T> {
+		return new Interval<T>(start, end);
+	}
+
 	readonly #start: T | null;
 	readonly #end: T | null;
 	readonly #startNs: bigint | number;
@@ -152,6 +157,14 @@ export class Interval<T = any> {
 	contains(point: TemporalPoint): boolean {
 		const t = getNs(point);
 		return t >= this.#startNs && t < this.#endNs;
+	}
+
+	/** Clamps `point` inclusively to `[start, end]`, respecting open-ended `null` bounds. */
+	clamp(point: T): T {
+		const t = getNs(point);
+		if (!isNull(this.#start) && t < this.#startNs) return this.#start;
+		if (!isNull(this.#end) && t > this.#endNs) return this.#end;
+		return point;
 	}
 
 	/** Returns true if this interval overlaps with another interval */

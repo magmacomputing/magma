@@ -140,6 +140,7 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 	let _elapsed: any;
 	let _remaining: any;
 	let _progress: number | undefined;
+	let _interval: any;
 
 	return {
 		start,
@@ -160,6 +161,14 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 			const elapsedNs = (getRefTempo().toDateTime().epochNanoseconds as bigint) - (start.toDateTime().epochNanoseconds as bigint);
 			const rawProgress = totalNs > 0n ? Number(elapsedNs) / Number(totalNs) : 0;
 			return (_progress = Math.round(Math.max(0, Math.min(1, rawProgress)) * 10000) / 10000);
+		},
+		get interval() {
+			if (_interval)
+				return _interval;
+			const IntervalCtor = getRuntime().modules['Interval'];
+			if (!IntervalCtor)
+				throw new Error("Interval module is not loaded. Import 'tempo-kit' or register IntervalModule to use span.interval.");
+			return (_interval = isFunction(IntervalCtor.from) ? IntervalCtor.from(start, end) : new IntervalCtor(start, end));
 		},
 	};
 }

@@ -240,3 +240,35 @@ declare module 'tempo-kit' {
 - **Prototype safety**: Unsafe keys (`__proto__`, `constructor`, `prototype`) are ignored via `isSafeKey()`.
 - **Boolean coercion & invalid-instance guard**: Return values are coerced via `Boolean(...)`, and invalid `Tempo` instances return `false` without invoking the custom predicate.
 - **Sandbox isolation**: Predicates registered via `Tempo.extend({ registry: { predicates } })` stay scoped to that sandbox and do not leak onto the global `Tempo` class.
+
+---
+
+## Selecting Bounds: `Tempo.min()`, `Tempo.max()`, & `t.clamp()`
+
+Select the earliest or latest instant from variadic values (returning `null` when called with no arguments, and throwing a `RangeError` if any operand is invalid):
+
+```typescript
+const earliest = Tempo.min(t2, t3, '2026-01-15T00:00:00Z');
+const latest   = Tempo.max(t1, t2, '2026-12-31T00:00:00Z');
+```
+
+Clamp a `Tempo` instance inclusively to `[min, max]` or an existing `Interval`. Reversed bounds (`min > max`) are **auto-swapped** to match `Interval`'s contract, and `null` creates an open-ended side:
+
+```typescript
+const start = new Tempo('2026-01-01T00:00:00Z');
+const end   = new Tempo('2026-12-31T23:59:59Z');
+
+new Tempo('2025-11-15T00:00:00Z').clamp(start, end); // → start
+new Tempo('2026-06-15T12:00:00Z').clamp(start, end); // → unchanged
+new Tempo('2027-02-01T00:00:00Z').clamp(start, end); // → end
+
+// Open-ended clamping (at least start / at most end):
+candidate.clamp(start, null);
+candidate.clamp(null, end);
+
+// Reusing an existing Interval (including TermSpan.interval):
+candidate.clamp(new Tempo('2026-06-15').term.quarter.span.interval);
+```
+
+> [!TIP]
+> Pure functional equivalents (`min`, `max`, `clamp`) are also exported from `tempo-fns`.

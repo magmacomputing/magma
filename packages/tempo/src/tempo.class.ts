@@ -1038,6 +1038,39 @@ export class Tempo {
 		return Tempo.#safeCompare(host, tempo1, tempo2, unit) === 0;
 	}
 
+	/** @internal Selects the earliest or latest `Tempo` instance from variadic date-time inputs. */
+	static #pickExtreme(host: typeof Tempo, direction: -1 | 1, values: (t.DateTime | t.Options)[]): Tempo | null {
+		if (values.length === 0)
+			return null;
+		let best = host.isTempo(values[0]) ? values[0] : new host(values[0] as any);
+		if (!best.isValid)
+			throw new RangeError(`Invalid date-time passed to Tempo.${direction < 0 ? 'min' : 'max'}().`);
+		let bestNs = best.epoch.ns;
+		for (let i = 1; i < values.length; i++) {
+			const curr = host.isTempo(values[i]) ? values[i] as Tempo : new host(values[i] as any);
+			if (!curr.isValid)
+				throw new RangeError(`Invalid date-time passed to Tempo.${direction < 0 ? 'min' : 'max'}().`);
+			const currNs = curr.epoch.ns;
+			if (compareValues(currNs, bestNs) === direction) {
+				best = curr;
+				bestNs = currNs;
+			}
+		}
+		return best;
+	}
+
+	/** Returns the earliest `Tempo` instance among the provided values, or `null` when called with no arguments. */
+	static min(...values: (t.DateTime | t.Options)[]): Tempo | null {
+		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
+		return Tempo.#pickExtreme(host, -1, values);
+	}
+
+	/** Returns the latest `Tempo` instance among the provided values, or `null` when called with no arguments. */
+	static max(...values: (t.DateTime | t.Options)[]): Tempo | null {
+		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
+		return Tempo.#pickExtreme(host, 1, values);
+	}
+
 	/** global Tempo configuration */
 	static get config() {
 		const state = this[$Internal]();
@@ -1244,6 +1277,7 @@ export class Tempo {
 		is?: t.TempoPredicates;
 	} = {};
 	/** indicator that the instance failed to parse */				#errored = false;
+	/** structured error details (allocated only on failure) */	#error?: t.TempoErrorInfo;
 	/** temporary anchor used during parsing */								#anchor: Temporal.ZonedDateTime | undefined;
 	/** mapping of terms to their resolved values */					#term?: any;
 	/** a collection of parse rule-matches */									#matches: Internal.MatchResult[] | undefined;
@@ -1363,6 +1397,11 @@ export class Tempo {
 			this.#matches = handoff.matches;
 		} else if ((this.#options as any)[$errored]) {
 			this.#errored = true;
+			this.#error = Object.freeze({
+				reason: 'unparseable',
+				explanation: 'Invalid input',
+				input: this.#tempo,
+			});
 		}
 
 		if (!this.#local.parse.lazy) this.#resolve();						// attempt to interpret immediately (if not lazy)
@@ -1388,6 +1427,15 @@ export class Tempo {
 		return this.#Tempo.hasModule(name);
 	}
 
+	/** @internal Classifies a caught parse error into a machine-readable `InvalidReason`. */
+	static #classifyError(err: unknown): t.InvalidReason {
+		const msg = String((err as Error)?.message ?? err ?? '').toLowerCase();
+		if (msg.includes('time zone') || msg.includes('timezone')) return 'invalid-timezone';
+		if (msg.includes('calendar')) return 'invalid-calendar';
+		if (err instanceof RangeError || msg.includes('out of range') || msg.includes('invalid range')) return 'out-of-range';
+		return 'unparseable';
+	}
+
 	/** Resolve the instance to a Temporal.ZonedDateTime (with optional callback) */
 	#resolve<T>(cb?: (zdt: Temporal.ZonedDateTime) => T): T | Temporal.ZonedDateTime {
 		if (!this.#zdt) {
@@ -1398,6 +1446,11 @@ export class Tempo {
 				if (isUndefined(this.#zdt)) {
 					this.#errored = true;
 					const msg = `Tempo parse returned undefined for: ${String(this.#tempo)}`;
+					this.#error = Object.freeze({
+						reason: 'unparseable',
+						explanation: 'Tempo parse returned undefined',
+						input: this.#tempo,
+					});
 					logError(msg, this.#local.config);
 					this.#zdt = this.#now.toZonedDateTimeISO('UTC');
 				}
@@ -1407,6 +1460,12 @@ export class Tempo {
 			} catch (err) {
 				delete this.#memo.config;
 				this.#errored = true;																// mark as errored
+				this.#error = Object.freeze({
+					reason: Tempo.#classifyError(err),
+					explanation: (err as Error)?.message ?? String(err),
+					input: this.#tempo,
+					cause: err,
+				});
 				const msg = `Cannot create Tempo: ${(err as Error).message}\n${(err as Error).stack}`;
 				if (this.#local.config.catch === true) {
 					logError(msg, this.#local.config);				// log as error if in catch-mode
@@ -1651,6 +1710,11 @@ export class Tempo {
 	/** Julian day number for the local ISO calendar date. */	get jj() { return ((this.#memo.zdt ??= {}).jj ??= toJulianDay(this.toPlainDate().withCalendar('iso8601'))); }
 	/** Standard ISO 8601 string in UTC */										get iso() { return ((this.#memo.zdt ??= {}).iso ??= this.toDateTime().toInstant().toString()); }
 	/** `true` if the underlying date-time is valid. */				get isValid() { return this.#resolve(zdt => !this.#errored && isZonedDateTime(zdt)); }
+	/** Structured parse error metadata, or `undefined` when valid. */
+	get error(): t.TempoErrorInfo | undefined {
+		this.#resolve();
+		return this.#error;
+	}
 
 	/** current Tempo configuration */
 	get config(): Readonly<t.Internal.Config> {
@@ -1744,6 +1808,35 @@ export class Tempo {
 		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit))))
 			return host.equals(this, undefined, otherOrUnit as t.CompareUnit | t.CompareOptions);
 		return host.equals(this, otherOrUnit as t.DateTime | t.Options, unit);
+	}
+
+	/** Clamps this `Tempo` inclusively to an `Interval`. */
+	clamp(interval: t.Interval): Tempo;
+	/** Clamps this `Tempo` inclusively to `[min, max]`, auto-swapping reversed bounds. Pass `null` for an unbounded side. */
+	clamp(min: t.DateTime | t.Options | null | undefined, max?: t.DateTime | t.Options | null | undefined): Tempo;
+	clamp(minOrInterval: t.Interval | t.DateTime | t.Options | null | undefined, max?: t.DateTime | t.Options | null | undefined): Tempo {
+		const host: typeof Tempo = isCallable((this?.constructor as any)?.isTempo) ? (this.constructor as typeof Tempo) : Tempo;
+		const IntervalCtor = getRuntime().modules['Interval'];
+		let rawMin = minOrInterval as t.DateTime | t.Options | null | undefined;
+		let rawMax = max;
+		if (IntervalCtor?.isInterval?.(minOrInterval)) {
+			rawMin = (minOrInterval as t.Interval).start;
+			rawMax = (minOrInterval as t.Interval).end;
+		}
+		if (!this.isValid)
+			throw new RangeError('Cannot clamp an invalid Tempo date-time.');
+		let minT = isNotNullish(rawMin) ? (host.isTempo(rawMin) ? rawMin : new host(rawMin as any)) : null;
+		let maxT = isNotNullish(rawMax) ? (host.isTempo(rawMax) ? rawMax : new host(rawMax as any)) : null;
+		if (minT && !minT.isValid)
+			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
+		if (maxT && !maxT.isValid)
+			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
+		if (minT && maxT && minT.epoch.ns > maxT.epoch.ns)
+			[minT, maxT] = [maxT, minT];
+		const selfNs = this.epoch.ns;
+		if (minT && selfNs < minT.epoch.ns) return minT;
+		if (maxT && selfNs > maxT.epoch.ns) return maxT;
+		return this;
 	}
 
 	/** lazy-memoized relational, calendar-state, and custom predicate namespace */

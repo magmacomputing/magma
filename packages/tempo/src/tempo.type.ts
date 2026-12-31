@@ -689,5 +689,25 @@ export type Interval = TempoInterval<Tempo>;
 /**
  * Constructor type for Tempo.Interval.
  */
-export type IntervalConstructor = new (start: DateTime | null, end: DateTime | null) => Interval;
+export type IntervalConstructor = (new (start: DateTime | null, end: DateTime | null) => Interval) & {
+	/** Creates an `Interval` from optional start and end boundaries (parity with `Tempo.from()` / `Temporal.*.from()`). */
+	from(start: DateTime | null, end: DateTime | null): Interval;
+	/** Type guard checking if a value is an authentic `Interval` instance. */
+	isInterval?(value: unknown): value is Interval;
+};
+
+/**
+ * Machine-readable category describing why a `Tempo` instance failed to parse.
+ */
+export type InvalidReason = 'unparseable' | 'invalid-timezone' | 'invalid-calendar' | 'out-of-range';
+
+/**
+ * Structured error metadata exposed on `t.error` when `t.isValid === false`.
+ */
+export interface TempoErrorInfo {
+	readonly reason: InvalidReason;
+	readonly explanation: string;
+	readonly input: unknown;
+	readonly cause?: unknown;
+}
 

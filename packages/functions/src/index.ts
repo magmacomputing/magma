@@ -1,5 +1,12 @@
 // --- Format ---
-export { format, type FormatInput, type FormatOptions } from './format/index.js';
+export {
+	format,
+	formatRelative,
+	formatDistanceToNow,
+	type FormatInput,
+	type FormatOptions,
+	type RelativeFormatOptions,
+} from './format/index.js';
 
 // --- Business ---
 export { isSameFiscalQuarter } from './business/isSameFiscalQuarter.js';
@@ -60,6 +67,9 @@ export {
 	isToday,
 	isPast,
 	isFuture,
+	min,
+	max,
+	clamp,
 	type Bounds,
 	type CompareUnit,
 	type CompareOptions,

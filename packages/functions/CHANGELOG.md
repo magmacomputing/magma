@@ -5,9 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - 2026-12-20
+## [2.0.0] - 2026-12-31
 
 ### Added
+- **Comparison Bounds (`tempo-fns`, `tempo-fns/compare`)**: Added pure `min(...values)`, `max(...values)` (returning `null` when empty), and `clamp(value, minBound, maxBound)` (inclusive, auto-swapping reversed bounds, `null`/`undefined` for unbounded sides).
+- **Relative Time Formatting (`tempo-fns`, `tempo-fns/format`)**: Added zero-dependency `formatRelative(date, baseDate?, options?)` and `formatDistanceToNow(date, options?)` powered by `Intl.RelativeTimeFormat`, including `{ calendarUnit: 'day' | 'month' | 'year' }` boundary comparison and explicit `unit` override.
 - **Standalone `format()` (`tempo-fns`, `tempo-fns/format`)**: Zero-`tempo-kit`-dependency formatter accepting all 7 `Temporal` types (including `PlainMonthDay` via `monthCode` fallback), `TempoLike` instances (inheriting instance `locale` and `timeZone`), `Date`, epoch timestamps, and bare ISO strings without timezone shift. Supports native Temporal getter tokens, unadvertised Tempo short aliases (`yyyy`, `yy`, `mm`, `dd`, `hh`, `mi`, `ss`, `mon`/`mmm`, `wkd`/`www`, `tz`), numeric zero-padding (`:2`, `:3`, `:4`), case transforms (`:upper`, `:lower`, `:title`), cached `Intl.DateTimeFormat` widths (`:short`, `:long`, `:narrow`), and `en*`-only `:ord` ordinal suffixes.
 
 ### Breaking Changes
