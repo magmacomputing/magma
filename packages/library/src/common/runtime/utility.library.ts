@@ -136,6 +136,7 @@ export function deepFreeze<const T extends object>(obj: T, options?: { skip?: We
 	// Support both old and new signatures for backward compatibility
 	const skip = (options instanceof WeakSet) ? options : (options?.skip ?? EMPTY_SKIP);
 
+	// Functions are skipped (e.g. memoizers/spies); freeze any attached metadata object directly if needed.
 	if (isPrimitive(obj) || isFunction(obj) || seen.has(obj) || skip.has(obj))
 		return obj as Secure<T>;
 
