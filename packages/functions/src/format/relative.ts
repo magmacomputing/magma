@@ -1,4 +1,11 @@
+import { isObject } from '../support/assert.js';
 import { coerceZonedDateTime, getTemporal, type DateInput } from '../support/temporal.js';
+
+function toZdtChecked(input: DateInput): Temporal.ZonedDateTime {
+	if (isObject(input) && 'isValid' in input && (input as any).isValid === false)
+		throw new RangeError('Invalid Tempo date-time passed to relative formatter.');
+	return coerceZonedDateTime(input);
+}
 
 /** Options for `formatRelative()` and `formatDistanceToNow()`. */
 export interface RelativeFormatOptions {
@@ -42,10 +49,10 @@ export function formatRelative(
 	baseDate?: DateInput,
 	options: RelativeFormatOptions = {},
 ): string {
-	const target = coerceZonedDateTime(date);
+	const target = toZdtChecked(date);
 	const TemporalAPI = getTemporal();
 	const base = baseDate !== undefined
-		? coerceZonedDateTime(baseDate)
+		? toZdtChecked(baseDate)
 		: TemporalAPI.Now.zonedDateTimeISO(target.timeZoneId);
 
 	const locale = options.locale ?? 'en';

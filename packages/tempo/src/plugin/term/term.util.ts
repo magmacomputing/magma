@@ -113,8 +113,12 @@ function getHostOptions(source: any) {
 	return out;
 }
 
-export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any): TermSpan {
-	const hostTempo = isTempo(tempo) ? tempo : start;
+export function defineSpan(tempo: Tempo, start: Tempo | (() => Tempo), end: Tempo | (() => Tempo), anchor?: any): TermSpan {
+	let _start: Tempo | undefined = isFunction(start) ? undefined : start;
+	let _end: Tempo | undefined = isFunction(end) ? undefined : end;
+	const getStart = (): Tempo => (_start ??= (start as () => Tempo)());
+	const getEnd = (): Tempo => (_end ??= (end as () => Tempo)());
+	const hostTempo = isTempo(tempo) ? tempo : getStart();
 	let _refTempo: Tempo | undefined;
 	const getRefTempo = (): Tempo => {
 		if (_refTempo)
@@ -142,42 +146,43 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 	let _progress: number | undefined;
 	let _interval: any;
 
-	const span = {
-		start,
-		end,
+	return {
+		get start() {
+			return getStart();
+		},
+		get end() {
+			return getEnd();
+		},
 		get total() {
-			return (_total ??= computeDuration(start, end));
+			return (_total ??= computeDuration(getStart(), getEnd()));
 		},
 		get elapsed() {
-			return (_elapsed ??= computeDuration(start, getRefTempo()));
+			return (_elapsed ??= computeDuration(getStart(), getRefTempo()));
 		},
 		get remaining() {
-			return (_remaining ??= computeDuration(getRefTempo(), end));
+			return (_remaining ??= computeDuration(getRefTempo(), getEnd()));
 		},
 		get progress() {
 			if (!isUndefined(_progress))
 				return _progress;
-			const totalNs = (end.toDateTime().epochNanoseconds as bigint) - (start.toDateTime().epochNanoseconds as bigint);
-			const elapsedNs = (getRefTempo().toDateTime().epochNanoseconds as bigint) - (start.toDateTime().epochNanoseconds as bigint);
+			const startT = getStart();
+			const endT = getEnd();
+			const totalNs = (endT.toDateTime().epochNanoseconds as bigint) - (startT.toDateTime().epochNanoseconds as bigint);
+			const elapsedNs = (getRefTempo().toDateTime().epochNanoseconds as bigint) - (startT.toDateTime().epochNanoseconds as bigint);
 			const rawProgress = totalNs > 0n ? Number(elapsedNs) / Number(totalNs) : 0;
 			return (_progress = Math.round(Math.max(0, Math.min(1, rawProgress)) * 10000) / 10000);
 		},
-	};
-
-	// Non-enumerable so deep-freeze traversal (ownEntries) skips it when Interval is absent (e.g. tempo-kit/lite).
-	Object.defineProperty(span, 'interval', {
-		get() {
+		get interval() {
 			if (_interval)
 				return _interval;
 			const IntervalCtor = getRuntime().modules['Interval'];
 			if (!IntervalCtor)
 				throw new Error("Interval module is not loaded. Import 'tempo-kit' or register IntervalModule to use span.interval.");
-			return (_interval = isFunction(IntervalCtor.from) ? IntervalCtor.from(start, end) : new IntervalCtor(start, end));
+			const startT = getStart();
+			const endT = getEnd();
+			return (_interval = isFunction(IntervalCtor.from) ? IntervalCtor.from(startT, endT) : new IntervalCtor(startT, endT));
 		},
-		enumerable: false,
-		configurable: true,
-	});
-	return span as TermSpan;
+	};
 }
 
 /**
@@ -390,7 +395,7 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 
 	const hostTempo = isTempo(tempo) ? tempo : new (getHost(tempo))(zdt, getHostOptions(tempo));
 
-	const buildResolvedRange = (matchItem: any, start: Tempo, end: Tempo): ResolvedRange => {
+	const buildResolvedRange = (matchItem: any, start: Tempo | (() => Tempo), end: Tempo | (() => Tempo)): ResolvedRange => {
 		const meta: Record<string, any> = {};
 		for (const [k, v] of Object.entries(matchItem)) {
 			if (!SCHEMA_KEYS.has(k) && k !== 'span' && k !== 'config')
@@ -473,8 +478,8 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 		const match = chronological[offset + (keyOnly - 1)];
 		if (!match) return undefined;
 
-		const start = match.span?.start ?? resolve(match, zdt);
-		let end: Tempo;
+		const start = () => match.span?.start ?? resolve(match, zdt);
+		let end: Tempo | (() => Tempo);
 		if (match.span?.end) {
 			end = match.span.end;
 		} else {
@@ -482,11 +487,11 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 			const next = chronological[i + 1];
 
 			if (next) {
-				end = next.span?.start ?? resolve(next, zdt);
+				end = () => next.span?.start ?? resolve(next, zdt);
 			} else {
 				const roll = { ...match };
 				if (isNumber(roll.year)) roll.year++;
-				end = resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
+				end = () => resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
 			}
 		}
 
@@ -518,8 +523,8 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 					?? chronological.find(r => r.key?.toLowerCase() === lowKey || r.label?.toLowerCase() === lowKey)));
 		if (!match) return undefined;
 
-		const start = match.span?.start ?? resolve(match, zdt);
-		let end: Tempo;
+		const start = () => match.span?.start ?? resolve(match, zdt);
+		let end: Tempo | (() => Tempo);
 		if (match.span?.end) {
 			end = match.span.end;
 		} else {
@@ -527,11 +532,11 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 			const next = chronological[i + 1];
 
 			if (next) {
-				end = next.span?.start ?? resolve(next, zdt);
+				end = () => next.span?.start ?? resolve(next, zdt);
 			} else {
 				const roll = { ...match };
 				if (isNumber(roll.year)) roll.year++;
-				end = resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
+				end = () => resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
 			}
 		}
 
@@ -550,17 +555,17 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 	const i = chronological.indexOf(match);
 	const next = chronological[i + 1];
 
-	const start = match.span?.start ?? resolve(match, zdt);
-	let end: Tempo;
+	const start = () => match.span?.start ?? resolve(match, zdt);
+	let end: Tempo | (() => Tempo);
 
 	if (match.span?.end) {
 		end = match.span.end;
 	} else if (next) {
-		end = next.span?.start ?? resolve(next, zdt);
+		end = () => next.span?.start ?? resolve(next, zdt);
 	} else {
 		const roll = { ...match };
 		if (isNumber(roll.year)) roll.year++;
-		end = resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
+		end = () => resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
 	}
 
 	return buildResolvedRange(match, start, end);

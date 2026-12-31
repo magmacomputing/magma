@@ -1,4 +1,3 @@
-import { ownEntries } from '#library/primitive.library.js';
 import { isNotNullish, isFunction, isPrimitive, isSafeKey } from '#library/assertion.library.js';
 import { sym } from '#library/symbol.library.js';
 import type { Secure, ValueOf } from '#library/type.library.js';
@@ -151,10 +150,12 @@ export function deepFreeze<const T extends object>(obj: T, options?: { skip?: We
 
 	seen.add(obj);
 
-	ownEntries(obj as any).forEach(([key, val]) => {
-		if (isSafeKey(key))
-			deepFreeze(val, { skip }, seen);
-	});
+	for (const key of Reflect.ownKeys(obj)) {
+		if (!isSafeKey(key)) continue;
+		const desc = Object.getOwnPropertyDescriptor(obj, key);
+		if (!desc || !desc.enumerable || desc.get || desc.set) continue;
+		deepFreeze(desc.value, { skip }, seen);
+	}
 
 	return Object.freeze(obj) as Secure<T>;
 }

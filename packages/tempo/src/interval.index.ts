@@ -23,6 +23,7 @@ export function bindInterval(TempoClass: typeof Tempo): void {
 	Object.setPrototypeOf(TempoIntervalTarget, Interval);
 	TempoIntervalTarget.prototype = Interval.prototype;
 	Object.defineProperty(TempoIntervalTarget, 'from', { value: fromBound, writable: false, enumerable: false, configurable: false });
+	Object.defineProperty(TempoIntervalTarget, 'isInterval', { value: Interval.isInterval, writable: false, enumerable: false, configurable: false });
 	const proxyHandler: ProxyHandler<any> = {
 		construct(_target, args: any[]) {
 			return new Interval(parse(args[0]), parse(args[1]));

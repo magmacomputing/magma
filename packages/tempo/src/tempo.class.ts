@@ -1044,6 +1044,8 @@ export class Tempo {
 			return null;
 		const methodName = direction < 0 ? 'min' : 'max';
 		const coerce = (val: t.DateTime | t.Options): Tempo => {
+			if (isNull(val))
+				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
 			let inst: Tempo;
 			try {
 				inst = host.isTempo(val) ? val : new host(val as any);
