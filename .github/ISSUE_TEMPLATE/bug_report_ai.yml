@@ -1,12 +1,12 @@
 name: "🐛 Bug Report: parseAI Plugin"
 description: Report an issue or unexpected date parsing result with the parseAI plugin
 title: "[parseAI]: "
-labels: ["bug", "plugin:ai", "needs-triage"]
+labels: ["bug", "plugins", "needs-triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping refine `@magmacomputing/tempo-plugin-ai`! Since this plugin is currently experimental, detailed reproduction details help us stabilize context resolution and prompt engineering.
+        Thanks for helping refine `@tempo-kit/plugin-ai`! Since this plugin is currently experimental, detailed reproduction details help us stabilize context resolution and prompt engineering.
 
   - type: input
     id: environment
@@ -63,8 +63,8 @@ body:
       description: Include a snippet showing initAI() and parseAI() invocations. DO NOT include real API keys or private endpoints!
       render: typescript
       placeholder: |
-        import { Tempo } from '@magmacomputing/tempo';
-        import { parseAI, initAI } from '@magmacomputing/tempo-plugin-ai';
+        import { Tempo } from 'tempo-kit';
+        import { parseAI, initAI } from '@tempo-kit/plugin-ai';
 
         // DO NOT INCLUDE REAL API KEYS OR PRIVATE ENDPOINTS BELOW
         initAI({
