@@ -142,7 +142,7 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 	let _progress: number | undefined;
 	let _interval: any;
 
-	return {
+	const span = {
 		start,
 		end,
 		get total() {
@@ -162,7 +162,11 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 			const rawProgress = totalNs > 0n ? Number(elapsedNs) / Number(totalNs) : 0;
 			return (_progress = Math.round(Math.max(0, Math.min(1, rawProgress)) * 10000) / 10000);
 		},
-		get interval() {
+	};
+
+	// Non-enumerable so deep-freeze traversal (ownEntries) skips it when Interval is absent (e.g. tempo-kit/lite).
+	Object.defineProperty(span, 'interval', {
+		get() {
 			if (_interval)
 				return _interval;
 			const IntervalCtor = getRuntime().modules['Interval'];
@@ -170,7 +174,10 @@ export function defineSpan(tempo: Tempo, start: Tempo, end: Tempo, anchor?: any)
 				throw new Error("Interval module is not loaded. Import 'tempo-kit' or register IntervalModule to use span.interval.");
 			return (_interval = isFunction(IntervalCtor.from) ? IntervalCtor.from(start, end) : new IntervalCtor(start, end));
 		},
-	};
+		enumerable: false,
+		configurable: true,
+	});
+	return span as TermSpan;
 }
 
 /**

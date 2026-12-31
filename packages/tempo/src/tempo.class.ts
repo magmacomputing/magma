@@ -1042,14 +1042,23 @@ export class Tempo {
 	static #pickExtreme(host: typeof Tempo, direction: -1 | 1, values: (t.DateTime | t.Options)[]): Tempo | null {
 		if (values.length === 0)
 			return null;
-		let best = host.isTempo(values[0]) ? values[0] : new host(values[0] as any);
-		if (!best.isValid)
-			throw new RangeError(`Invalid date-time passed to Tempo.${direction < 0 ? 'min' : 'max'}().`);
+		const methodName = direction < 0 ? 'min' : 'max';
+		const coerce = (val: t.DateTime | t.Options): Tempo => {
+			let inst: Tempo;
+			try {
+				inst = host.isTempo(val) ? val : new host(val as any);
+				if (!inst.isValid)
+					throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
+				return inst;
+			} catch (err) {
+				if (err instanceof RangeError) throw err;
+				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`, { cause: err });
+			}
+		};
+		let best = coerce(values[0]);
 		let bestNs = best.epoch.ns;
 		for (let i = 1; i < values.length; i++) {
-			const curr = host.isTempo(values[i]) ? values[i] as Tempo : new host(values[i] as any);
-			if (!curr.isValid)
-				throw new RangeError(`Invalid date-time passed to Tempo.${direction < 0 ? 'min' : 'max'}().`);
+			const curr = coerce(values[i]);
 			const currNs = curr.epoch.ns;
 			if (compareValues(currNs, bestNs) === direction) {
 				best = curr;
@@ -1312,7 +1321,16 @@ export class Tempo {
 				}
 			},
 			get errored() { return self.#errored },
-			set errored(val: any) { self.#errored = val },
+			set errored(val: any) {
+				self.#errored = val;
+				if (val && !self.#error) {
+					self.#error = Object.freeze({
+						reason: 'unparseable',
+						explanation: 'Instance marked invalid',
+						input: self.#tempo,
+					});
+				}
+			},
 			get parseDepth() { return self.#parseDepth },
 			set parseDepth(val: any) { self.#parseDepth = val },
 			get mutateDepth() { return self.#mutateDepth },

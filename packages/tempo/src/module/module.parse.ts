@@ -464,20 +464,22 @@ const _ParseEngine = {
 
 			const { dateTime: dt, timeZone, errored: composeErrored } = compose(res as any, today, tz, targetTz, targetCal, (m) => accumulateResult(state, m), state.config.timeStamp, state.config, state.userProvidedKeys);
 
-			if (composeErrored)
+			const isSharedState = state === getRuntime().state;
+			if (composeErrored && !isSharedState)
 				state.errored = true;
+			const callErrored = Boolean(composeErrored || (!isSharedState && state.errored));
 
 			dateTime = dt;
 
 			const hasExplicitTzOption = hasOwn(state.options, 'timeZone');
 			const effectiveTz = hasExplicitTzOption ? targetTz : (timeZone ?? targetTz);
-			if (isZonedDateTime(dateTime) && !state.errored) {
+			if (isZonedDateTime(dateTime) && !callErrored) {
 				dateTime = dateTime.withTimeZone(effectiveTz).withCalendar(targetCal);
 				if (!hasExplicitTzOption && timeZone && state.config)
 					state.config.timeZone = effectiveTz;
 			}
 
-			if ((state.config.cache === true || state.config.cache === enums.CACHE.On || state.config.cache === enums.CACHE.Refresh || state.config.cache === 'refresh') && isString(tempo) && isZonedDateTime(dateTime) && !state.errored) {
+			if ((state.config.cache === true || state.config.cache === enums.CACHE.On || state.config.cache === enums.CACHE.Refresh || state.config.cache === 'refresh') && isString(tempo) && isZonedDateTime(dateTime) && !callErrored) {
 				const formatOpt = evaluate(state.options?.format ?? state.config?.format);
 				const dialectOpt = evaluate(state.options?.dialect ?? state.config?.dialect);
 				const cacheKey = buildCacheKey(tempo, today, state, formatOpt, dialectOpt);
@@ -486,7 +488,7 @@ const _ParseEngine = {
 
 			return Object.assign(res, {
 				type: 'Temporal.ZonedDateTime',
-				value: (isZonedDateTime(dateTime) && !state.errored) ? dateTime : undefined as any
+				value: (isZonedDateTime(dateTime) && !callErrored) ? dateTime : undefined as any
 			});
 		} finally {
 			state.parseDepth--;

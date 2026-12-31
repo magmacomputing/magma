@@ -55,7 +55,7 @@ export function formatRelative(
 
 	if (options.calendarUnit) {
 		const baseDatePlain = base.toPlainDate();
-		const targetDatePlain = target.withTimeZone(base.timeZoneId).toPlainDate();
+		const targetDatePlain = target.withTimeZone(base.timeZoneId).toPlainDate().withCalendar(base.calendarId);
 		const delta = options.calendarUnit === 'year'
 			? targetDatePlain.year - baseDatePlain.year
 			: options.calendarUnit === 'month'

@@ -194,8 +194,9 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			({ unit, ...opts } = until as any);
 			value = arg;
 			break;
-		case isObject(arg) && isDefined((arg as any).unit):
-			({ unit, value, ...opts } = arg as any);
+		case isObject(arg) && (isDefined((arg as any).unit) || isDefined((arg as any).calendarUnit)):
+			({ unit, ...opts } = arg as any);
+			value = (arg as any).value;
 			break;
 		default:
 			value = arg;
