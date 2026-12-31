@@ -42,5 +42,7 @@ describe('tempo-fns formatRelative & formatDistanceToNow', () => {
 		expect(formatRelative('2026-06-15T12:59:59Z', base)).toBe('in 1 hour');
 		expect(formatRelative('2026-06-15T11:00:01Z', base)).toBe('1 hour ago');
 		expect(formatRelative('2026-06-16T11:59:59Z', base)).toBe('tomorrow');
+		expect(formatRelative('2026-07-15T12:00:00Z', base)).toBe('next month');
+		expect(formatRelative('2027-06-15T12:00:00Z', base)).toBe('next year');
 	});
 });

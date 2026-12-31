@@ -79,10 +79,12 @@ export function formatRelative(
 		return rtf.format(Math.round(diffSeconds / divisor), options.unit);
 	}
 
+	const absSeconds = Math.abs(diffSeconds);
 	for (let i = 0; i < THRESHOLDS.length - 1; i++) {
 		const { unit, seconds } = THRESHOLDS[i];
+		const nextSeconds = THRESHOLDS[i + 1].seconds;
 		const rounded = Math.round(diffSeconds / seconds);
-		if (Math.abs(rounded) * seconds < THRESHOLDS[i + 1].seconds)
+		if (absSeconds < nextSeconds && Math.abs(rounded) * seconds < nextSeconds)
 			return rtf.format(rounded, unit);
 	}
 	const { unit, seconds } = THRESHOLDS[THRESHOLDS.length - 1];
