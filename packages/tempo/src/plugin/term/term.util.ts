@@ -478,24 +478,26 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 		const match = chronological[offset + (keyOnly - 1)];
 		if (!match) return undefined;
 
-		const start = () => match.span?.start ?? resolve(match, zdt);
+		const snapMatch = { ...match };
+		const start = () => snapMatch.span?.start ?? resolve(snapMatch, zdt);
 		let end: Tempo | (() => Tempo);
-		if (match.span?.end) {
-			end = match.span.end;
+		if (snapMatch.span?.end) {
+			end = snapMatch.span.end;
 		} else {
 			const i = offset + (keyOnly - 1);
 			const next = chronological[i + 1];
 
 			if (next) {
-				end = () => next.span?.start ?? resolve(next, zdt);
+				const snapNext = { ...next };
+				end = () => snapNext.span?.start ?? resolve(snapNext, zdt);
 			} else {
-				const roll = { ...match };
+				const roll = { ...snapMatch };
 				if (isNumber(roll.year)) roll.year++;
 				end = () => resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
 			}
 		}
 
-		return buildResolvedRange(match, start, end);
+		return buildResolvedRange(snapMatch, start, end);
 	}
 
 	if (isText(keyOnly)) {
@@ -523,24 +525,26 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 					?? chronological.find(r => r.key?.toLowerCase() === lowKey || r.label?.toLowerCase() === lowKey)));
 		if (!match) return undefined;
 
-		const start = () => match.span?.start ?? resolve(match, zdt);
+		const snapMatch = { ...match };
+		const start = () => snapMatch.span?.start ?? resolve(snapMatch, zdt);
 		let end: Tempo | (() => Tempo);
-		if (match.span?.end) {
-			end = match.span.end;
+		if (snapMatch.span?.end) {
+			end = snapMatch.span.end;
 		} else {
 			const i = chronological.indexOf(match);
 			const next = chronological[i + 1];
 
 			if (next) {
-				end = () => next.span?.start ?? resolve(next, zdt);
+				const snapNext = { ...next };
+				end = () => snapNext.span?.start ?? resolve(snapNext, zdt);
 			} else {
-				const roll = { ...match };
+				const roll = { ...snapMatch };
 				if (isNumber(roll.year)) roll.year++;
 				end = () => resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
 			}
 		}
 
-		return buildResolvedRange(match, start, end);
+		return buildResolvedRange(snapMatch, start, end);
 	}
 
 	if (matchIndex === -1 && hasSpans) {
@@ -555,20 +559,22 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 	const i = chronological.indexOf(match);
 	const next = chronological[i + 1];
 
-	const start = () => match.span?.start ?? resolve(match, zdt);
+	const snapMatch = { ...match };
+	const start = () => snapMatch.span?.start ?? resolve(snapMatch, zdt);
 	let end: Tempo | (() => Tempo);
 
-	if (match.span?.end) {
-		end = match.span.end;
+	if (snapMatch.span?.end) {
+		end = snapMatch.span.end;
 	} else if (next) {
-		end = () => next.span?.start ?? resolve(next, zdt);
+		const snapNext = { ...next };
+		end = () => snapNext.span?.start ?? resolve(snapNext, zdt);
 	} else {
-		const roll = { ...match };
+		const roll = { ...snapMatch };
 		if (isNumber(roll.year)) roll.year++;
 		end = () => resolve(roll, zdt.add({ [`${rolloverUnit}s`]: 1 } as any));
 	}
 
-	return buildResolvedRange(match, start, end);
+	return buildResolvedRange(snapMatch, start, end);
 }
 
 /**

@@ -332,7 +332,7 @@ const safe  = userDate.clamp(start, end);
 const first = Tempo.min(a, b, '2026-03-01T00:00:00Z');
 const last  = Tempo.max(a, b, '2026-09-01T00:00:00Z');
 
-// Clamp directly against a Term's lazy .interval getter
+// Clamp directly against a Term's lazy .interval getter (inclusive [start, end]: dates after Q2 clamp to span.end, 2026-07-01T00:00:00Z)
 const inQuarter = new Tempo('2026-06-15').term.quarter.span.interval.clamp(userDate);
 ```
 

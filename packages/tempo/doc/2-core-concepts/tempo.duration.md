@@ -218,21 +218,23 @@ oneMonth.scale(1.5).iso; // → 'P1M15DT12H' (31-day January × 1.5 = 46.5 days)
 ```typescript
 const now = new Tempo('2026-06-15T12:00:00Z');
 now.since('2026-06-15T10:00:00Z', 'hours'); // → '2h ago'
-now.since('2026-06-15T10:00:00Z', { unit: 'hours', rtfStyle: 'long' }); // → '2 hours ago'
+now.since('2026-06-15T10:00:00Z', { unit: 'hours', intl: { relativeTimeFormat: { style: 'long' } } }); // → '2 hours ago'
 now.since(now); // → 'PT0S' (no unit returns ISO 8601 duration)
 now.since(now, 'milliseconds'); // → 'in 0 secs' (clean zero sub-second fallback)
 ```
 
-Pass `{ calendarUnit: 'day' | 'month' | 'year' }` to compare **calendar boundaries** instead of elapsed duration (DST-safe: a 23- or 25-hour day is still exactly 1 calendar day) — ideal when 11 PM yesterday vs. 1 AM today should read as **`"yesterday"`** rather than **`"2 hours ago"`**, or Jan 31 vs. Feb 1 as **`"last month"`**:
+Pass `{ calendarUnit: 'day' | 'month' | 'year' }` to compare **calendar boundaries** instead of elapsed duration (DST-safe: a 23- or 25-hour day is still exactly 1 calendar day) — ideal when 11 PM yesterday vs. 1 AM today should read as **`"yesterday"`** rather than **`"2 hours ago"`**, or Jan 31 vs. Feb 1 as **`"last month"`**. Pass `intl: { relativeTimeFormat: { style: 'long', numeric: 'auto' } }` to override the default `'narrow'`/`'always'` config:
 
 ```typescript
-new Tempo('2026-06-15T01:00:00Z').since('2026-06-14T23:00:00Z', { calendarUnit: 'day' });
-// → 'yesterday' (defaults to style: 'long', numeric: 'auto')
+const rtfOpts = { intl: { relativeTimeFormat: { style: 'long' as const, numeric: 'auto' as const } } };
 
-new Tempo('2026-02-01T00:00:00Z').since('2026-01-31T23:00:00Z', { calendarUnit: 'month' });
+new Tempo('2026-06-15T01:00:00Z').since('2026-06-14T23:00:00Z', { calendarUnit: 'day', ...rtfOpts });
+// → 'yesterday'
+
+new Tempo('2026-02-01T00:00:00Z').since('2026-01-31T23:00:00Z', { calendarUnit: 'month', ...rtfOpts });
 // → 'last month'
 
-new Tempo('2027-01-01T00:00:00Z').since('2026-12-31T23:00:00Z', { calendarUnit: 'year' });
+new Tempo('2027-01-01T00:00:00Z').since('2026-12-31T23:00:00Z', { calendarUnit: 'year', ...rtfOpts });
 // → 'last year'
 ```
 

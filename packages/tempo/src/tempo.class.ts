@@ -12,7 +12,7 @@ import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
 import { clone, storageReplacer, storageReviver } from '#library/runtime/serialize/serialize.core.js';
-import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull } from '#library/assertion.library.js';
+import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNonFinite, isNull } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
@@ -1044,7 +1044,7 @@ export class Tempo {
 			return null;
 		const methodName = direction < 0 ? 'min' : 'max';
 		const coerce = (val: t.DateTime | t.Options): Tempo => {
-			if (isNull(val))
+			if (isNull(val) || isNonFinite(val))
 				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
 			let inst: Tempo;
 			try {
@@ -1845,6 +1845,10 @@ export class Tempo {
 		}
 		if (!this.isValid)
 			throw new RangeError('Cannot clamp an invalid Tempo date-time.');
+		if (isNonFinite(rawMin))
+			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
+		if (isNonFinite(rawMax))
+			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
 		let minT = isNotNullish(rawMin) ? (host.isTempo(rawMin) ? rawMin : new host(rawMin as any)) : null;
 		let maxT = isNotNullish(rawMax) ? (host.isTempo(rawMax) ? rawMax : new host(rawMax as any)) : null;
 		if (minT && !minT.isValid)

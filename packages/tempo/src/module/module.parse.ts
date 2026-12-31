@@ -456,7 +456,7 @@ const _ParseEngine = {
 				}
 			}
 
-			const isSharedState = state === getRuntime().state;
+			const isSharedState = state === getRuntime().state || !('zdt' in state);
 			const prevSharedErrored = isSharedState ? Boolean(state.errored) : false;
 			if (isSharedState) state.errored = false;
 

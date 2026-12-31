@@ -28,6 +28,8 @@ export const isString = (obj: unknown): obj is string => typeof obj === 'string'
 export const isText = (obj: unknown): obj is string => typeof obj === 'string' && obj.trim().length > 0;
 /** Type guard to check if a value is a finite number */
 export const isNumber = (obj: unknown): obj is number => Number.isFinite(obj);
+/** Type guard to check if a value is a non-finite number (`NaN`, `Infinity`, `-Infinity`) */
+export const isNonFinite = (obj: unknown): obj is number => typeof obj === 'number' && !Number.isFinite(obj);
 
 /** Regular expression matching integer digits string (`^\d+$`) */
 export const RE_DIGITS = /^\d+$/;

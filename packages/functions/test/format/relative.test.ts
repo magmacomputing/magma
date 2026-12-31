@@ -1,4 +1,4 @@
-import { formatRelative, formatDistanceToNow } from '../../src/format/index.js';
+import { formatRelative, formatDistanceToNow } from '#functions/format/index.js';
 
 describe('tempo-fns formatRelative & formatDistanceToNow', () => {
 	it('formats elapsed relative durations with Intl.RelativeTimeFormat', () => {

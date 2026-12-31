@@ -1,4 +1,4 @@
-import { min, max, clamp } from '../../src/compare/index.js';
+import { min, max, clamp } from '#functions/compare/index.js';
 
 describe('tempo-fns compare bounds (min / max / clamp)', () => {
 	const t1 = '2026-01-15T00:00:00Z';
