@@ -211,9 +211,9 @@ Tempo intentionally keeps core free of duplicate Luxon synonyms — use these di
 
 | Luxon | Tempo / Native `Temporal` |
 | --- | --- |
-| `dur.shiftTo('hours', 'minutes')` | `dur.round({ largestUnit: 'hours', smallestUnit: 'minutes', relativeTo })` (or `dur.balance()`) |
+| `dur.shiftTo('hours', 'minutes')` | `Temporal.Duration.from(dur.iso).round({ largestUnit: 'hours', smallestUnit: 'minutes', relativeTo })` *(or `dur.balance({ largestUnit: 'hours', relativeTo })`; `balance()` defaults to `largestUnit: 'year'` and requires `relativeTo` unless `nominal: true`)* |
 | `dur.toHuman()` | `dur.format()` |
-| `dt.toRelative()` / `dt.toRelativeCalendar()` | `t.since(base, { rtfStyle: 'long', rtfNumeric: 'auto' })` / `t.since(base, { calendarUnit: 'day' })` |
+| `dt.toRelative()` / `dt.toRelativeCalendar()` | `formatRelative(t, base, { style: 'long', numeric: 'auto' })` / `t.since(base, { calendarUnit: 'day' })` *(or `formatRelative(t, base, { calendarUnit: 'day' })`)* |
 | `dt.toSQL()` | `t.format('{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}')` |
 | `dt.toHTTP()` | `new Date(t.epoch.ms).toUTCString()` |
 | `dt.toRFC2822()` | `t.dialects.php('r')` (or register a custom format in `Tempo.init({ registry: { formats } })`) |
@@ -226,8 +226,9 @@ Tempo intentionally keeps core free of duplicate Luxon synonyms — use these di
 
 | Day.js | Tempo / `tempo-fns` |
 | --- | --- |
-| `d.fromNow()` / `d.toNow()` | `formatDistanceToNow(d)` (`tempo-fns`) or `t.since(unit \| { calendarUnit })` |
-| `d.from(other)` | `formatRelative(d, other)` (`tempo-fns`) or `t.since(other, unit \| { calendarUnit })` |
-| `d.calendar(ref?)` | `t.fmt.relTime` / `t.format('{relTime}', { anchor: ref })` or `formatCalendar(d, ref)` (`tempo-fns`) |
+| `d.fromNow()` | `formatDistanceToNow(d.toDate())` (`tempo-fns`) or `t.since('days')` (or `{ calendarUnit: 'day' }`) |
+| `d.toNow()` | `formatRelative(new Date(), d.toDate())` (`tempo-fns`) *(reverses direction relative to `fromNow()`)* |
+| `d.from(other)` | `formatRelative(d.toDate(), other.toDate())` (`tempo-fns`) or `t.since(other, { calendarUnit: 'day' })` |
+| `d.calendar(ref?)` | `t.fmt.relTime` / `t.format('{relTime}', { anchor: ref })` or `formatCalendar(d.toDate(), ref?.toDate())` (`tempo-fns`) |
 | `d.format('YYYY-MM-DD')` | `t.format('{yyyy}-{mm}-{dd}')` (or install `@tempo-kit/plugin-dialects` for `YYYY-MM-DD`) |
 | `dayjs.min(...)` / `dayjs.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` (or `min`/`max`/`clamp` from `tempo-fns`) |

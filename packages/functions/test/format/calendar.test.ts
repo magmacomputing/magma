@@ -18,6 +18,17 @@ describe('tempo-fns formatCalendar', () => {
 		expect(formatCalendar('2026-06-25T14:30:00Z', base, { locale: 'en-US', includeTime: false })).toBe('06/25/2026');
 	});
 
+	it('avoids English connectors for non-English locales', () => {
+		const same = formatCalendar('2026-06-15T14:30:00Z', base, { locale: 'fr-FR' });
+		expect(same).not.toContain(' at ');
+		expect(same).toContain('14:30');
+
+		const past = formatCalendar('2026-06-12T08:00:00Z', base, { locale: 'fr-FR' });
+		expect(past).not.toContain('Last ');
+		expect(past).not.toContain(' at ');
+		expect(past).toContain('08:00');
+	});
+
 	it('throws RangeError for invalid Tempo-like input', () => {
 		expect(() => formatCalendar({ isValid: false } as any, base)).toThrow(RangeError);
 	});

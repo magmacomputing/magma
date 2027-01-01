@@ -1557,8 +1557,14 @@ export class Tempo {
 				case 'fmt': {
 					if (!ensureModule(this, 'FormatModule')) return undefined;
 					const allFormats = Object.assign({}, enums.FORMAT, this.#local.config.registry?.formats);
-					if (isNotNullish(allFormats[key]))
-						return this.#setLazy(target, key, () => this.format(key as t.Format))?.();
+					if (isNotNullish(allFormats[key])) {
+						// Do not permanently memoize now-relative presets or custom token suppliers
+						const customTokens = this.#local.config.registry?.tokens;
+						const isDynamic = key === 'relDay' || key === 'relTime' || (customTokens && hasOwn(customTokens, key) && isFunction(customTokens[key]));
+						return isDynamic
+							? this.format(key as t.Format)
+							: this.#setLazy(target, key, () => this.format(key as t.Format))?.();
+					}
 					return undefined;
 				}
 				case 'term': {

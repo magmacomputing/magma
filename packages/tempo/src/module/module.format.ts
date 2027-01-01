@@ -54,6 +54,7 @@ const RE_FORMAT_BRACES = new RegExp(Match.formatBraces.source, 'g');
 const RE_DOT = /\./g;
 const RE_HASH_PREFIX = /^#/;
 const RE_COLON = /:/g;
+const RE_ISO_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
 function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => any) | undefined {
 	const customTokens = config?.registry?.tokens;
@@ -75,9 +76,11 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 		const s = rawAnchor as string;
 		const parsed = s.includes('[')
 			? Temporal.ZonedDateTime.from(s)
-			: (s.includes('T')
-				? Temporal.PlainDateTime.from(s).toZonedDateTime(tz)
-				: Temporal.PlainDate.from(s).toZonedDateTime(tz));
+			: (RE_ISO_OFFSET.test(s)
+				? Temporal.Instant.from(s).toZonedDateTimeISO(tz)
+				: (s.includes('T')
+					? Temporal.PlainDateTime.from(s).toZonedDateTime(tz)
+					: Temporal.PlainDate.from(s).toZonedDateTime(tz)));
 		return parsed.withCalendar(fallbackZdt.calendarId);
 	}
 	if (isPlainDateTime(rawAnchor) || isPlainDate(rawAnchor))
@@ -101,16 +104,27 @@ function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string,
 		}).format(zdt.epochMilliseconds);
 	}
 
+	const isEnglish = locale.toLowerCase().startsWith('en');
 	let dayLabel: string;
 	if (delta >= -1 && delta <= 1) {
 		const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 		dayLabel = toTitleCase(rtf.format(delta, 'day'));
+	} else if (delta < 0) {
+		if (isEnglish) {
+			const weekday = getDTF(locale, {
+				weekday: 'long',
+				timeZone: zdt.timeZoneId,
+			}).format(zdt.epochMilliseconds);
+			dayLabel = `Last ${weekday}`;
+		} else {
+			const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+			dayLabel = rtf.format(delta, 'day');
+		}
 	} else {
-		const weekday = getDTF(locale, {
+		dayLabel = getDTF(locale, {
 			weekday: 'long',
 			timeZone: zdt.timeZoneId,
 		}).format(zdt.epochMilliseconds);
-		dayLabel = delta < 0 ? `Last ${weekday}` : weekday;
 	}
 
 	if (!includeTime)
@@ -120,7 +134,7 @@ function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string,
 		timeStyle: 'short',
 		timeZone: zdt.timeZoneId,
 	}).format(zdt.epochMilliseconds);
-	return `${dayLabel} at ${timeStr}`;
+	return isEnglish ? `${dayLabel} at ${timeStr}` : `${dayLabel}, ${timeStr}`;
 }
 
 /**
@@ -362,8 +376,10 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		: String(fmt);
 
 	// auto-meridiem: if {h12} is present and {mer} is absent, append it after the last time component
-	if (template.includes('{h12') && !template.includes('{mer')) {
-		const hMatch = template.match(RE_H12_TAG);
+	const applyAutoMeridiem = (tmpl: string): string => {
+		if (!tmpl.includes('{h12') || tmpl.includes('{mer'))
+			return tmpl;
+		const hMatch = tmpl.match(RE_H12_TAG);
 		let merMod = '';
 		let skipMeridiem = false;
 		if (hMatch) {
@@ -377,30 +393,33 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			if (modifiers.includes('space')) merMod += ':space';
 		}
 
-		if (!skipMeridiem) {
-			const lastSearch = (rgx: RegExp) => {
-				const matches = [...template.matchAll(rgx)];
-				return matches.at(-1)?.index ?? -1;
-			}
-			const hIndex = lastSearch(RE_H12_GLOBAL);
-			const miIndex = lastSearch(RE_MI_GLOBAL);
-			const ssIndex = lastSearch(RE_SS_GLOBAL);
-			const subIndex = Math.max(
-				lastSearch(RE_MS_GLOBAL),
-				lastSearch(RE_US_GLOBAL),
-				lastSearch(RE_NS_GLOBAL),
-				lastSearch(RE_FF_GLOBAL)
-			);
-			const index = Math.max(hIndex, miIndex, ssIndex, subIndex);
+		if (skipMeridiem)
+			return tmpl;
 
-			if (index !== -1) {
-				const end = template.indexOf('}', index) + 1;
-				const prefix = merMod.includes(':space') ? ' ' : '';
-				const cleanMod = merMod.replace(RE_SPACE_MODIFIER, '');
-				template = template.slice(0, end) + `${prefix}{mer${cleanMod}}` + template.slice(end);
-			}
+		const lastSearch = (rgx: RegExp) => {
+			const matches = [...tmpl.matchAll(rgx)];
+			return matches.at(-1)?.index ?? -1;
+		};
+		const hIndex = lastSearch(RE_H12_GLOBAL);
+		const miIndex = lastSearch(RE_MI_GLOBAL);
+		const ssIndex = lastSearch(RE_SS_GLOBAL);
+		const subIndex = Math.max(
+			lastSearch(RE_MS_GLOBAL),
+			lastSearch(RE_US_GLOBAL),
+			lastSearch(RE_NS_GLOBAL),
+			lastSearch(RE_FF_GLOBAL),
+		);
+		const index = Math.max(hIndex, miIndex, ssIndex, subIndex);
+
+		if (index !== -1) {
+			const end = tmpl.indexOf('}', index) + 1;
+			const prefix = merMod.includes(':space') ? ' ' : '';
+			const cleanMod = merMod.replace(RE_SPACE_MODIFIER, '');
+			return tmpl.slice(0, end) + `${prefix}{mer${cleanMod}}` + tmpl.slice(end);
 		}
-	}
+		return tmpl;
+	};
+	template = applyAutoMeridiem(template);
 
 	const li = getLI(canonicalLocales(config?.locale)[0]);
 	let isoWeek: { weekOfYear: number; yearOfWeek: number } | undefined;
@@ -699,7 +718,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				} else if (formats && isSafeKey(token) && hasOwn(formats, token) && isString((formats as Record<string, unknown>)[token]) && !seen.has(token)) {
 					const nextSeen = new Set(seen);
 					nextSeen.add(token);
-					res = renderTemplate((formats as Record<string, string>)[token], nextSeen);
+					res = renderTemplate(applyAutoMeridiem((formats as Record<string, string>)[token]), nextSeen);
 				} else if (token.startsWith('#') && isTempo(obj)) {
 					const termName = token.slice(1).split('.')[0];
 					const plugin = findTermPlugin(termName, (obj.constructor as any)[$Internal]?.());

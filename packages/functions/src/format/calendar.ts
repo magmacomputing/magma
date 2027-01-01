@@ -54,16 +54,27 @@ export function formatCalendar(
 		}).format(target.epochMilliseconds);
 	}
 
+	const isEnglish = locale.toLowerCase().startsWith('en');
 	let dayLabel: string;
 	if (delta >= -1 && delta <= 1) {
 		const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 		dayLabel = toTitleCase(rtf.format(delta, 'day'));
+	} else if (delta < 0) {
+		if (isEnglish) {
+			const weekday = new Intl.DateTimeFormat(locale, {
+				weekday: 'long',
+				timeZone: target.timeZoneId,
+			}).format(target.epochMilliseconds);
+			dayLabel = `Last ${weekday}`;
+		} else {
+			const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+			dayLabel = rtf.format(delta, 'day');
+		}
 	} else {
-		const weekday = new Intl.DateTimeFormat(locale, {
+		dayLabel = new Intl.DateTimeFormat(locale, {
 			weekday: 'long',
 			timeZone: target.timeZoneId,
 		}).format(target.epochMilliseconds);
-		dayLabel = delta < 0 ? `Last ${weekday}` : weekday;
 	}
 
 	if (!includeTime)
@@ -73,5 +84,5 @@ export function formatCalendar(
 		timeStyle,
 		timeZone: target.timeZoneId,
 	}).format(target.epochMilliseconds);
-	return `${dayLabel} at ${timeStr}`;
+	return isEnglish ? `${dayLabel} at ${timeStr}` : `${dayLabel}, ${timeStr}`;
 }

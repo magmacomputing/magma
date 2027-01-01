@@ -54,6 +54,40 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 		expect(t.format('{loopA}')).toBe('{loopA}');
 	});
 
+	it('preserves instant semantics for offset-bearing anchor strings', () => {
+		const t = new Tempo('2026-06-16T01:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
+		// 2026-06-15T23:00:00-02:00 is 2026-06-16T01:00:00Z (same UTC day -> Today)
+		expect(t.format('{relDay}', { anchor: '2026-06-15T23:00:00-02:00' })).toBe('Today');
+		expect(t.format('{relDay}', { anchor: '2026-06-15T23:00:00Z' })).toBe('Tomorrow');
+	});
+
+	it('applies auto-meridiem preprocessing to nested FORMAT presets', () => {
+		const t = new Tempo('2026-06-15T14:30:00Z', {
+			timeZone: 'UTC',
+			registry: {
+				formats: {
+					clock: '{h12}:{mi}',
+				},
+			},
+		});
+		expect(t.format('{clock}')).toBe(t.format('clock'));
+		expect(t.format('Time: {clock}')).toMatch(/Time: 02:30pm/i);
+	});
+
+	it('does not permanently memoize t.fmt.relDay across midnight', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime(new Date('2026-06-15T23:59:00Z'));
+			const t = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
+			expect(t.fmt.relDay).toBe('Today');
+
+			vi.setSystemTime(new Date('2026-06-16T00:01:00Z'));
+			expect(t.fmt.relDay).toBe('Yesterday');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('allows overriding {relDay} / {relTime} via registry.tokens', () => {
 		const t = new Tempo('2026-06-15T14:30:00Z', {
 			timeZone: 'UTC',
