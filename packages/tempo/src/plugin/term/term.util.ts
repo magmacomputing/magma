@@ -352,14 +352,22 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 			const cached = cache.get(key);
 			if (cached)
 				return cached;
-			const resolvedOpts = isDefined(effectiveLocale) ? { ...hostOptions, locale: effectiveLocale } : hostOptions;
+			const resolvedOpts = {
+				...hostOptions,
+				...(isDefined(effectiveLocale) ? { locale: effectiveLocale } : {}),
+				...(isDefined(timeZone) ? { timeZone } : {}),
+			};
 			const created = new Host(resZdt, resolvedOpts) as Tempo;
 			cache.set(key, created);
 			return created;
 		}
 
 
-		const resolvedOpts = isDefined(effectiveLocale) ? { ...hostOptions, locale: effectiveLocale } : hostOptions;
+		const resolvedOpts = {
+			...hostOptions,
+			...(isDefined(effectiveLocale) ? { locale: effectiveLocale } : {}),
+			...(isDefined(timeZone) ? { timeZone } : {}),
+		};
 		return new Host(resZdt, resolvedOpts);
 	};
 

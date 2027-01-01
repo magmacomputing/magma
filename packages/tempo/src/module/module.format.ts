@@ -57,6 +57,13 @@ const RE_COLON = /:/g;
 const RE_ISO_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
 const RE_TZ_ANNOTATION = /\[!?[^=\]]+\]/;
 const RE_CAL_ANNOTATION = /\[!?[^=\]]+=[^\]]+\]/g;
+const BUILTIN_TOKENS = new Set([
+	'yyyy', 'yy', 'yow', 'woy', 'era', 'eon', 'mm', 'mon', 'mmm',
+	'dd', 'doy', 'dow', 'wkd', 'www', 'nth', 'hh', 'h12', 'mer',
+	'mi', 'ss', 'ms', 'us', 'ns', 'ff', 'ymd', 'dmy', 'mdy', 'hms',
+	'time', 'ts', 'tz', 'cal', 'locale', 'sphere', 'iso', 'dim', 'diy',
+	'jj', 'relDay', 'relTime',
+]);
 
 function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => any) | undefined {
 	const customTokens = config?.registry?.tokens;
@@ -430,7 +437,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			return false;
 		for (const m of tmpl.matchAll(RE_FORMAT_BRACES)) {
 			const [tok] = m[1].split(':');
-			if (seen.has(tok) || !isSafeKey(tok) || !hasOwn(formats, tok) || getCustomTokenFn(config, tok))
+			if (seen.has(tok) || !isSafeKey(tok) || BUILTIN_TOKENS.has(tok) || !hasOwn(formats, tok) || getCustomTokenFn(config, tok))
 				continue;
 			const nested = (formats as Record<string, unknown>)[tok];
 			if (!isString(nested))

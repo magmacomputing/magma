@@ -699,7 +699,7 @@ export type IntervalConstructor = (new (start: DateTime | null, end: DateTime | 
 	/** Creates an `Interval` from optional start and end boundaries (parity with `Tempo.from()` / `Temporal.*.from()`). */
 	from(start: DateTime | null, end: DateTime | null): Interval;
 	/** Type guard checking if a value is an authentic `Interval` instance. */
-	isInterval?(value: unknown): value is Interval;
+	isInterval(value: unknown): value is Interval;
 };
 
 /**
