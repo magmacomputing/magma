@@ -113,6 +113,8 @@ export const isBigIntLike = (obj: unknown): obj is string => typeof obj === 'str
 export const isIntegerLike = isBigIntLike;
 export const isDigit = (obj: unknown): obj is number | bigint => typeof obj === 'number' ? Number.isFinite(obj) : typeof obj === 'bigint';
 export const isBoolean = (obj: unknown): obj is boolean => typeof obj === 'boolean';
+export const isTrue = (obj: unknown): obj is true => obj === true;
+export const isFalse = (obj: unknown): obj is false => obj === false;
 export const isArray = <T = any>(obj: unknown): obj is T[] => Array.isArray(obj);
 export const isArrayLike = <T = any>(obj: any): obj is ArrayLike<T> => protoType(obj) === 'Object' && 'length' in obj && Object.keys(obj).every(key => key === 'length' || isNumber(Number(key)));
 export const isObject = <T = any>(obj: unknown): obj is Property<T> => isType<Property<T>>(obj, 'Object');

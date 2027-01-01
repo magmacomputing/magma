@@ -29,7 +29,7 @@ This style guide defines common coding conventions, formatting standards, and Ty
 
 ## 2. Prefer Assertion Library Functions
 - **Assertion Functions First**: Always prefer fast, idiomatic assertion functions (e.g. from `#library/assertion.library.js` or package support modules) over manual `typeof`, `instanceof`, or bespoke null-checks:
-  - **Primitives**: `isString(x)`, `isNumber(x)` (finite numbers via `Number.isFinite`), `isBigInt(x)` (bigint), `isDigit(x)` (number or bigint), `isBoolean(x)`, `isSymbol(x)`.
+  - **Primitives**: `isString(x)`, `isNumber(x)` (finite numbers via `Number.isFinite`), `isBigInt(x)` (bigint), `isDigit(x)` (number or bigint), `isBoolean(x)`, `isTrue(x)` (instead of `x === true`), `isFalse(x)` (instead of `x === false`), `isSymbol(x)`.
   - **Strings & Text**: Prefer `isText(x)` over manual non-empty string checks like `isString(x) && x.trim().length > 0` or `!isString(x) || x.trim().length === 0`.
   - **Callables**: `isCallable(x)` or `isFunction(x)` for any invocable function, method, or class constructor (`typeof x === 'function'`).
   - **Objects & References**:

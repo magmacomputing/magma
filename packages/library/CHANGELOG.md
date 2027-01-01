@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`Interval.from()` & `interval.clamp(point)` (`interval.class.ts`)**: Added static `Interval.from(start, end)` factory (parity with `Tempo.from()` / `Temporal.*.from()`) and instance `clamp(point)` returning `point` clamped inclusively to `[start, end]` while respecting open-ended `null` bounds.
+- **`isTrue()` & `isFalse()` (`assertion.library.ts`)**: Added primitive boolean-literal type guards (`obj is true` / `obj is false`) alongside `isBoolean()`.
 
 ### Fixed
 - **Skip Accessor Getters in `deepFreeze()` (`utility.library.ts`)**: Replaced `ownEntries()` traversal with a `Reflect.ownKeys()` descriptor check skipping `desc.get` / `desc.set`, preventing `secure()` / `deepFreeze()` from prematurely invoking lazy getters (or throwing on optional-module getters such as `TermSpan.interval` when `Interval` is not loaded).
