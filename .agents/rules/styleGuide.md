@@ -36,6 +36,7 @@ This style guide defines common coding conventions, formatting standards, and Ty
     - `isPlainObject(x)` for plain dictionary `{}` or `Object.create(null)` objects. Avoid manual checks such as `typeof x === 'object' && x !== null` or `x.constructor === Object`.
     - `isObject(x)` delegates to `isType(x, 'Object')` (via `getType`): plain objects such as `{}` pass, while array-like objects (`{ length: 0 }`) and objects with a custom `Symbol.toStringTag` return `false`.
     - `isReference(x)` (or `isReference(x) && !isFunction(x)`) for any non-null, non-primitive object reference including `Proxy`, `Object.create(...)`, and custom `Symbol.toStringTag` instances.
+    - `isDate(x)` / `isRegExp(x)` (instead of `x instanceof Date` / `x instanceof RegExp`) for cross-realm safe built-in checks.
   - **Nullish & Presence**: Prefer positive assertions: `isUndefined(x)` (instead of `x === undefined` or negated `!isDefined(x)`), `isNull(x)` (instead of `x === null`), `isNullish(x)` (instead of `x === null || x === undefined`), and `isDefined(x)` for clearer readability.
 
 ---

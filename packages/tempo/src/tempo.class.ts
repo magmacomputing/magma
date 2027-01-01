@@ -12,7 +12,7 @@ import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
 import { clone, storageReplacer, storageReviver } from '#library/runtime/serialize/serialize.core.js';
-import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNonFinite, isNull } from '#library/assertion.library.js';
+import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isDate, isZonedDateTime, isInstant, isDurationLike, isNumber, isNonFinite, isNull } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
@@ -1039,14 +1039,15 @@ export class Tempo {
 		return Tempo.#safeCompare(host, tempo1, tempo2, unit) === 0;
 	}
 
-	/** @internal Selects the earliest or latest `Tempo` instance from variadic date-time inputs. */
-	static #pickExtreme(host: typeof Tempo, direction: -1 | 1, values: (t.DateTime | t.Options)[]): Tempo | null {
-		if (values.length === 0)
+	/** @internal Selects the earliest or latest `Tempo` instance from variadic or single-array date-time inputs. */
+	static #pickExtreme(host: typeof Tempo, direction: -1 | 1, values: readonly (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
+		const list = (values.length === 1 && Array.isArray(values[0]) ? values[0] : values) as readonly (t.DateTime | t.Options)[];
+		if (list.length === 0)
 			return null;
 		const methodName = direction < 0 ? 'min' : 'max';
 		const coerce = (val: t.DateTime | t.Options): Tempo => {
 			const operand = isOptionsObject(val) && hasOwn(val, 'value') ? val.value : val;
-			if (isNull(operand) || isNonFinite(operand))
+			if (isNull(operand) || isNonFinite(operand) || (isDate(operand) && isNonFinite(operand.getTime())))
 				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
 			let inst: Tempo;
 			try {
@@ -1059,10 +1060,10 @@ export class Tempo {
 				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`, { cause: err });
 			}
 		};
-		let best = coerce(values[0]);
+		let best = coerce(list[0]);
 		let bestNs = best.epoch.ns;
-		for (let i = 1; i < values.length; i++) {
-			const curr = coerce(values[i]);
+		for (let i = 1; i < list.length; i++) {
+			const curr = coerce(list[i]);
 			const currNs = curr.epoch.ns;
 			if (compareValues(currNs, bestNs) === direction) {
 				best = curr;
@@ -1072,14 +1073,18 @@ export class Tempo {
 		return best;
 	}
 
-	/** Returns the earliest `Tempo` instance among the provided values, or `null` when called with no arguments. */
-	static min(...values: (t.DateTime | t.Options)[]): Tempo | null {
+	/** Returns the earliest `Tempo` instance among the provided values (or single array), or `null` when empty. */
+	static min(values: readonly (t.DateTime | t.Options)[]): Tempo | null;
+	static min(...values: (t.DateTime | t.Options)[]): Tempo | null;
+	static min(...values: (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
 		return Tempo.#pickExtreme(host, -1, values);
 	}
 
-	/** Returns the latest `Tempo` instance among the provided values, or `null` when called with no arguments. */
-	static max(...values: (t.DateTime | t.Options)[]): Tempo | null {
+	/** Returns the latest `Tempo` instance among the provided values (or single array), or `null` when empty. */
+	static max(values: readonly (t.DateTime | t.Options)[]): Tempo | null;
+	static max(...values: (t.DateTime | t.Options)[]): Tempo | null;
+	static max(...values: (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
 		return Tempo.#pickExtreme(host, 1, values);
 	}
@@ -1878,9 +1883,9 @@ export class Tempo {
 		const maxIsWrapped = isOptionsObject(rawMax) && hasOwn(rawMax, 'value');
 		const minOperand = minIsWrapped ? (rawMin as t.Options).value : rawMin;
 		const maxOperand = maxIsWrapped ? (rawMax as t.Options).value : rawMax;
-		if (isNonFinite(minOperand) || (minIsWrapped && isNull(minOperand)))
+		if (isNonFinite(minOperand) || (minIsWrapped && isNull(minOperand)) || (isDate(minOperand) && isNonFinite(minOperand.getTime())))
 			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
-		if (isNonFinite(maxOperand) || (maxIsWrapped && isNull(maxOperand)))
+		if (isNonFinite(maxOperand) || (maxIsWrapped && isNull(maxOperand)) || (isDate(maxOperand) && isNonFinite(maxOperand.getTime())))
 			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
 		let minT = isNotNullish(rawMin) ? (host.isTempo(rawMin) ? rawMin : new host(rawMin as any)) : null;
 		let maxT = isNotNullish(rawMax) ? (host.isTempo(rawMax) ? rawMax : new host(rawMax as any)) : null;

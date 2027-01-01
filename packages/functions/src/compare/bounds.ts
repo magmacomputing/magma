@@ -7,15 +7,22 @@ function toZdtChecked(input: DateInput): Temporal.ZonedDateTime {
 	return coerceZonedDateTime(input);
 }
 
+function unwrapList(values: readonly (DateInput | readonly DateInput[])[]): readonly DateInput[] {
+	return (values.length === 1 && Array.isArray(values[0]) ? values[0] : values) as readonly DateInput[];
+}
+
 /**
- * Returns the earliest `Temporal.ZonedDateTime` among the provided values, or `null` when empty.
+ * Returns the earliest `Temporal.ZonedDateTime` among the provided values (or single array), or `null` when empty.
  */
-export function min(...values: DateInput[]): Temporal.ZonedDateTime | null {
-	if (values.length === 0)
+export function min(values: readonly DateInput[]): Temporal.ZonedDateTime | null;
+export function min(...values: DateInput[]): Temporal.ZonedDateTime | null;
+export function min(...values: (DateInput | readonly DateInput[])[]): Temporal.ZonedDateTime | null {
+	const list = unwrapList(values);
+	if (list.length === 0)
 		return null;
-	let best = toZdtChecked(values[0]);
-	for (let i = 1; i < values.length; i++) {
-		const curr = toZdtChecked(values[i]);
+	let best = toZdtChecked(list[0]);
+	for (let i = 1; i < list.length; i++) {
+		const curr = toZdtChecked(list[i]);
 		if (curr.epochNanoseconds < best.epochNanoseconds)
 			best = curr;
 	}
@@ -23,14 +30,17 @@ export function min(...values: DateInput[]): Temporal.ZonedDateTime | null {
 }
 
 /**
- * Returns the latest `Temporal.ZonedDateTime` among the provided values, or `null` when empty.
+ * Returns the latest `Temporal.ZonedDateTime` among the provided values (or single array), or `null` when empty.
  */
-export function max(...values: DateInput[]): Temporal.ZonedDateTime | null {
-	if (values.length === 0)
+export function max(values: readonly DateInput[]): Temporal.ZonedDateTime | null;
+export function max(...values: DateInput[]): Temporal.ZonedDateTime | null;
+export function max(...values: (DateInput | readonly DateInput[])[]): Temporal.ZonedDateTime | null {
+	const list = unwrapList(values);
+	if (list.length === 0)
 		return null;
-	let best = toZdtChecked(values[0]);
-	for (let i = 1; i < values.length; i++) {
-		const curr = toZdtChecked(values[i]);
+	let best = toZdtChecked(list[0]);
+	for (let i = 1; i < list.length; i++) {
+		const curr = toZdtChecked(list[i]);
 		if (curr.epochNanoseconds > best.epochNanoseconds)
 			best = curr;
 	}

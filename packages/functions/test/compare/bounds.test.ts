@@ -8,11 +8,15 @@ describe('tempo-fns compare bounds (min / max / clamp)', () => {
 	it('returns null on empty min() / max()', () => {
 		expect(min()).toBeNull();
 		expect(max()).toBeNull();
+		expect(min([])).toBeNull();
+		expect(max([])).toBeNull();
 	});
 
 	it('returns earliest and latest Temporal.ZonedDateTime', () => {
 		expect(min(t2, t3, t1)?.toInstant().toString()).toBe(t1);
 		expect(max(t2, t1, t3)?.toInstant().toString()).toBe(t3);
+		expect(min([t2, t3, t1])?.toInstant().toString()).toBe(t1);
+		expect(max([t2, t1, t3])?.toInstant().toString()).toBe(t3);
 	});
 
 	it('clamps inclusively, auto-swaps reversed bounds, and supports open bounds', () => {

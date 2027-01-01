@@ -39,11 +39,15 @@ describe('Tempo.min / Tempo.max / t.clamp', () => {
 	it('returns null on empty Tempo.min() / Tempo.max()', () => {
 		expect(Tempo.min()).toBeNull();
 		expect(Tempo.max()).toBeNull();
+		expect(Tempo.min([])).toBeNull();
+		expect(Tempo.max([])).toBeNull();
 	});
 
 	it('picks earliest and latest values across polymorphic inputs', () => {
 		expect(Tempo.min(t2, t3, t1)).toBe(t1);
 		expect(Tempo.max(t2, t1, t3)).toBe(t3);
+		expect(Tempo.min([t2, t3, t1])).toBe(t1);
+		expect(Tempo.max([t2, t1, t3])).toBe(t3);
 		expect(Tempo.min('2026-06-15T00:00:00Z', '2026-01-15T00:00:00Z')?.epoch.ns).toBe(t1.epoch.ns);
 		expect(Tempo.max('2026-06-15T00:00:00Z', '2026-12-15T00:00:00Z')?.epoch.ns).toBe(t3.epoch.ns);
 	});
@@ -79,6 +83,10 @@ describe('Tempo.min / Tempo.max / t.clamp', () => {
 		expect(() => t2.clamp(t1, { value: Infinity, catch: true } as any)).toThrow(RangeError);
 		expect(() => t2.clamp({ value: null } as any, t3)).toThrow(RangeError);
 		expect(() => t2.clamp(t1, { value: null } as any)).toThrow(RangeError);
+		expect(() => Tempo.min(new Date(NaN))).toThrow(RangeError);
+		expect(() => Tempo.max(new Date(NaN))).toThrow(RangeError);
+		expect(() => t2.clamp(new Date(NaN), t3)).toThrow(RangeError);
+		expect(() => t2.clamp(t1, new Date(NaN))).toThrow(RangeError);
 	});
 
 	it('exposes a lazy memoized .interval getter on TermSpan', () => {

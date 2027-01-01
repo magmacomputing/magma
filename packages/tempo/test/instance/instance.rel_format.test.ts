@@ -80,6 +80,8 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 		expect(t.format('{clock} {mer:upper}')).toBe('02:30 PM');
 		expect(t.format('label')).toBe('02:30 PM');
 		expect(t.format('{label}')).toBe('02:30 PM');
+		// Auto-inserted meridiem in outer template does not suppress auto-meridiem inside nested preset
+		expect(t.format('{h12} / {clock}')).toMatch(/^02pm \/ 02:30pm$/i);
 	});
 
 	it('does not permanently memoize t.fmt.relDay across midnight', () => {
