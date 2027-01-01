@@ -1047,10 +1047,12 @@ export class Tempo {
 		const methodName = direction < 0 ? 'min' : 'max';
 		const coerce = (val: t.DateTime | t.Options): Tempo => {
 			const operand = isOptionsObject(val) && hasOwn(val, 'value') ? val.value : val;
-			if (isNull(operand) || isNonFinite(operand) || (isDate(operand) && isNonFinite(operand.getTime())) || (host.isTempo(operand) && !operand.isValid))
+			if (isNull(operand) || isNonFinite(operand) || (isDate(operand) && isNonFinite(operand.getTime())))
 				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
 			let inst: Tempo;
 			try {
+				if (host.isTempo(operand) && !operand.isValid)
+					throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
 				inst = host.isTempo(val) ? val : new host(val as any);
 				if (!inst.isValid)
 					throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
@@ -1883,16 +1885,27 @@ export class Tempo {
 		const maxIsWrapped = isOptionsObject(rawMax) && hasOwn(rawMax, 'value');
 		const minOperand = minIsWrapped ? (rawMin as t.Options).value : rawMin;
 		const maxOperand = maxIsWrapped ? (rawMax as t.Options).value : rawMax;
-		if (isNonFinite(minOperand) || (minIsWrapped && isNull(minOperand)) || (isDate(minOperand) && isNonFinite(minOperand.getTime())) || (host.isTempo(minOperand) && !minOperand.isValid))
+		if (isNonFinite(minOperand) || (minIsWrapped && isNull(minOperand)) || (isDate(minOperand) && isNonFinite(minOperand.getTime())))
 			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
-		if (isNonFinite(maxOperand) || (maxIsWrapped && isNull(maxOperand)) || (isDate(maxOperand) && isNonFinite(maxOperand.getTime())) || (host.isTempo(maxOperand) && !maxOperand.isValid))
+		if (isNonFinite(maxOperand) || (maxIsWrapped && isNull(maxOperand)) || (isDate(maxOperand) && isNonFinite(maxOperand.getTime())))
 			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
-		let minT = isNotNullish(rawMin) ? (host.isTempo(rawMin) ? rawMin : new host(rawMin as any)) : null;
-		let maxT = isNotNullish(rawMax) ? (host.isTempo(rawMax) ? rawMax : new host(rawMax as any)) : null;
-		if (minT && !minT.isValid)
-			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
-		if (maxT && !maxT.isValid)
-			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
+		const resolveBound = (raw: any, operand: any, label: string): Tempo | null => {
+			if (!isNotNullish(raw))
+				return null;
+			try {
+				if (host.isTempo(operand) && !operand.isValid)
+					throw new RangeError(`Invalid ${label} bound for Tempo.clamp().`);
+				const inst = host.isTempo(raw) ? raw : new host(raw as any);
+				if (!inst.isValid)
+					throw new RangeError(`Invalid ${label} bound for Tempo.clamp().`);
+				return inst;
+			} catch (err) {
+				if (err instanceof RangeError) throw err;
+				throw new RangeError(`Invalid ${label} bound for Tempo.clamp().`, { cause: err });
+			}
+		};
+		let minT = resolveBound(rawMin, minOperand, 'minimum');
+		let maxT = resolveBound(rawMax, maxOperand, 'maximum');
 		if (minT && maxT && minT.epoch.ns > maxT.epoch.ns)
 			[minT, maxT] = [maxT, minT];
 		const selfNs = this.epoch.ns;

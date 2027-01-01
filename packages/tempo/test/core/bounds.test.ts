@@ -92,6 +92,11 @@ describe('Tempo.min / Tempo.max / t.clamp', () => {
 		expect(() => Tempo.max({ value: bad })).toThrow(RangeError);
 		expect(() => t2.clamp({ value: bad }, t3)).toThrow(RangeError);
 		expect(() => t2.clamp(t1, { value: bad })).toThrow(RangeError);
+		const deferredBad = new Tempo(null, { mode: Tempo.enums.MODE.Defer, catch: false, silent: true });
+		expect(() => Tempo.min({ value: deferredBad })).toThrow(RangeError);
+		expect(() => Tempo.max({ value: deferredBad })).toThrow(RangeError);
+		expect(() => t2.clamp({ value: deferredBad }, t3)).toThrow(RangeError);
+		expect(() => t2.clamp(t1, { value: deferredBad })).toThrow(RangeError);
 	});
 
 	it('exposes a lazy memoized .interval getter on TermSpan', () => {
