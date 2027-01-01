@@ -3,6 +3,8 @@ import { ownEntries, ownKeys } from '#library/primitive.library.js';
 import { Interval } from '#library/scheduling/interval.class.js';
 
 import { BOUNDS } from './support.enum.js';
+import { getRuntime } from './support.runtime.js';
+import { $Internal } from './support.symbol.js';
 import { isCompareUnit } from './support.util.js';
 
 import type * as t from '../tempo.type.js';
@@ -81,6 +83,27 @@ export function createPredicates(
 		return safeCompare(host, tempo, otherOrUnit as t.DateTime | t.Options, unit);
 	};
 
+	const resolveTermObj = (inst: Tempo, termName: string): any => {
+		const terms = (host as any)[$Internal]?.()?.pluginsDb?.terms ?? getRuntime().state?.pluginsDb?.terms;
+		if (Array.isArray(terms)) {
+			const lower = termName.toLowerCase();
+			const plugin = terms.find((p: any) =>
+				p.key?.toLowerCase() === lower
+				|| p.scope?.toLowerCase() === lower
+				|| (Array.isArray(p.aliases) && p.aliases.some((a: string) => a.toLowerCase() === lower)),
+			);
+			const scopeKey = plugin?.scope ?? plugin?.key;
+			if (scopeKey && isSafeKey(scopeKey))
+				return (inst as any).term?.[scopeKey];
+		}
+		return (inst as any).term?.[termName];
+	};
+
+	const readSpanBounds = (span: any): [bigint | null, bigint | null] => [
+		isNullish(span.start) ? null : (span.start.epoch.ns as bigint),
+		isNullish(span.end) ? null : (span.end.epoch.ns as bigint),
+	];
+
 	const compareTermSame = (other: Tempo, selector: string): boolean => {
 		try {
 			const [termName, prop, ...rest] = selector.slice(1).split('.');
@@ -88,8 +111,8 @@ export function createPredicates(
 				return false;
 			if (!isValid() || !other.isValid)
 				return false;
-			const termA = (tempo as any).term?.[termName];
-			const termB = (other as any).term?.[termName];
+			const termA = resolveTermObj(tempo, termName);
+			const termB = resolveTermObj(other, termName);
 			if (isNullish(termA) || isNullish(termB))
 				return false;
 			if (isDefined(prop)) {
@@ -101,8 +124,11 @@ export function createPredicates(
 					return aVal.epoch.ns === bVal.epoch.ns;
 				return Object.is(aVal, bVal);
 			}
-			if (termA.span && termB.span)
-				return termA.span.start.epoch.ns === termB.span.start.epoch.ns && termA.span.end.epoch.ns === termB.span.end.epoch.ns;
+			if (termA.span && termB.span) {
+				const [aStart, aEnd] = readSpanBounds(termA.span);
+				const [bStart, bEnd] = readSpanBounds(termB.span);
+				return aStart === bStart && aEnd === bEnd;
+			}
 			if (isDefined(termA.key) && isDefined(termB.key))
 				return termA.key === termB.key;
 			return false;
@@ -126,17 +152,15 @@ export function createPredicates(
 				: (host.isTempo(otherOrUnit) ? otherOrUnit : new host(otherOrUnit as any));
 			if (!isValid() || !other.isValid)
 				return null;
-			const spanA = (tempo as any).term?.[termName]?.span;
-			const spanB = (other as any).term?.[termName]?.span;
+			const spanA = resolveTermObj(tempo, termName)?.span;
+			const spanB = resolveTermObj(other, termName)?.span;
 			if (!spanA || !spanB)
 				return null;
-			const aStart = spanA.start.epoch.ns;
-			const aEnd = spanA.end.epoch.ns;
-			const bStart = spanB.start.epoch.ns;
-			const bEnd = spanB.end.epoch.ns;
+			const [aStart, aEnd] = readSpanBounds(spanA);
+			const [bStart, bEnd] = readSpanBounds(spanB);
 			if (aStart === bStart && aEnd === bEnd) return 0;
-			if (aEnd <= bStart) return -1;
-			if (aStart >= bEnd) return 1;
+			if (!isNull(aEnd) && !isNull(bStart) && aEnd <= bStart) return -1;
+			if (!isNull(aStart) && !isNull(bEnd) && aStart >= bEnd) return 1;
 			return null;
 		} catch {
 			return null;
@@ -157,8 +181,13 @@ export function createPredicates(
 			return cmpTermOrUnit(otherOrUnit, unit) === 1;
 		},
 		same(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
-			if (isUndefined(unit) && isTermSelector(otherOrUnit))
-				return compareTermSame(new host(), otherOrUnit);
+			if (isUndefined(unit) && isTermSelector(otherOrUnit)) {
+				try {
+					return compareTermSame(new host(), otherOrUnit);
+				} catch {
+					return false;
+				}
+			}
 			if (isTermSelector(unit)) {
 				try {
 					const other = host.isTempo(otherOrUnit) ? otherOrUnit : new host(otherOrUnit as any);

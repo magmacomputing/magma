@@ -59,7 +59,7 @@ const RE_TZ_ANNOTATION = /\[!?[^=\]]+\]/;
 const RE_CAL_ANNOTATION = /\[!?[^=\]]+=[^\]]+\]/g;
 const BUILTIN_TOKENS = new Set([
 	'yyyy', 'yy', 'yow', 'woy', 'era', 'eon', 'mm', 'mon', 'mmm',
-	'dd', 'doy', 'dow', 'wkd', 'www', 'nth', 'hh', 'h12', 'mer',
+	'dd', 'doy', 'dow', 'wkd', 'www', 'hh', 'h12', 'mer',
 	'mi', 'ss', 'ms', 'us', 'ns', 'ff', 'ymd', 'dmy', 'mdy', 'hms',
 	'time', 'ts', 'tz', 'cal', 'locale', 'sphere', 'iso', 'dim', 'diy',
 	'jj', 'relDay', 'relTime',

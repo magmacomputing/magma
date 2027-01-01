@@ -369,11 +369,13 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 
 			// Span equality (same occurrence, including year)
 			expect(q1_2026_a.is.same(q1_2026_b, '#quarter')).toBe(true);
+			expect(q1_2026_a.is.same(q1_2026_b, '#qtr')).toBe(true);
 			expect(q1_2026_a.is.same(q2_2026, '#quarter')).toBe(false);
 			expect(q1_2026_a.is.same(q1_2027, '#quarter')).toBe(false);
 
 			// Property equality (year-agnostic for .key / .label)
 			expect(q1_2026_a.is.same(q1_2027, '#quarter.key')).toBe(true);
+			expect(q1_2026_a.is.same(q1_2027, '#qtr.key')).toBe(true);
 			expect(q1_2026_a.is.same(q2_2026, '#quarter.key')).toBe(false);
 
 			// Single-argument shorthand compares against now
