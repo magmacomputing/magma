@@ -36,7 +36,7 @@ import { $Identity, $Discover, $LogConfig } from '#library/symbol.library.js';
 
 import { resolveMonthDay, setProperty, proto } from './support/support.util.js';
 import { datePattern } from './support/support.default.js';
-import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
+import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, compareTempo, safeCompareTempo, pickExtreme, clampTempo, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
 import type { createSandbox } from './module/module.sandbox.js';
 import * as t from './tempo.type.js';												// namespaced types (Tempo.*)
 
@@ -867,168 +867,18 @@ export class Tempo {
 		return (host as any).timeZones?.[zone] ?? classState.config.timeZones?.[zone] ?? enums.TIMEZONE[zone] ?? normalizeUtcOffset(tzString);
 	}
 
-	/** @internal Normalize `CompareUnit | CompareOptions` into unit granularity plus optional reference timezone/calendar frame. */
-	static #resolveCompareFrame(host: typeof Tempo, unitOrOptions?: t.CompareUnit | t.CompareOptions, catchParse = false) {
-		const unit = resolveCompareUnit(unitOrOptions);
-		if (!isPlainObject(unitOrOptions)) return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: false };
-
-		const opts = unitOrOptions as t.CompareOptions & Record<string, any>;
-		let anchor: Tempo | undefined;
-		if (isNotNullish(opts.anchor)) {
-			if (host.isTempo(opts.anchor)) {
-				anchor = opts.anchor;
-			} else if (catchParse) {
-				try {
-					anchor = new host(opts.anchor as t.DateTime);
-				} catch {
-					return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: true };
-				}
-			} else {
-				anchor = new host(opts.anchor as t.DateTime);
-			}
-		}
-
-		let anchorTz: string | undefined;
-		let anchorCal: string | undefined;
-		if (anchor) {
-			let valid = false;
-			try {
-				valid = Boolean(anchor.isValid);
-			} catch (err) {
-				if (catchParse) {
-					return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: true };
-				}
-				throw err;
-			}
-			if (valid) {
-				[anchorTz, anchorCal] = getTemporalIds(anchor.toDateTime());
-			} else if (catchParse) {
-				return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: true };
-			}
-		}
-
-		const evalTz = evaluate<Temporal.TimeZoneLike>(opts.timeZone ?? opts.timezone ?? opts.TimeZone);
-		const evalCal = evaluate<Temporal.CalendarLike>(opts.calendar ?? opts.Calendar);
-		const timeZone = isNotNullish(evalTz) ? Tempo.#resolveTimeZone(host, (host as any)[$Internal](), evalTz) : anchorTz;
-		const calendar = isNotNullish(evalCal) ? String(evalCal) : anchorCal;
-
-		return { unit, timeZone, calendar, anchor, anchorInvalid: false };
-	}
-
-	/** @internal Coerce one comparison operand while honoring explicit zone/calendar vs fallback frame inheritance. */
-	static #coerceCompareOperand(
-		host: typeof Tempo,
-		input: t.DateTime | t.Options | undefined,
-		frameZone?: string,
-		frameCal?: string,
-		targetZone?: string,
-		targetCal?: string,
-	): Tempo {
-		if (isNull(input)) throw new RangeError('Invalid date-time: null');
-		if (host.isTempo(input)) return input;
-		if ((!frameZone && !frameCal && !targetZone && !targetCal) || isZonedDateTime(input)) return new host(input as t.DateTime);
-
-		const plain = isPlainObject(input);
-		const explicitZone = plain ? evaluate((input as any).timeZone ?? (input as any).timezone ?? (input as any).TimeZone) : undefined;
-		const explicitCal = plain ? evaluate((input as any).calendar ?? (input as any).Calendar) : undefined;
-		const hasExplicitZone = isNotNullish(explicitZone);
-		const hasExplicitCal = isNotNullish(explicitCal);
-		const fallbackZone = frameZone ?? targetZone;
-		// Only inherit the 1st operand's calendar automatically when no explicit timezone was supplied on `input`
-		const fallbackCal = frameCal ?? (hasExplicitZone ? undefined : targetCal);
-
-		if (isOptionsObject(input)) {
-			const tz = hasExplicitZone ? explicitZone : fallbackZone;
-			const cal = hasExplicitCal ? explicitCal : fallbackCal;
-			return new host({
-				...omit(input as Record<string, any>, 'timeZone', 'timezone', 'TimeZone', 'calendar', 'Calendar'),
-				...(isNotNullish(tz) ? { timeZone: tz } : {}),
-				...(isNotNullish(cal) ? { calendar: cal } : {}),
-			} as t.DateTime);
-		}
-
-		const inheritCal = !hasExplicitCal ? fallbackCal : undefined;
-		if ((!hasExplicitZone && fallbackZone) || inheritCal) {
-			const cleaned = (!hasExplicitZone && plain) ? omit(input as Record<string, any>, 'timeZone', 'timezone', 'TimeZone') : input;
-			return new host(cleaned as t.DateTime, {
-				...(!hasExplicitZone && fallbackZone ? { timeZone: fallbackZone } : {}),
-				...(inheritCal ? { calendar: inheritCal } : {}),
-			});
-		}
-
-		return new host(input as t.DateTime);
-	}
-
-	/** @internal */
-	static #coerceComparePair(
-		host: typeof Tempo,
-		tempo1?: t.DateTime | t.Options,
-		tempo2?: t.DateTime | t.Options,
-		inheritTargetZone = false,
-		frameZone?: string,
-		frameCal?: string,
-	): [Tempo, Tempo] {
-		const one = Tempo.#coerceCompareOperand(host, tempo1, frameZone, frameCal);
-		if (host.isTempo(tempo2)) return [one, tempo2];
-
-		const z1 = (inheritTargetZone && !isZonedDateTime(tempo2) && one.isValid) ? one.toDateTime() : undefined;
-		const two = Tempo.#coerceCompareOperand(host, tempo2, frameZone, frameCal, z1?.timeZoneId, z1?.calendarId);
-		return [one, two];
-	}
-
-	/** @internal Evaluate comparison against an already-coerced pair and resolved frame. */
-	static #compareWithFrame(one: Tempo, two: Tempo, frame: { unit: ReturnType<typeof resolveCompareUnit>; timeZone?: string | undefined; calendar?: string | undefined; anchor?: Tempo | undefined }): -1 | 0 | 1 {
-		if (!frame.unit) return compareValues(one.epoch.ns, two.epoch.ns);
-
-		let z1 = one.toDateTime();
-		if (frame.timeZone) z1 = z1.withTimeZone(frame.timeZone);
-		if (frame.calendar) z1 = z1.withCalendar(frame.calendar);
-
-		return compareByUnit(z1, two.toDateTime(), frame.unit);
-	}
-
 	/**
 	 * Compares two `Tempo` instances or date-time values. Returns `-1` (earlier), `0` (equal), or `1` (later).
 	 * When `unit` (or `{ unit, timeZone, calendar, anchor }`) is provided, compares at that calendar/time granularity (e.g. `'day'`, `'month'`, `'time'`).
 	 */
 	static compare(tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): -1 | 0 | 1 {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
-		const frame = Tempo.#resolveCompareFrame(host, unit);
-		if (frame.anchor && !frame.anchor.isValid)
-			throw new RangeError('Invalid anchor date-time for Tempo.compare().');
-
-		const [one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
-		if (!one.isValid || !two.isValid)
-			throw new RangeError('Cannot compare an invalid Tempo date-time.');
-
-		return Tempo.#compareWithFrame(one, two, frame);
+		return compareTempo(host, Tempo.#resolveTimeZone, tempo1, tempo2, unit);
 	}
 
 	/** @internal Non-throwing comparison returning `-1 | 0 | 1`, or `null` if any operand/anchor/frame is invalid. */
 	static #safeCompare(host: typeof Tempo, tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): -1 | 0 | 1 | null {
-		if (isUndefined(unit) && host.isTempo(tempo1) && host.isTempo(tempo2)) {
-			try {
-				if (!tempo1.isValid || !tempo2.isValid)
-					return null;
-				return compareValues(tempo1.epoch.ns, tempo2.epoch.ns);
-			} catch {
-				return null;
-			}
-		}
-
-		const frame = Tempo.#resolveCompareFrame(host, unit, true);
-		if (frame.anchorInvalid)
-			return null;
-
-		try {
-			const [one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
-			if (!one.isValid || !two.isValid)
-				return null;
-
-			return Tempo.#compareWithFrame(one, two, frame);
-		} catch {
-			return null;
-		}
+		return safeCompareTempo(host, Tempo.#resolveTimeZone, tempo1, tempo2, unit);
 	}
 
 	/**
@@ -1039,48 +889,12 @@ export class Tempo {
 		return Tempo.#safeCompare(host, tempo1, tempo2, unit) === 0;
 	}
 
-	/** @internal Selects the earliest or latest `Tempo` instance from variadic or single-array date-time inputs. */
-	static #pickExtreme(host: typeof Tempo, direction: -1 | 1, values: readonly (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
-		const list = (values.length === 1 && Array.isArray(values[0]) ? values[0] : values) as readonly (t.DateTime | t.Options)[];
-		if (list.length === 0)
-			return null;
-		const methodName = direction < 0 ? 'min' : 'max';
-		const coerce = (val: t.DateTime | t.Options): Tempo => {
-			const operand = isOptionsObject(val) && hasOwn(val, 'value') ? val.value : val;
-			if (isNull(operand) || isNonFinite(operand) || (isDate(operand) && isNonFinite(operand.getTime())))
-				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
-			let inst: Tempo;
-			try {
-				if (host.isTempo(operand) && !operand.isValid)
-					throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
-				inst = host.isTempo(val) ? val : new host(val as any);
-				if (!inst.isValid)
-					throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`);
-				return inst;
-			} catch (err) {
-				if (err instanceof RangeError) throw err;
-				throw new RangeError(`Invalid date-time passed to Tempo.${methodName}().`, { cause: err });
-			}
-		};
-		let best = coerce(list[0]);
-		let bestNs = best.epoch.ns;
-		for (let i = 1; i < list.length; i++) {
-			const curr = coerce(list[i]);
-			const currNs = curr.epoch.ns;
-			if (compareValues(currNs, bestNs) === direction) {
-				best = curr;
-				bestNs = currNs;
-			}
-		}
-		return best;
-	}
-
 	/** Returns the earliest `Tempo` instance among the provided values (or single array), or `null` when empty. */
 	static min(values: readonly (t.DateTime | t.Options)[]): Tempo | null;
 	static min(...values: (t.DateTime | t.Options)[]): Tempo | null;
 	static min(...values: (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
-		return Tempo.#pickExtreme(host, -1, values);
+		return pickExtreme(host, -1, values);
 	}
 
 	/** Returns the latest `Tempo` instance among the provided values (or single array), or `null` when empty. */
@@ -1088,7 +902,7 @@ export class Tempo {
 	static max(...values: (t.DateTime | t.Options)[]): Tempo | null;
 	static max(...values: (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
-		return Tempo.#pickExtreme(host, 1, values);
+		return pickExtreme(host, 1, values);
 	}
 
 	/** global Tempo configuration */
@@ -1872,46 +1686,7 @@ export class Tempo {
 	clamp(min: t.DateTime | t.Options | null | undefined, max?: t.DateTime | t.Options | null | undefined): Tempo;
 	clamp(minOrInterval: t.Interval | t.DateTime | t.Options | null | undefined, max?: t.DateTime | t.Options | null | undefined): Tempo {
 		const host: typeof Tempo = isCallable((this?.constructor as any)?.isTempo) ? (this.constructor as typeof Tempo) : Tempo;
-		const IntervalCtor = getRuntime().modules['Interval'];
-		let rawMin = minOrInterval as t.DateTime | t.Options | null | undefined;
-		let rawMax = max;
-		if (IntervalCtor?.isInterval?.(minOrInterval)) {
-			rawMin = (minOrInterval as t.Interval).start;
-			rawMax = (minOrInterval as t.Interval).end;
-		}
-		if (!this.isValid)
-			throw new RangeError('Cannot clamp an invalid Tempo date-time.');
-		const minIsWrapped = isOptionsObject(rawMin) && hasOwn(rawMin, 'value');
-		const maxIsWrapped = isOptionsObject(rawMax) && hasOwn(rawMax, 'value');
-		const minOperand = minIsWrapped ? (rawMin as t.Options).value : rawMin;
-		const maxOperand = maxIsWrapped ? (rawMax as t.Options).value : rawMax;
-		if (isNonFinite(minOperand) || (minIsWrapped && isNull(minOperand)) || (isDate(minOperand) && isNonFinite(minOperand.getTime())))
-			throw new RangeError('Invalid minimum bound for Tempo.clamp().');
-		if (isNonFinite(maxOperand) || (maxIsWrapped && isNull(maxOperand)) || (isDate(maxOperand) && isNonFinite(maxOperand.getTime())))
-			throw new RangeError('Invalid maximum bound for Tempo.clamp().');
-		const resolveBound = (raw: any, operand: any, label: string): Tempo | null => {
-			if (!isNotNullish(raw))
-				return null;
-			try {
-				if (host.isTempo(operand) && !operand.isValid)
-					throw new RangeError(`Invalid ${label} bound for Tempo.clamp().`);
-				const inst = host.isTempo(raw) ? raw : new host(raw as any);
-				if (!inst.isValid)
-					throw new RangeError(`Invalid ${label} bound for Tempo.clamp().`);
-				return inst;
-			} catch (err) {
-				if (err instanceof RangeError) throw err;
-				throw new RangeError(`Invalid ${label} bound for Tempo.clamp().`, { cause: err });
-			}
-		};
-		let minT = resolveBound(rawMin, minOperand, 'minimum');
-		let maxT = resolveBound(rawMax, maxOperand, 'maximum');
-		if (minT && maxT && minT.epoch.ns > maxT.epoch.ns)
-			[minT, maxT] = [maxT, minT];
-		const selfNs = this.epoch.ns;
-		if (minT && selfNs < minT.epoch.ns) return minT;
-		if (maxT && selfNs > maxT.epoch.ns) return maxT;
-		return this;
+		return clampTempo(this, host, minOrInterval, max);
 	}
 
 	/** lazy-memoized relational, calendar-state, and custom predicate namespace */

@@ -97,6 +97,7 @@ describe('Tempo.min / Tempo.max / t.clamp', () => {
 		expect(() => Tempo.max({ value: deferredBad })).toThrow(RangeError);
 		expect(() => t2.clamp({ value: deferredBad }, t3)).toThrow(RangeError);
 		expect(() => t2.clamp(t1, { value: deferredBad })).toThrow(RangeError);
+		expect(() => deferredBad.clamp(null, null)).toThrow(RangeError);
 	});
 
 	it('exposes a lazy memoized .interval getter on TermSpan', () => {
