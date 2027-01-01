@@ -362,7 +362,6 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 			return created;
 		}
 
-
 		const resolvedOpts = {
 			...hostOptions,
 			...(isDefined(effectiveLocale) ? { locale: effectiveLocale } : {}),
