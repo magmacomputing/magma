@@ -190,30 +190,30 @@ export interface TempoPredicateRegistry {}
 
 /** Built-in relational and calendar state predicates exposed on `t.is` */
 export interface TempoBuiltinPredicates {
-	/** checks whether this `Tempo` is strictly earlier than `now` at the requested unit or options precision. */
-	before(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is strictly earlier than `other` (or `now` if omitted). */
-	before(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is strictly earlier than `now` at the requested unit, `#term` span, or options precision. */
+	before(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is strictly earlier than `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	before(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` is strictly later than `now` at the requested unit or options precision. */
-	after(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is strictly later than `other` (or `now` if omitted). */
-	after(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is strictly later than `now` at the requested unit, `#term` span, or options precision. */
+	after(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is strictly later than `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	after(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` matches `now` at the requested unit or options precision. */
-	same(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` matches `other` (or `now` if omitted). */
-	same(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` matches `now` at the requested unit, `#term` selector (span or `#term.<prop>`), or options precision. */
+	same(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` matches `other` (or `now` if omitted) at the requested unit or `#term` selector. */
+	same(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` is earlier than or equal to `now` at the requested unit or options precision. */
-	sameOrBefore(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is earlier than or equal to `other` (or `now` if omitted). */
-	sameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is earlier than or equal to `now` at the requested unit, `#term` span, or options precision. */
+	sameOrBefore(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is earlier than or equal to `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	sameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` is later than or equal to `now` at the requested unit or options precision. */
-	sameOrAfter(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is later than or equal to `other` (or `now` if omitted). */
-	sameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is later than or equal to `now` at the requested unit, `#term` span, or options precision. */
+	sameOrAfter(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is later than or equal to `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	sameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
 	/** checks whether this `Tempo` falls within an `Interval` or `{ start, end }` range. */
 	between(range: BetweenRange, unitOrOptions?: CompareUnit | BetweenOptions): boolean;

@@ -141,6 +141,24 @@ new Tempo('2000-01-01').is.before('year'); // → true
 
 All `t.is.*` predicates return `false` without throwing when `this` or any comparison operand is invalid.
 
+### Term Selectors (`#<term>` & `#<term>.<prop>`) {#term-selectors}
+
+When `TermModule` is registered, the relational predicates also accept `#<term>` selectors (matching any built-in or custom Term):
+
+- **`#<term>`** compares resolved half-open **`[start, end)` spans** (`epoch.ns`), so Q1 2026 and Q1 2027 are distinct occurrences — supported on `same`, `before`, `after`, `sameOrBefore`, and `sameOrAfter` (falls back to `key` equality on `same` for spanless terms).
+- **`#<term>.<prop>`** compares any single safe property (e.g. `#quarter.key`, `#season.label`, `#fiscal.year`) for **equality only** on `same()` (year-agnostic for `.key` / `.label`). Ordering operators (`before`, `after`, etc.) return `false` for `#<term>.<prop>` to avoid alphabetical traps (e.g. `'Autumn' < 'Spring' < 'Summer' < 'Winter'`).
+
+```typescript
+const q1_2026 = new Tempo('2026-01-15T00:00:00Z');
+const q2_2026 = new Tempo('2026-04-15T00:00:00Z');
+const q1_2027 = new Tempo('2027-01-31T00:00:00Z');
+
+q1_2026.is.before(q2_2026, '#quarter');    // → true  (span ordering)
+q1_2026.is.same(q1_2027, '#quarter');      // → false (different year/span)
+q1_2026.is.same(q1_2027, '#quarter.key');  // → true  ('Q1' === 'Q1')
+new Tempo().is.same('#quarter');           // → true  (compares against now)
+```
+
 ---
 
 ## Range Checks (`t.is.between` & `Tempo.enums.BOUNDS`) {#between-and-bounds}

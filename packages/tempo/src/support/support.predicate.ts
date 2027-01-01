@@ -1,4 +1,4 @@
-import { isFunction, isNotNullish, isNull, isNullish, isPlainObject, isSafeKey, isString, isUndefined } from '#library/assertion.library.js';
+import { isDefined, isFunction, isNotNullish, isNull, isNullish, isPlainObject, isSafeKey, isString, isUndefined } from '#library/assertion.library.js';
 import { ownEntries, ownKeys } from '#library/primitive.library.js';
 import { Interval } from '#library/scheduling/interval.class.js';
 
@@ -34,6 +34,9 @@ const isOptionOnlyBag = (val: unknown, allowed: Set<string>): boolean => {
 	const keys = ownKeys(val);
 	return keys.length > 0 && keys.every((k) => isString(k) && allowed.has(k));
 };
+
+const isTermSelector = (val: unknown): val is string =>
+	isString(val) && val.length > 1 && val.startsWith('#');
 
 /** @internal Comparator callback signature injected from `Tempo.#safeCompare`. */
 export type SafeCompareFn = (
@@ -78,22 +81,100 @@ export function createPredicates(
 		return safeCompare(host, tempo, otherOrUnit as t.DateTime | t.Options, unit);
 	};
 
+	const compareTermSame = (other: Tempo, selector: string): boolean => {
+		try {
+			const [termName, prop, ...rest] = selector.slice(1).split('.');
+			if (rest.length > 0 || !isSafeKey(termName) || (isDefined(prop) && !isSafeKey(prop)))
+				return false;
+			if (!isValid() || !other.isValid)
+				return false;
+			const termA = (tempo as any).term?.[termName];
+			const termB = (other as any).term?.[termName];
+			if (isNullish(termA) || isNullish(termB))
+				return false;
+			if (isDefined(prop)) {
+				const aVal = termA[prop];
+				const bVal = termB[prop];
+				if (isUndefined(aVal) || isUndefined(bVal) || isFunction(aVal) || isFunction(bVal))
+					return false;
+				if (host.isTempo(aVal) && host.isTempo(bVal))
+					return aVal.epoch.ns === bVal.epoch.ns;
+				return Object.is(aVal, bVal);
+			}
+			if (termA.span && termB.span)
+				return termA.span.start.epoch.ns === termB.span.start.epoch.ns && termA.span.end.epoch.ns === termB.span.end.epoch.ns;
+			if (isDefined(termA.key) && isDefined(termB.key))
+				return termA.key === termB.key;
+			return false;
+		} catch {
+			return false;
+		}
+	};
+
+	const compareTermSpanOrder = (otherOrUnit: unknown, unit: unknown): -1 | 0 | 1 | null => {
+		const isSingle = isUndefined(unit) && isTermSelector(otherOrUnit);
+		const selector = isSingle ? (otherOrUnit as string) : (isTermSelector(unit) ? unit : undefined);
+		if (!selector)
+			return null;
+		const termName = selector.slice(1);
+		// Ordering only applies to whole `#term` spans (reject `#term.<prop>` to avoid alphabetical traps)
+		if (termName.includes('.') || !isSafeKey(termName))
+			return null;
+		try {
+			const other = isSingle
+				? new host()
+				: (host.isTempo(otherOrUnit) ? otherOrUnit : new host(otherOrUnit as any));
+			if (!isValid() || !other.isValid)
+				return null;
+			const spanA = (tempo as any).term?.[termName]?.span;
+			const spanB = (other as any).term?.[termName]?.span;
+			if (!spanA || !spanB)
+				return null;
+			const aStart = spanA.start.epoch.ns;
+			const aEnd = spanA.end.epoch.ns;
+			const bStart = spanB.start.epoch.ns;
+			const bEnd = spanB.end.epoch.ns;
+			if (aStart === bStart && aEnd === bEnd) return 0;
+			if (aEnd <= bStart) return -1;
+			if (aStart >= bEnd) return 1;
+			return null;
+		} catch {
+			return null;
+		}
+	};
+
+	const cmpTermOrUnit = (otherOrUnit: unknown, unit: unknown): -1 | 0 | 1 | null => {
+		if ((isUndefined(unit) && isTermSelector(otherOrUnit)) || isTermSelector(unit))
+			return compareTermSpanOrder(otherOrUnit, unit);
+		return cmp(otherOrUnit as any, unit as any);
+	};
+
 	const api: Record<string, any> = {
-		before(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
-			return cmp(otherOrUnit, unit) === -1;
+		before(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
+			return cmpTermOrUnit(otherOrUnit, unit) === -1;
 		},
-		after(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
-			return cmp(otherOrUnit, unit) === 1;
+		after(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
+			return cmpTermOrUnit(otherOrUnit, unit) === 1;
 		},
-		same(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
-			return cmp(otherOrUnit, unit) === 0;
+		same(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
+			if (isUndefined(unit) && isTermSelector(otherOrUnit))
+				return compareTermSame(new host(), otherOrUnit);
+			if (isTermSelector(unit)) {
+				try {
+					const other = host.isTempo(otherOrUnit) ? otherOrUnit : new host(otherOrUnit as any);
+					return compareTermSame(other, unit);
+				} catch {
+					return false;
+				}
+			}
+			return cmp(otherOrUnit as any, unit as any) === 0;
 		},
-		sameOrBefore(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
-			const res = cmp(otherOrUnit, unit);
+		sameOrBefore(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
+			const res = cmpTermOrUnit(otherOrUnit, unit);
 			return res === -1 || res === 0;
 		},
-		sameOrAfter(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions, unit?: t.CompareUnit | t.CompareOptions): boolean {
-			const res = cmp(otherOrUnit, unit);
+		sameOrAfter(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
+			const res = cmpTermOrUnit(otherOrUnit, unit);
 			return res === 1 || res === 0;
 		},
 		between(

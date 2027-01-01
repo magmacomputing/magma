@@ -363,3 +363,23 @@ if (!parsed.isValid) {
 }
 ```
 
+### Cross-Timezone Meeting Planner & World Clock
+Project a meeting across timezones and generate lazy hourly slots without creating upfront arrays:
+
+```typescript
+import { Tempo, Interval } from 'tempo-kit';
+
+const sydney = new Tempo('2027-01-15T09:00:00', { timeZone: 'Australia/Sydney', locale: 'en-AU' });
+const london = sydney.set({ timeZone: 'Europe/London' });
+const ny     = sydney.set({ timeZone: 'America/New_York' });
+
+sydney.format('{www} {dd} {mmm} {hh}:{mi} ({tz})'); // → 'Fri 15 Jan 09:00 (Australia/Sydney)'
+london.format('{www} {dd} {mmm} {hh}:{mi} ({tz})'); // → 'Thu 14 Jan 22:00 (Europe/London)'
+ny.format('{www} {dd} {mmm} {hh}:{mi} ({tz})');     // → 'Thu 14 Jan 17:00 (America/New_York)'
+
+// Generate lazy hourly slots inside a half-open [start, end) window
+const end = new Tempo('2027-01-15T12:00:00', { timeZone: 'Australia/Sydney' });
+const slots = [...Interval.from(sydney, end).each({ hours: 1 })].map((s) => s.format('{hh}:{mi}'));
+// → ['09:00', '10:00', '11:00']
+```
+

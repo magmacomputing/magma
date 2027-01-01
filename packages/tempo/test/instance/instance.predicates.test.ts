@@ -359,4 +359,50 @@ describe('Tempo.enums.BOUNDS & t.is predicates', () => {
 			expect(new Tempo('2026-06-12T10:00:00Z', { locale: 'en-US' }).is.weekend()).toBe(false);
 		});
 	});
+
+	describe('Term selector comparisons (#term & #term.<prop>)', () => {
+		it('compares term spans with #term and single fields with #term.<prop>', () => {
+			const q1_2026_a = new Tempo('2026-01-15T00:00:00Z');
+			const q1_2026_b = new Tempo('2026-03-15T00:00:00Z');
+			const q2_2026 = new Tempo('2026-04-15T00:00:00Z');
+			const q1_2027 = new Tempo('2027-01-31T00:00:00Z');
+
+			// Span equality (same occurrence, including year)
+			expect(q1_2026_a.is.same(q1_2026_b, '#quarter')).toBe(true);
+			expect(q1_2026_a.is.same(q2_2026, '#quarter')).toBe(false);
+			expect(q1_2026_a.is.same(q1_2027, '#quarter')).toBe(false);
+
+			// Property equality (year-agnostic for .key / .label)
+			expect(q1_2026_a.is.same(q1_2027, '#quarter.key')).toBe(true);
+			expect(q1_2026_a.is.same(q2_2026, '#quarter.key')).toBe(false);
+
+			// Single-argument shorthand compares against now
+			expect(new Tempo().is.same('#quarter')).toBe(true);
+		});
+
+		it('supports span ordering with before/after/sameOr* and rejects #term.<prop>', () => {
+			const q1_2026 = new Tempo('2026-01-15T00:00:00Z');
+			const q1_2026_late = new Tempo('2026-03-15T00:00:00Z');
+			const q2_2026 = new Tempo('2026-04-15T00:00:00Z');
+
+			expect(q1_2026.is.before(q2_2026, '#quarter')).toBe(true);
+			expect(q2_2026.is.after(q1_2026, '#quarter')).toBe(true);
+			expect(q1_2026.is.before(q1_2026_late, '#quarter')).toBe(false);
+			expect(q1_2026.is.sameOrBefore(q1_2026_late, '#quarter')).toBe(true);
+			expect(q1_2026.is.sameOrAfter(q1_2026_late, '#quarter')).toBe(true);
+			expect(q2_2026.is.sameOrAfter(q1_2026, '#quarter')).toBe(true);
+			expect(q1_2026.is.sameOrBefore(q2_2026, '#quarter')).toBe(true);
+
+			// Ordering on #term.<prop> returns false to avoid alphabetical traps
+			expect(q1_2026.is.before(q2_2026, '#quarter.key')).toBe(false);
+			expect(q2_2026.is.after(q1_2026, '#quarter.key')).toBe(false);
+		});
+
+		it('returns false safely for unknown terms, missing props, or deep nested paths', () => {
+			const t = new Tempo('2026-01-15T00:00:00Z');
+			expect(t.is.same('#nonexistent')).toBe(false);
+			expect(t.is.same(t, '#quarter.missing')).toBe(false);
+			expect(t.is.same(t, '#quarter.span.remaining')).toBe(false);
+		});
+	});
 });
