@@ -49,4 +49,4 @@ export { init, extendState } from './support.init.js';
 export { TempoError } from './support.error.js';
 export { createCacheFacade } from './support.cache.js';
 export { createPredicates } from './support.predicate.js';
-export { compareTempo, safeCompareTempo, pickExtreme, clampTempo } from './support.compare.js';
+export { isOptionsObject, compareTempo, safeCompareTempo, pickExtreme, clampTempo } from './support.compare.js';

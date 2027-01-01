@@ -80,7 +80,7 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 		const parsed = RE_TZ_ANNOTATION.test(s)
 			? Temporal.ZonedDateTime.from(s)
 			: (RE_ISO_OFFSET.test(stripped)
-				? Temporal.Instant.from(stripped).toZonedDateTimeISO(tz)
+				? Temporal.Instant.from(s).toZonedDateTimeISO(tz)
 				: (s.includes('T')
 					? Temporal.PlainDateTime.from(s).toZonedDateTime(tz)
 					: Temporal.PlainDate.from(s).toZonedDateTime(tz)));
@@ -430,7 +430,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			return false;
 		for (const m of tmpl.matchAll(RE_FORMAT_BRACES)) {
 			const [tok] = m[1].split(':');
-			if (seen.has(tok) || !isSafeKey(tok) || !hasOwn(formats, tok))
+			if (seen.has(tok) || !isSafeKey(tok) || !hasOwn(formats, tok) || getCustomTokenFn(config, tok))
 				continue;
 			const nested = (formats as Record<string, unknown>)[tok];
 			if (!isString(nested))

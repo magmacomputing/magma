@@ -36,7 +36,7 @@ import { $Identity, $Discover, $LogConfig } from '#library/symbol.library.js';
 
 import { resolveMonthDay, setProperty, proto } from './support/support.util.js';
 import { datePattern } from './support/support.default.js';
-import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, compareTempo, safeCompareTempo, pickExtreme, clampTempo, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
+import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, isOptionsObject, compareTempo, safeCompareTempo, pickExtreme, clampTempo, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
 import type { createSandbox } from './module/module.sandbox.js';
 import * as t from './tempo.type.js';												// namespaced types (Tempo.*)
 
@@ -1884,26 +1884,6 @@ export class Tempo {
 			: [mappedTempo, options];
 	}
 
-}
-
-/** Check if we've been given a Tempo Options object */
-function isOptionsObject(arg: any): arg is t.Options {
-	if (!isPlainObject(arg)) return false;
-
-	const keys = ownKeys(arg);																// if it contains any 'mutation' keys, then it's not (just) an options object
-	if (keys.some(key => Enum.has(enums.MUTATION, key)))
-		return false;
-
-	// 2. If it contains any recognized Date/Time value keys (e.g. year, month, day, hours, minutes), it's likely an input value
-	if (keys.some(key => (Enum.has(enums.ZONED_DATE_TIME, key) && !Enum.has(enums.CONFIG, key)) || Enum.has(enums.DURATIONS, key)))
-		return false;
-
-	// 3. If it contains any recognized Config or Parse keys, it's definitely an options object
-	if (keys.some(key => Enum.has(enums.CONFIG, key) || Enum.has(enums.PARSE, key)))
-		return true;
-
-	// 4. Otherwise, it is a plain object (possibly empty), so we treat it as an options object
-	return true;
 }
 
 // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

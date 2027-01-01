@@ -13,10 +13,17 @@ import type * as t from '../tempo.type.js';
 
 type TimeZoneResolver = (host: typeof Tempo, state: any, tz: Temporal.TimeZoneLike) => string;
 
-function isOptionsObj(arg: unknown): arg is t.Options {
+/** @internal Checks whether `arg` is a `Tempo.Options` object rather than a date/time or duration value. */
+export function isOptionsObject(arg: unknown): arg is t.Options {
 	if (!isPlainObject(arg)) return false;
 	const keys = ownKeys(arg);
-	return !keys.some(key => Enum.has(enums.MUTATION, key));
+	if (keys.some(key => Enum.has(enums.MUTATION, key)))
+		return false;
+	if (keys.some(key => (Enum.has(enums.ZONED_DATE_TIME, key) && !Enum.has(enums.CONFIG, key)) || Enum.has(enums.DURATIONS, key)))
+		return false;
+	if (keys.some(key => Enum.has(enums.CONFIG, key) || Enum.has(enums.PARSE, key)))
+		return true;
+	return true;
 }
 
 function resolveCompareFrame(
@@ -91,7 +98,7 @@ function coerceCompareOperand(
 	const fallbackZone = frameZone ?? targetZone;
 	const fallbackCal = frameCal ?? (hasExplicitZone ? undefined : targetCal);
 
-	if (isOptionsObj(input)) {
+	if (isOptionsObject(input)) {
 		const tz = hasExplicitZone ? explicitZone : fallbackZone;
 		const cal = hasExplicitCal ? explicitCal : fallbackCal;
 		return new host({
@@ -235,7 +242,7 @@ export function pickExtreme(
 		return null;
 	const errorMsg = `Invalid date-time passed to Tempo.${direction < 0 ? 'min' : 'max'}().`;
 	const coerce = (val: t.DateTime | t.Options): Tempo => {
-		const operand = isOptionsObj(val) && hasOwn(val, 'value') ? val.value : val;
+		const operand = isOptionsObject(val) && hasOwn(val, 'value') ? val.value : val;
 		return resolveValidatedBound(host, val, operand, errorMsg, false)!;
 	};
 	let best = coerce(list[0]);
@@ -275,8 +282,8 @@ export function clampTempo(
 		if (err instanceof RangeError) throw err;
 		throw new RangeError('Cannot clamp an invalid Tempo date-time.', { cause: err });
 	}
-	const minIsWrapped = isOptionsObj(rawMin) && hasOwn(rawMin, 'value');
-	const maxIsWrapped = isOptionsObj(rawMax) && hasOwn(rawMax, 'value');
+	const minIsWrapped = isOptionsObject(rawMin) && hasOwn(rawMin, 'value');
+	const maxIsWrapped = isOptionsObject(rawMax) && hasOwn(rawMax, 'value');
 	const minOperand = minIsWrapped ? (rawMin as t.Options).value : rawMin;
 	const maxOperand = maxIsWrapped ? (rawMax as t.Options).value : rawMax;
 	let minT = resolveValidatedBound(host, rawMin, minOperand, 'Invalid minimum bound for Tempo.clamp().', !minIsWrapped);
