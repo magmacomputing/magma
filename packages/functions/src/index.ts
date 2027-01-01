@@ -4,6 +4,7 @@ export {
 	formatRelative,
 	formatDistanceToNow,
 	formatCalendar,
+	isMatch,
 	type FormatInput,
 	type FormatOptions,
 	type RelativeFormatOptions,
@@ -72,6 +73,8 @@ export {
 	min,
 	max,
 	clamp,
+	closestTo,
+	closestIndexTo,
 	type Bounds,
 	type CompareUnit,
 	type CompareOptions,
@@ -103,8 +106,12 @@ export {
 	scaleDuration,
 	multiplyDuration,
 	divideDuration,
+	intervalToDuration,
+	formatDuration,
 	type DurationInput,
 	type ScaleDurationOptions,
+	type IntervalToDurationOptions,
+	type FormatDurationOptions,
 } from './duration/index.js';
 
 // --- Celestial & Astro ---

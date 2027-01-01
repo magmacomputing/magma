@@ -1,11 +1,6 @@
-import { isNotNullish, isObject } from '../support/assert.js';
-import { coerceZonedDateTime, type DateInput } from '../support/temporal.js';
-
-function toZdtChecked(input: DateInput): Temporal.ZonedDateTime {
-	if (isObject(input) && 'isValid' in input && (input as any).isValid === false)
-		throw new RangeError('Invalid Tempo date-time passed to comparison bounds helper.');
-	return coerceZonedDateTime(input);
-}
+import { isNotNullish } from '../support/assert.js';
+import { toZdtChecked } from '../support/temporal.js';
+import type { DateInput } from '../support/temporal.js';
 
 function unwrapList(values: readonly (DateInput | readonly DateInput[])[]): readonly DateInput[] {
 	return (values.length === 1 && Array.isArray(values[0]) ? values[0] : values) as readonly DateInput[];
@@ -65,4 +60,57 @@ export function clamp(
 	if (lo && targetNs < lo.epochNanoseconds) return lo;
 	if (hi && targetNs > hi.epochNanoseconds) return hi;
 	return target;
+}
+
+/**
+ * Returns the index of the date-time in `dates` closest to `dateToCompare`
+ * using exact nanosecond distance, or `-1` when `dates` is empty.
+ * Ties resolve to the first matching element.
+ */
+export function closestIndexTo(
+	dateToCompare: DateInput,
+	dates: readonly DateInput[],
+): number {
+	const targetNs = toZdtChecked(dateToCompare).epochNanoseconds;
+	if (dates.length === 0)
+		return -1;
+	let bestIdx = 0;
+	let diff = toZdtChecked(dates[0]).epochNanoseconds - targetNs;
+	let bestDist = diff < 0n ? -diff : diff;
+	for (let i = 1; i < dates.length; i++) {
+		diff = toZdtChecked(dates[i]).epochNanoseconds - targetNs;
+		const dist = diff < 0n ? -diff : diff;
+		if (dist < bestDist) {
+			bestDist = dist;
+			bestIdx = i;
+		}
+	}
+	return bestIdx;
+}
+
+/**
+ * Returns the date-time in `dates` closest to `dateToCompare`
+ * using exact nanosecond distance, or `null` when `dates` is empty.
+ * Ties resolve to the first matching element.
+ */
+export function closestTo(
+	dateToCompare: DateInput,
+	dates: readonly DateInput[],
+): Temporal.ZonedDateTime | null {
+	const targetNs = toZdtChecked(dateToCompare).epochNanoseconds;
+	if (dates.length === 0)
+		return null;
+	let best = toZdtChecked(dates[0]);
+	let diff = best.epochNanoseconds - targetNs;
+	let bestDist = diff < 0n ? -diff : diff;
+	for (let i = 1; i < dates.length; i++) {
+		const curr = toZdtChecked(dates[i]);
+		diff = curr.epochNanoseconds - targetNs;
+		const dist = diff < 0n ? -diff : diff;
+		if (dist < bestDist) {
+			bestDist = dist;
+			best = curr;
+		}
+	}
+	return best;
 }

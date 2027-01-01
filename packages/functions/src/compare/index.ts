@@ -15,4 +15,4 @@ export {
 	type BetweenOptions,
 	type BetweenRange,
 } from './predicates.js';
-export { min, max, clamp } from './bounds.js';
+export { min, max, clamp, closestTo, closestIndexTo } from './bounds.js';

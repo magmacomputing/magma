@@ -367,3 +367,13 @@ export function toEpochMs(dateInput: unknown, fallbackMs = 0): number {
 	return isNotNullish(ms) ? ms : fallbackMs;
 }
 
+/**
+ * Coerces a `DateInput` to `Temporal.ZonedDateTime`, throwing a `RangeError`
+ * if a `Tempo`-like input reports `isValid === false`.
+ */
+export function toZdtChecked(input: DateInput, context?: string): Temporal.ZonedDateTime {
+	if (isObject(input) && 'isValid' in input && (input as any).isValid === false)
+		throw new RangeError(`Invalid Tempo date-time passed to ${context ?? 'helper'}.`);
+	return coerceZonedDateTime(input);
+}
+
