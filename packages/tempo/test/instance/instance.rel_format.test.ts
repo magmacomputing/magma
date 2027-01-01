@@ -70,6 +70,7 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 			registry: {
 				formats: {
 					clock: '{h12}:{mi}',
+					label: '{clock} {mer:upper}',
 				},
 			},
 		});
@@ -77,6 +78,8 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 		expect(t.format('Time: {clock}')).toMatch(/Time: 02:30pm/i);
 		// Explicit outer {mer} suppresses auto-meridiem inside nested preset
 		expect(t.format('{clock} {mer:upper}')).toBe('02:30 PM');
+		expect(t.format('label')).toBe('02:30 PM');
+		expect(t.format('{label}')).toBe('02:30 PM');
 	});
 
 	it('does not permanently memoize t.fmt.relDay across midnight', () => {
@@ -98,6 +101,13 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 			vi.setSystemTime(new Date('2026-06-16T00:01:00Z'));
 			expect(t.fmt.relDay).toBe('Yesterday');
 			expect(t.fmt.status).toBe('Yesterday');
+
+			// Also verify eager discovery (strict mode) does not memoize dynamic formats
+			vi.setSystemTime(new Date('2026-06-15T23:59:00Z'));
+			const strictT = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC', locale: 'en-US', mode: 'strict' });
+			expect(strictT.fmt.relDay).toBe('Today');
+			vi.setSystemTime(new Date('2026-06-16T00:01:00Z'));
+			expect(strictT.fmt.relDay).toBe('Yesterday');
 		} finally {
 			vi.useRealTimers();
 		}

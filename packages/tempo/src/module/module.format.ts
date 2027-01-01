@@ -436,7 +436,9 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 	if (isString(fmt) && formats && hasOwn(formats, fmt as string))
 		initialSeen.add(fmt as string);
 
-	const renderTemplate = (tmpl: string, seen: Set<string>): string => tmpl.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
+	const renderTemplate = (tmpl: string, seen: Set<string>, hasMeridiem: boolean): string => {
+		const nextHasMeridiem = hasMeridiem || tmpl.includes('{mer');
+		return tmpl.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
 		let [token, ...modifiers] = fullToken.split(':');
 		const normMods = modifiers.map(m => {
 			const lower = m.toLowerCase();
@@ -722,7 +724,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 					const nextSeen = new Set(seen);
 					nextSeen.add(token);
 					const nested = (formats as Record<string, string>)[token];
-					res = renderTemplate(outerHasMeridiem ? nested : applyAutoMeridiem(nested), nextSeen);
+					res = renderTemplate(nextHasMeridiem ? nested : applyAutoMeridiem(nested), nextSeen, nextHasMeridiem);
 				} else if (token.startsWith('#') && isTempo(obj)) {
 					const termName = token.slice(1).split('.')[0];
 					const plugin = findTermPlugin(termName, (obj.constructor as any)[$Internal]?.());
@@ -1038,8 +1040,9 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 
 		return res;
 	});
+	};
 
-	const result = renderTemplate(template, initialSeen);
+	const result = renderTemplate(template, initialSeen, outerHasMeridiem);
 	return result as any;
 }
 

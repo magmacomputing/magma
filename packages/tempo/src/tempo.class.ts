@@ -1560,23 +1560,7 @@ export class Tempo {
 					const allFormats = Object.assign({}, enums.FORMAT, this.#local.config.registry?.formats);
 					if (isNotNullish(allFormats[key])) {
 						// Do not permanently memoize now-relative presets, custom token suppliers, or formats referencing them
-						const customTokens = this.#local.config.registry?.tokens;
-						const isDynamicFormat = (fmtKey: string, seen = new Set<string>()): boolean => {
-							if (seen.has(fmtKey)) return false;
-							seen.add(fmtKey);
-							if (fmtKey === 'relDay' || fmtKey === 'relTime') return true;
-							if (customTokens && hasOwn(customTokens, fmtKey) && isFunction(customTokens[fmtKey])) return true;
-							const tmpl = allFormats[fmtKey];
-							if (!isString(tmpl)) return false;
-							for (const match of tmpl.matchAll(RE_FORMAT_TOKEN)) {
-								const tok = match[1];
-								if (tok === 'relDay' || tok === 'relTime') return true;
-								if (customTokens && hasOwn(customTokens, tok) && isFunction(customTokens[tok])) return true;
-								if (hasOwn(allFormats, tok) && isDynamicFormat(tok, seen)) return true;
-							}
-							return false;
-						};
-						return isDynamicFormat(key)
+						return this.#isDynamicFormat(allFormats, key)
 							? this.format(key as t.Format)
 							: this.#setLazy(target, key, () => this.format(key as t.Format))?.();
 					}
@@ -1631,6 +1615,23 @@ export class Tempo {
 		return (this.#Tempo[$Internal]?.()?.pluginsDb?.terms ?? getRuntime().state?.pluginsDb?.terms ?? []) as TermPlugin[];
 	}
 
+	#isDynamicFormat(allFormats: Record<string, any>, fmtKey: string, seen = new Set<string>()): boolean {
+		if (seen.has(fmtKey)) return false;
+		seen.add(fmtKey);
+		const customTokens = this.#local.config.registry?.tokens;
+		if (fmtKey === 'relDay' || fmtKey === 'relTime') return true;
+		if (customTokens && hasOwn(customTokens, fmtKey) && isFunction(customTokens[fmtKey])) return true;
+		const tmpl = allFormats[fmtKey];
+		if (!isString(tmpl)) return false;
+		for (const match of tmpl.matchAll(RE_FORMAT_TOKEN)) {
+			const tok = match[1];
+			if (tok === 'relDay' || tok === 'relTime') return true;
+			if (customTokens && hasOwn(customTokens, tok) && isFunction(customTokens[tok])) return true;
+			if (hasOwn(allFormats, tok) && this.#isDynamicFormat(allFormats, tok, seen)) return true;
+		}
+		return false;
+	}
+
 	#discover(host: Internal.DelegatorHost, target: any) {
 		if (!_lifecycle.ready) return;
 		switch (host) {
@@ -1638,7 +1639,13 @@ export class Tempo {
 				if (!ensureModule(this, 'FormatModule')) return;
 				const allFormats = Object.assign({}, enums.FORMAT, this.#local.config.registry?.formats);
 				ownKeys(allFormats).forEach(key => {
-					if (isString(key)) this.#setLazy(target, key, () => this.format(key as t.Format));
+					if (!isString(key)) return;
+					if (this.#isDynamicFormat(allFormats, key)) {
+						if (Reflect.isExtensible(target))
+							Object.defineProperty(target, key, { get: () => this.format(key as t.Format), enumerable: true, configurable: true });
+					} else {
+						this.#setLazy(target, key, () => this.format(key as t.Format));
+					}
 				});
 				break;
 			}
