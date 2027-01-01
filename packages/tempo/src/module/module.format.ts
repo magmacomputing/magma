@@ -62,6 +62,67 @@ function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => 
 	return hasOwn(customTokens, token) && isFunction(fn) ? fn : undefined;
 }
 
+function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Temporal.ZonedDateTime {
+	if (isNullish(rawAnchor))
+		return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isTempo(rawAnchor))
+		return (rawAnchor as any).toDateTime();
+	if (isZonedDateTime(rawAnchor))
+		return rawAnchor as Temporal.ZonedDateTime;
+	if (isInstant(rawAnchor))
+		return (rawAnchor as Temporal.Instant).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isString(rawAnchor)) {
+		const s = rawAnchor as string;
+		const parsed = s.includes('[')
+			? Temporal.ZonedDateTime.from(s)
+			: (s.includes('T')
+				? Temporal.PlainDateTime.from(s).toZonedDateTime(tz)
+				: Temporal.PlainDate.from(s).toZonedDateTime(tz));
+		return parsed.withCalendar(fallbackZdt.calendarId);
+	}
+	if (isPlainDateTime(rawAnchor) || isPlainDate(rawAnchor))
+		return (rawAnchor as any).toZonedDateTime(tz).withCalendar(fallbackZdt.calendarId);
+	return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+}
+
+function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string, includeTime: boolean): string {
+	const locale = canonicalLocales(config?.locale)[0] ?? 'en';
+	const anchorZdt = resolveAnchorZdt(config?.anchor, zdt, tz);
+	const targetDay = zdt.toPlainDate();
+	const baseDay = anchorZdt.withTimeZone(zdt.timeZoneId).toPlainDate().withCalendar(zdt.calendarId);
+	const delta = baseDay.until(targetDay, { largestUnit: 'days' }).days;
+
+	if (Math.abs(delta) >= 7) {
+		return getDTF(locale, {
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+			timeZone: zdt.timeZoneId,
+		}).format(zdt.epochMilliseconds);
+	}
+
+	let dayLabel: string;
+	if (delta >= -1 && delta <= 1) {
+		const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+		dayLabel = toTitleCase(rtf.format(delta, 'day'));
+	} else {
+		const weekday = getDTF(locale, {
+			weekday: 'long',
+			timeZone: zdt.timeZoneId,
+		}).format(zdt.epochMilliseconds);
+		dayLabel = delta < 0 ? `Last ${weekday}` : weekday;
+	}
+
+	if (!includeTime)
+		return dayLabel;
+
+	const timeStr = getDTF(locale, {
+		timeStyle: 'short',
+		timeZone: zdt.timeZoneId,
+	}).format(zdt.epochMilliseconds);
+	return `${dayLabel} at ${timeStr}`;
+}
+
 /**
  * Resolves dot-delimited namespace tokens (e.g. '{geo.city}', '{custom.tag.name}')
  * against a Tempo instance with safety guards and graceful fallback.
@@ -349,7 +410,11 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		: getISOWeekOfYear(zdt)));
 	const getLocaleWeek = () => (localeWeek ??= getLocaleWeekOfYear(zdt, li));
 
-	const result = template.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
+	const initialSeen = new Set<string>();
+	if (isString(fmt) && formats && hasOwn(formats, fmt as string))
+		initialSeen.add(fmt as string);
+
+	const renderTemplate = (tmpl: string, seen: Set<string>): string => tmpl.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
 		let [token, ...modifiers] = fullToken.split(':');
 		const normMods = modifiers.map(m => {
 			const lower = m.toLowerCase();
@@ -562,6 +627,20 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			}
 			case 'tz': res = zdt.timeZoneId; break;
 			case 'cal': res = zdt.calendarId; break;
+			case 'relDay': {
+				const customRelDay = getCustomTokenFn(config, token);
+				res = customRelDay
+					? customRelDay(zdt, { modifiers, config })
+					: formatRelativeDay(zdt, config, tz, false);
+				break;
+			}
+			case 'relTime': {
+				const customRelTime = getCustomTokenFn(config, token);
+				res = customRelTime
+					? customRelTime(zdt, { modifiers, config })
+					: formatRelativeDay(zdt, config, tz, true);
+				break;
+			}
 			case 'locale': {
 				const customLocale = getCustomTokenFn(config, token);
 				if (customLocale) {
@@ -617,6 +696,10 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				const customTokenFn = getCustomTokenFn(config, token);
 				if (customTokenFn) {
 					res = customTokenFn(zdt, { modifiers, config });
+				} else if (formats && isSafeKey(token) && hasOwn(formats, token) && isString((formats as Record<string, unknown>)[token]) && !seen.has(token)) {
+					const nextSeen = new Set(seen);
+					nextSeen.add(token);
+					res = renderTemplate((formats as Record<string, string>)[token], nextSeen);
 				} else if (token.startsWith('#') && isTempo(obj)) {
 					const termName = token.slice(1).split('.')[0];
 					const plugin = findTermPlugin(termName, (obj.constructor as any)[$Internal]?.());
@@ -933,6 +1016,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		return res;
 	});
 
+	const result = renderTemplate(template, initialSeen);
 	return result as any;
 }
 

@@ -3,9 +3,11 @@ export {
 	format,
 	formatRelative,
 	formatDistanceToNow,
+	formatCalendar,
 	type FormatInput,
 	type FormatOptions,
 	type RelativeFormatOptions,
+	type CalendarFormatOptions,
 } from './format/index.js';
 
 // --- Business ---

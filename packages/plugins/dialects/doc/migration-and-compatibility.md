@@ -202,3 +202,32 @@ While `@tempo-kit/plugin-dialects` is highly optimized with an internal compiled
 1. **Phase 1 (Immediate)**: Install `@tempo-kit/plugin-dialects`. Keep existing format strings untouched using `t.format(mask, { dialect })`, `t.toFormat()`, and `Tempo.fromFormat()`.
 2. **Phase 2 (Automated Audit)**: Run `Tempo.dialects.explain()` across your format strings to generate native `{token}` equivalents.
 3. **Phase 3 (Optimization)**: Transition critical hot-paths and high-throughput logging routines to native Tempo format patterns for peak throughput.
+
+---
+
+## Quick Luxon → Tempo / `Temporal` Mapping
+
+Tempo intentionally keeps core free of duplicate Luxon synonyms — use these direct equivalents:
+
+| Luxon | Tempo / Native `Temporal` |
+| --- | --- |
+| `dur.shiftTo('hours', 'minutes')` | `dur.round({ largestUnit: 'hours', smallestUnit: 'minutes', relativeTo })` (or `dur.balance()`) |
+| `dur.toHuman()` | `dur.format()` |
+| `dt.toRelative()` / `dt.toRelativeCalendar()` | `t.since(base, { rtfStyle: 'long', rtfNumeric: 'auto' })` / `t.since(base, { calendarUnit: 'day' })` |
+| `dt.toSQL()` | `t.format('{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}')` |
+| `dt.toHTTP()` | `new Date(t.epoch.ms).toUTCString()` |
+| `dt.toRFC2822()` | `t.dialects.php('r')` (or register a custom format in `Tempo.init({ registry: { formats } })`) |
+| `DateTime.min(...)` / `DateTime.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` |
+| `dt.invalidReason` / `dt.invalidExplanation` | `t.error?.reason` / `t.error?.explanation` |
+
+---
+
+## Quick Day.js → Tempo / `tempo-fns` Mapping
+
+| Day.js | Tempo / `tempo-fns` |
+| --- | --- |
+| `d.fromNow()` / `d.toNow()` | `formatDistanceToNow(d)` (`tempo-fns`) or `t.since(unit \| { calendarUnit })` |
+| `d.from(other)` | `formatRelative(d, other)` (`tempo-fns`) or `t.since(other, unit \| { calendarUnit })` |
+| `d.calendar(ref?)` | `t.fmt.relTime` / `t.format('{relTime}', { anchor: ref })` or `formatCalendar(d, ref)` (`tempo-fns`) |
+| `d.format('YYYY-MM-DD')` | `t.format('{yyyy}-{mm}-{dd}')` (or install `@tempo-kit/plugin-dialects` for `YYYY-MM-DD`) |
+| `dayjs.min(...)` / `dayjs.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` (or `min`/`max`/`clamp` from `tempo-fns`) |

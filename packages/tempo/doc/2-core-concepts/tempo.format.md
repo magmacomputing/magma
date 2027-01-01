@@ -64,6 +64,35 @@ const t = new Tempo('2026-10-24');
 console.log(t.format('fancy')); // October the 24th day of 2026
 ```
 
+Named presets can also be composed inside braced templates (with modifiers applied to the final expanded string):
+
+```typescript
+const t = new Tempo('2027-01-01T08:32:09Z', { timeZone: 'UTC' });
+console.log(t.format('At {weekTime} ({tz})')); // At Fri, 2027-Jan-01 08:32:09 (UTC)
+console.log(t.format('{weekTime:upper}'));     // FRI, 2027-JAN-01 08:32:09
+```
+
+*(Built-in tokens such as `{time}` and custom `registry.tokens` functions take precedence over `FORMAT` presets. Circular preset references are guarded and left unexpanded.)*
+
+### Relative Day & Calendar Tokens (`{relDay}`, `{relTime}`)
+For chat feeds, notifications, and activity logs, Tempo provides two `Intl`-native tokens and matching `t.fmt.*` presets — defaulting to `now` as the anchor and accepting `{ anchor }` in `.format()` options:
+
+| Token | Preset | Within ±1 day | ±2 to ±6 days | `\|delta\| ≥ 7` days |
+| :--- | :--- | :--- | :--- | :--- |
+| `{relDay}` | `t.fmt.relDay` | `Today`, `Yesterday`, `Tomorrow` | `Friday`, `Last Friday` | Locale-aware date (`20/05/2027` in `en-AU`, `05/20/2027` in `en-US`) |
+| `{relTime}` | `t.fmt.relTime` | `Today at 2:30 PM` | `Last Friday at 8:00 AM` | Locale-aware date (clock time omitted) |
+
+```typescript
+const anchor = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
+const t = new Tempo('2026-06-15T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' });
+
+t.format('{relDay}', { anchor });                // "Today"
+t.format('{relTime}', { anchor });               // "Today at 2:30 PM"
+t.format('{relDay:upper} · {hh}:{mi}', { anchor }); // "TODAY · 14:30"
+```
+
+To replace `{relDay}` or `{relTime}` with custom formatting logic, register a supplier **function** `(zdt, { modifiers, config }) => string` under `registry.tokens` (string values in `registry.tokens` are ignored; avoid calling `.format('{relDay}')` recursively inside its own handler).
+
 ---
 
 ## 🧩 Modularity: Lite vs. Full

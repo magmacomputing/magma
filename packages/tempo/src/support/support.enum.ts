@@ -125,6 +125,8 @@ export const DEFAULTS = {
 		/** useful for sorting date order */										yearMonthDay: '{ymd}',
 		/** just Date portion */																date: '{yyyy}-{mm}-{dd}',
 		/** just Time portion */																time: '{hh}:{mi}:{ss}',
+		/** relative day label (e.g. Today, Yesterday, date) */	relDay: '{relDay}',
+		/** relative day and time (e.g. Today at 2:30 PM) */		relTime: '{relTime}',
 	},
 	/** @deprecated Use `null` (for unbounded `Interval` boundaries) or `±Infinity` (for numeric comparisons); scheduled for removal in v6.0.0. */
 	LIMIT: {

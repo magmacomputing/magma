@@ -35,3 +35,9 @@ For features and architectural investigations targeted beyond the initial v5.0 G
   - Keep `Interval` and `TermSpan` strictly half-open `'[)'` (matching Luxon, Joda-Time, and ThreeTen-Extra) so `abuts()`, `union()`, `intersection()`, `each()`, `splitBy()`, and `clamp()` avoid a 4×4 mixed-bounds matrix.
   - If inclusive/open membership checks on an `Interval` come up in real use, add an optional parameter to `contains()` only (e.g., `interval.contains(point, bounds = '[)')`) reusing the existing `BOUNDS` enum (`'[)' | '[]' | '()' | '(]'`) with zero extra state on `Interval`.
 
+* **No-Arg `t.since()` Default Return (`v6.0.0`)** *(Decided for v6)*:
+  - Currently, calling `t.since()` / `t.since(other)` without a unit or `{ calendarUnit }` returns an ISO duration string (e.g. `'PT0S'`, `'PT2H14M'`), which overlaps with `t.until().iso` and creates a mild expectation mismatch when `.since()` is positioned as the human-readable counterpart to `.until()`.
+  - Changing the default return of `t.since()` is a **SemVer breaking change** for `v5.x` (existing tests assert `expect(t.since(t)).toBe('PT0S')`), so keep ISO as-is in `v5.x` (no global ISO-vs-prose toggle).
+  - For **`v6.0.0`**, change the default no-arg output of `t.since()` to an `Intl.RelativeTimeFormat` auto-unit relative-time string (matching `tempo-fns` `formatRelative()` / `formatDistanceToNow()`), controlled by the existing `config.intl.relativeTimeFormat` settings (`style`, `numeric`, `locale`).
+
+

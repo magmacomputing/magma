@@ -1,0 +1,70 @@
+import { Tempo } from '../../src/tempo.index.js';
+
+describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
+	const anchor = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
+
+	it('formats {relDay} relative to { anchor } across all day buckets', () => {
+		expect(new Tempo('2026-06-15T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' }).format('{relDay}', { anchor })).toBe('Today');
+		expect(new Tempo('2026-06-14T09:00:00Z', { timeZone: 'UTC', locale: 'en-US' }).format('{relDay}', { anchor })).toBe('Yesterday');
+		expect(new Tempo('2026-06-16T16:15:00Z', { timeZone: 'UTC', locale: 'en-US' }).format('{relDay}', { anchor })).toBe('Tomorrow');
+		expect(new Tempo('2026-06-12T08:00:00Z', { timeZone: 'UTC', locale: 'en-US' }).format('{relDay}', { anchor })).toBe('Last Friday');
+		expect(new Tempo('2026-06-19T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' }).format('{relDay}', { anchor })).toBe('Friday');
+		expect(new Tempo('2026-06-25T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' }).format('{relDay}', { anchor })).toBe('06/25/2026');
+	});
+
+	it('formats {relTime} with localized clock time within ±6 days and date-only at ≥ 7 days', () => {
+		const sameDay = new Tempo('2026-06-15T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' });
+		expect(sameDay.format('{relTime}', { anchor })).toMatch(/^Today at 2:30\sPM$/);
+		expect(sameDay.format('relTime', { anchor })).toMatch(/^Today at 2:30\sPM$/);
+
+		const far = new Tempo('2026-06-25T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' });
+		expect(far.format('{relTime}', { anchor })).toBe('06/25/2026');
+	});
+
+	it('exposes t.fmt.relDay and t.fmt.relTime presets anchored to now', () => {
+		const now = new Tempo();
+		expect(now.fmt.relDay).toBe('Today');
+		expect(now.fmt.relTime).toMatch(/^Today at /);
+	});
+
+	it('composes {relDay} inside custom templates and applies modifiers', () => {
+		const t = new Tempo('2026-06-15T14:30:00Z', { timeZone: 'UTC', locale: 'en-US' });
+		expect(t.format('{relDay:upper} · {hh}:{mi}', { anchor })).toBe('TODAY · 14:30');
+	});
+
+	it('expands FORMAT presets inside braces while preserving existing token precedence', () => {
+		const t = new Tempo('2027-01-01T08:32:09Z', { timeZone: 'UTC' });
+		expect(t.format('{weekTime}')).toBe(t.format('weekTime'));
+		expect(t.format('At {weekTime} ({tz})')).toBe('At Fri, 2027-Jan-01 08:32:09 (UTC)');
+		expect(t.format('{weekTime:upper}')).toBe('FRI, 2027-JAN-01 08:32:09');
+		// Existing {time} token takes precedence over enums.FORMAT.time
+		expect(t.format('{time}')).toBe('08:32:09');
+	});
+
+	it('guards against circular references in custom registry.formats', () => {
+		const t = new Tempo('2027-01-01T08:32:09Z', {
+			timeZone: 'UTC',
+			registry: {
+				formats: {
+					loopA: '{loopB}',
+					loopB: '{loopA}',
+				},
+			},
+		});
+		expect(t.format('{loopA}')).toBe('{loopA}');
+	});
+
+	it('allows overriding {relDay} / {relTime} via registry.tokens', () => {
+		const t = new Tempo('2026-06-15T14:30:00Z', {
+			timeZone: 'UTC',
+			registry: {
+				tokens: {
+					relDay: () => 'CustomDay',
+					relTime: () => 'CustomTime',
+				},
+			},
+		});
+		expect(t.format('{relDay}', { anchor })).toBe('CustomDay');
+		expect(t.format('{relTime}', { anchor })).toBe('CustomTime');
+	});
+});
