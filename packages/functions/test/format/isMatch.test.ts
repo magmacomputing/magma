@@ -20,6 +20,9 @@ describe('tempo-fns isMatch', () => {
 		// Conflicting repeated fields cannot overwrite an invalid earlier capture
 		expect(isMatch('99:12', 'hh:hh')).toBe(false);
 		expect(isMatch('12:12', 'hh:hh')).toBe(true);
+		// Conflicting yyyy and yy must be rejected
+		expect(isMatch('2024-23-02-29', 'yyyy-yy-mm-dd')).toBe(false);
+		expect(isMatch('2024-24-02-29', 'yyyy-yy-mm-dd')).toBe(true);
 	});
 
 	it('rejects partial matches, wrong separators, and empty patterns', () => {

@@ -74,6 +74,7 @@ export function isMatch(value: string, pattern: string): boolean {
 	if (isDefined(second) && (second < 0 || second > 59)) return false;
 	if (isDefined(millisecond) && (millisecond < 0 || millisecond > 999)) return false;
 	if (isDefined(month) && (month < 1 || month > 12)) return false;
+	if (isDefined(year) && isDefined(year2) && year % 100 !== year2) return false;
 
 	if (isDefined(month) && isDefined(day)) {
 		// Use leap year 2024 as fallback when no year token is present so '02-29' validates

@@ -1,4 +1,4 @@
-import { Tempo, Interval } from '../../src/tempo.index.js';
+import { Tempo, Interval } from '#tempo';
 
 describe('Interval.from & interval.clamp', () => {
 	it('creates an Interval via Interval.from() matching new Interval()', () => {
@@ -87,6 +87,11 @@ describe('Tempo.min / Tempo.max / t.clamp', () => {
 		expect(() => Tempo.max(new Date(NaN))).toThrow(RangeError);
 		expect(() => t2.clamp(new Date(NaN), t3)).toThrow(RangeError);
 		expect(() => t2.clamp(t1, new Date(NaN))).toThrow(RangeError);
+		const bad = new Tempo('broken', { catch: true, silent: true });
+		expect(() => Tempo.min({ value: bad })).toThrow(RangeError);
+		expect(() => Tempo.max({ value: bad })).toThrow(RangeError);
+		expect(() => t2.clamp({ value: bad }, t3)).toThrow(RangeError);
+		expect(() => t2.clamp(t1, { value: bad })).toThrow(RangeError);
 	});
 
 	it('exposes a lazy memoized .interval getter on TermSpan', () => {
