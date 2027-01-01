@@ -137,7 +137,7 @@ export function deepFreeze<const T extends object>(obj: T, options?: { skip?: We
 	const skip = (options instanceof WeakSet) ? options : (options?.skip ?? EMPTY_SKIP);
 
 	// Functions are skipped (e.g. memoizers/spies); freeze any attached metadata object directly if needed.
-	if (isPrimitive(obj) || isFunction(obj) || seen.has(obj) || skip.has(obj))
+	if (isPrimitive(obj) || typeof obj === 'function' || seen.has(obj) || skip.has(obj))
 		return obj as Secure<T>;
 
 	if (obj instanceof Date || obj instanceof RegExp || obj instanceof Error || obj instanceof Map || obj instanceof Set || obj instanceof Promise)

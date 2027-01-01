@@ -352,13 +352,15 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 			const cached = cache.get(key);
 			if (cached)
 				return cached;
-			const created = new Host(resZdt, hostOptions) as Tempo;
+			const resolvedOpts = isDefined(effectiveLocale) ? { ...hostOptions, locale: effectiveLocale } : hostOptions;
+			const created = new Host(resZdt, resolvedOpts) as Tempo;
 			cache.set(key, created);
 			return created;
 		}
 
 
-		return new Host(resZdt, hostOptions);
+		const resolvedOpts = isDefined(effectiveLocale) ? { ...hostOptions, locale: effectiveLocale } : hostOptions;
+		return new Host(resZdt, resolvedOpts);
 	};
 
 	const hasSpans = list.some(r => r.span && (r.span.start !== undefined || r.span.end !== undefined));

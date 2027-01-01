@@ -375,6 +375,12 @@ export interface TempoFormatTokens {
 	ts: true; tz: true; cal: true; locale: true; sphere: true; iso: true;
 	// ── specialized tokens & counters ─────────────────
 	dim: true; diy: true; jj: true;
+	// ── relative day/time tokens ──────────────────────
+	relDay: true; relTime: true;
+	// ── built-in FORMAT presets (composable in braces) ─
+	display: true; weekDate: true; weekTime: true; weekStamp: true;
+	dayMonth: true; dayDate: true; dayTime: true; logStamp: true;
+	sortTime: true; yearWeek: true; yearMonth: true; yearMonthDay: true; date: true;
 }
 
 /** All statically-known base token names (derived from TempoFormatTokens). */

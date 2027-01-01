@@ -56,6 +56,7 @@ const RE_HASH_PREFIX = /^#/;
 const RE_COLON = /:/g;
 const RE_ISO_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
 const RE_TZ_ANNOTATION = /\[!?[^=\]]+\]/;
+const RE_CAL_ANNOTATION = /\[!?[^=\]]+=[^\]]+\]/g;
 
 function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => any) | undefined {
 	const customTokens = config?.registry?.tokens;
@@ -75,10 +76,11 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 		return (rawAnchor as Temporal.Instant).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	if (isString(rawAnchor)) {
 		const s = rawAnchor as string;
+		const stripped = s.replace(RE_CAL_ANNOTATION, '');
 		const parsed = RE_TZ_ANNOTATION.test(s)
 			? Temporal.ZonedDateTime.from(s)
-			: (RE_ISO_OFFSET.test(s)
-				? Temporal.Instant.from(s).toZonedDateTimeISO(tz)
+			: (RE_ISO_OFFSET.test(stripped)
+				? Temporal.Instant.from(stripped).toZonedDateTimeISO(tz)
 				: (s.includes('T')
 					? Temporal.PlainDateTime.from(s).toZonedDateTime(tz)
 					: Temporal.PlainDate.from(s).toZonedDateTime(tz)));
@@ -421,8 +423,27 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		}
 		return tmpl;
 	};
-	const outerHasMeridiem = template.includes('{mer');
-	template = applyAutoMeridiem(template);
+	const hasExplicitMeridiem = (tmpl: string, seen = new Set<string>()): boolean => {
+		if (tmpl.includes('{mer'))
+			return true;
+		if (!formats)
+			return false;
+		for (const m of tmpl.matchAll(RE_FORMAT_BRACES)) {
+			const [tok] = m[1].split(':');
+			if (seen.has(tok) || !isSafeKey(tok) || !hasOwn(formats, tok))
+				continue;
+			const nested = (formats as Record<string, unknown>)[tok];
+			if (!isString(nested))
+				continue;
+			const nextSeen = new Set(seen);
+			nextSeen.add(tok);
+			if (hasExplicitMeridiem(nested, nextSeen))
+				return true;
+		}
+		return false;
+	};
+	const outerHasMeridiem = hasExplicitMeridiem(template);
+	template = outerHasMeridiem ? template : applyAutoMeridiem(template);
 
 	const li = getLI(canonicalLocales(config?.locale)[0]);
 	let isoWeek: { weekOfYear: number; yearOfWeek: number } | undefined;
@@ -723,7 +744,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 					const nextSeen = new Set(seen);
 					nextSeen.add(token);
 					const nested = (formats as Record<string, string>)[token];
-					const nextHasMeridiem = hasMeridiem || nested.includes('{mer');
+					const nextHasMeridiem = hasMeridiem || hasExplicitMeridiem(nested, nextSeen);
 					res = renderTemplate(hasMeridiem ? nested : applyAutoMeridiem(nested), nextSeen, nextHasMeridiem);
 				} else if (token.startsWith('#') && isTempo(obj)) {
 					const termName = token.slice(1).split('.')[0];
