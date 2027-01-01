@@ -88,6 +88,10 @@ export function createPredicates(
 		if (Array.isArray(terms)) {
 			const lower = termName.toLowerCase();
 			const plugin = terms.find((p: any) =>
+				p.key === termName
+				|| p.scope === termName
+				|| (Array.isArray(p.aliases) && p.aliases.includes(termName)),
+			) ?? terms.find((p: any) =>
 				p.key?.toLowerCase() === lower
 				|| p.scope?.toLowerCase() === lower
 				|| (Array.isArray(p.aliases) && p.aliases.some((a: string) => a.toLowerCase() === lower)),
