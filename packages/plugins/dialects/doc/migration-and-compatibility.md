@@ -211,10 +211,10 @@ Tempo intentionally keeps core free of duplicate Luxon synonyms — use these di
 
 | Luxon | Tempo / Native `Temporal` |
 | --- | --- |
-| `dur.shiftTo('hours', 'minutes')` | `Temporal.Duration.from(dur.iso).round({ largestUnit: 'hours', smallestUnit: 'minutes', relativeTo })` *(or `dur.balance({ largestUnit: 'hours', relativeTo })`; `balance()` defaults to `largestUnit: 'year'` and requires `relativeTo` unless `nominal: true`)* |
+| `dur.shiftTo('hours', 'minutes')` | `Temporal.Duration.from(dur.iso).round({ largestUnit: 'hours', relativeTo })` *(Temporal keeps smaller integer units instead of fractional minutes; omit `smallestUnit` to avoid rounding. Or `dur.balance({ largestUnit: 'hours', relativeTo })`; `balance()` defaults to `largestUnit: 'year'` and requires `relativeTo` unless `nominal: true`)* |
 | `dur.toHuman()` | `dur.format()` |
 | `dt.toRelative()` / `dt.toRelativeCalendar()` | `formatRelative(t, base, { style: 'long', numeric: 'auto' })` / `t.since(base, { calendarUnit: 'day' })` *(or `formatRelative(t, base, { calendarUnit: 'day' })`)* |
-| `dt.toSQL()` | `t.format('{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}')` |
+| `dt.toSQL()` | `t.format('{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}.{ms} {tz:offset}')` *(or `{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}` for a seconds-only, offset-free SQL string)* |
 | `dt.toHTTP()` | `new Date(t.epoch.ms).toUTCString()` |
 | `dt.toRFC2822()` | `t.dialects.php('r')` (or register a custom format in `Tempo.init({ registry: { formats } })`) |
 | `DateTime.min(...)` / `DateTime.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` |

@@ -54,7 +54,8 @@ const RE_FORMAT_BRACES = new RegExp(Match.formatBraces.source, 'g');
 const RE_DOT = /\./g;
 const RE_HASH_PREFIX = /^#/;
 const RE_COLON = /:/g;
-const RE_ISO_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+const RE_ISO_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
+const RE_TZ_ANNOTATION = /\[!?[^=\]]+\]/;
 
 function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => any) | undefined {
 	const customTokens = config?.registry?.tokens;
@@ -74,7 +75,7 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 		return (rawAnchor as Temporal.Instant).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	if (isString(rawAnchor)) {
 		const s = rawAnchor as string;
-		const parsed = s.includes('[')
+		const parsed = RE_TZ_ANNOTATION.test(s)
 			? Temporal.ZonedDateTime.from(s)
 			: (RE_ISO_OFFSET.test(s)
 				? Temporal.Instant.from(s).toZonedDateTimeISO(tz)
@@ -101,6 +102,7 @@ function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string,
 			month: '2-digit',
 			day: '2-digit',
 			timeZone: zdt.timeZoneId,
+			calendar: zdt.calendarId,
 		}).format(zdt.epochMilliseconds);
 	}
 
@@ -419,6 +421,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		}
 		return tmpl;
 	};
+	const outerHasMeridiem = template.includes('{mer');
 	template = applyAutoMeridiem(template);
 
 	const li = getLI(canonicalLocales(config?.locale)[0]);
@@ -718,7 +721,8 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				} else if (formats && isSafeKey(token) && hasOwn(formats, token) && isString((formats as Record<string, unknown>)[token]) && !seen.has(token)) {
 					const nextSeen = new Set(seen);
 					nextSeen.add(token);
-					res = renderTemplate(applyAutoMeridiem((formats as Record<string, string>)[token]), nextSeen);
+					const nested = (formats as Record<string, string>)[token];
+					res = renderTemplate(outerHasMeridiem ? nested : applyAutoMeridiem(nested), nextSeen);
 				} else if (token.startsWith('#') && isTempo(obj)) {
 					const termName = token.slice(1).split('.')[0];
 					const plugin = findTermPlugin(termName, (obj.constructor as any)[$Internal]?.());

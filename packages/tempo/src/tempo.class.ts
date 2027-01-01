@@ -85,6 +85,7 @@ let _global = {} as Internal.State;
 let _usrCount = 0;
 
 const RE_ISO_INSTANT_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
+const RE_FORMAT_TOKEN = /\{([^}:]+)(?::[^}]*)?\}/g;
 
 /**
  * A powerful wrapper around `Temporal.ZonedDateTime` for flexible parsing and intuitive manipulation of date-time objects.
@@ -1558,10 +1559,24 @@ export class Tempo {
 					if (!ensureModule(this, 'FormatModule')) return undefined;
 					const allFormats = Object.assign({}, enums.FORMAT, this.#local.config.registry?.formats);
 					if (isNotNullish(allFormats[key])) {
-						// Do not permanently memoize now-relative presets or custom token suppliers
+						// Do not permanently memoize now-relative presets, custom token suppliers, or formats referencing them
 						const customTokens = this.#local.config.registry?.tokens;
-						const isDynamic = key === 'relDay' || key === 'relTime' || (customTokens && hasOwn(customTokens, key) && isFunction(customTokens[key]));
-						return isDynamic
+						const isDynamicFormat = (fmtKey: string, seen = new Set<string>()): boolean => {
+							if (seen.has(fmtKey)) return false;
+							seen.add(fmtKey);
+							if (fmtKey === 'relDay' || fmtKey === 'relTime') return true;
+							if (customTokens && hasOwn(customTokens, fmtKey) && isFunction(customTokens[fmtKey])) return true;
+							const tmpl = allFormats[fmtKey];
+							if (!isString(tmpl)) return false;
+							for (const match of tmpl.matchAll(RE_FORMAT_TOKEN)) {
+								const tok = match[1];
+								if (tok === 'relDay' || tok === 'relTime') return true;
+								if (customTokens && hasOwn(customTokens, tok) && isFunction(customTokens[tok])) return true;
+								if (hasOwn(allFormats, tok) && isDynamicFormat(tok, seen)) return true;
+							}
+							return false;
+						};
+						return isDynamicFormat(key)
 							? this.format(key as t.Format)
 							: this.#setLazy(target, key, () => this.format(key as t.Format))?.();
 					}

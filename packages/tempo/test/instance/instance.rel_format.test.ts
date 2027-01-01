@@ -56,9 +56,12 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 
 	it('preserves instant semantics for offset-bearing anchor strings', () => {
 		const t = new Tempo('2026-06-16T01:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
-		// 2026-06-15T23:00:00-02:00 is 2026-06-16T01:00:00Z (same UTC day -> Today)
+		// 2026-06-15T23:00:00-02:00 and hour-only -02 are 2026-06-16T01:00:00Z (Today)
 		expect(t.format('{relDay}', { anchor: '2026-06-15T23:00:00-02:00' })).toBe('Today');
+		expect(t.format('{relDay}', { anchor: '2026-06-15T23:00:00-02' })).toBe('Today');
 		expect(t.format('{relDay}', { anchor: '2026-06-15T23:00:00Z' })).toBe('Tomorrow');
+		// Calendar-only annotation must parse as PlainDate, not throw as ZonedDateTime
+		expect(t.format('{relDay}', { anchor: '2026-06-15[u-ca=hebrew]' })).toBe('Tomorrow');
 	});
 
 	it('applies auto-meridiem preprocessing to nested FORMAT presets', () => {
@@ -72,17 +75,29 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 		});
 		expect(t.format('{clock}')).toBe(t.format('clock'));
 		expect(t.format('Time: {clock}')).toMatch(/Time: 02:30pm/i);
+		// Explicit outer {mer} suppresses auto-meridiem inside nested preset
+		expect(t.format('{clock} {mer:upper}')).toBe('02:30 PM');
 	});
 
 	it('does not permanently memoize t.fmt.relDay across midnight', () => {
 		vi.useFakeTimers();
 		try {
 			vi.setSystemTime(new Date('2026-06-15T23:59:00Z'));
-			const t = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
+			const t = new Tempo('2026-06-15T12:00:00Z', {
+				timeZone: 'UTC',
+				locale: 'en-US',
+				registry: {
+					formats: {
+						status: '{relDay}',
+					},
+				},
+			});
 			expect(t.fmt.relDay).toBe('Today');
+			expect(t.fmt.status).toBe('Today');
 
 			vi.setSystemTime(new Date('2026-06-16T00:01:00Z'));
 			expect(t.fmt.relDay).toBe('Yesterday');
+			expect(t.fmt.status).toBe('Yesterday');
 		} finally {
 			vi.useRealTimers();
 		}

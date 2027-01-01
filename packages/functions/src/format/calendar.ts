@@ -1,5 +1,6 @@
 import { isObject } from '../support/assert.js';
-import { coerceZonedDateTime, getTemporal, type DateInput } from '../support/temporal.js';
+import { coerceZonedDateTime, getTemporal } from '../support/temporal.js';
+import type { DateInput } from '../support/temporal.js';
 
 function toZdtChecked(input: DateInput): Temporal.ZonedDateTime {
 	if (isObject(input) && 'isValid' in input && (input as any).isValid === false)
