@@ -17,6 +17,9 @@ describe('tempo-fns isMatch', () => {
 		expect(isMatch('25:00:00', 'hh:mi:ss')).toBe(false);
 		expect(isMatch('12:60:00', 'hh:mi:ss')).toBe(false);
 		expect(isMatch('12:30:60', 'hh:mi:ss')).toBe(false);
+		// Conflicting repeated fields cannot overwrite an invalid earlier capture
+		expect(isMatch('99:12', 'hh:hh')).toBe(false);
+		expect(isMatch('12:12', 'hh:hh')).toBe(true);
 	});
 
 	it('rejects partial matches, wrong separators, and empty patterns', () => {

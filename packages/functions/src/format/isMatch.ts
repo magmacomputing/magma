@@ -1,4 +1,4 @@
-import { isString } from '../support/assert.js';
+import { isDefined, isNotNullish, isString } from '../support/assert.js';
 import { getTemporal } from '../support/temporal.js';
 
 interface TokenSpec {
@@ -41,7 +41,7 @@ export function isMatch(value: string, pattern: string): boolean {
 
 	RE_TOKEN.lastIndex = 0;
 	let match: RegExpExecArray | null;
-	while ((match = RE_TOKEN.exec(pattern)) !== null) {
+	while (isNotNullish(match = RE_TOKEN.exec(pattern))) {
 		source += escapeRegex(pattern.slice(lastIndex, match.index));
 		const key = match[1] ?? match[2];
 		const spec = TOKEN_SPECS[key];
@@ -59,26 +59,31 @@ export function isMatch(value: string, pattern: string): boolean {
 		return false;
 
 	const parsed: Partial<Record<TokenSpec['field'], number>> = {};
-	for (let i = 0; i < fields.length; i++)
-		parsed[fields[i]] = Number(result[i + 1]);
+	for (let i = 0; i < fields.length; i++) {
+		const field = fields[i];
+		const num = Number(result[i + 1]);
+		if (isDefined(parsed[field]) && parsed[field] !== num)
+			return false;
+		parsed[field] = num;
+	}
 
 	const { year, year2, month, day, hour, minute, second, millisecond } = parsed;
 
-	if (hour !== undefined && (hour < 0 || hour > 23)) return false;
-	if (minute !== undefined && (minute < 0 || minute > 59)) return false;
-	if (second !== undefined && (second < 0 || second > 59)) return false;
-	if (millisecond !== undefined && (millisecond < 0 || millisecond > 999)) return false;
-	if (month !== undefined && (month < 1 || month > 12)) return false;
+	if (isDefined(hour) && (hour < 0 || hour > 23)) return false;
+	if (isDefined(minute) && (minute < 0 || minute > 59)) return false;
+	if (isDefined(second) && (second < 0 || second > 59)) return false;
+	if (isDefined(millisecond) && (millisecond < 0 || millisecond > 999)) return false;
+	if (isDefined(month) && (month < 1 || month > 12)) return false;
 
-	if (month !== undefined && day !== undefined) {
+	if (isDefined(month) && isDefined(day)) {
 		// Use leap year 2024 as fallback when no year token is present so '02-29' validates
-		const checkYear = year ?? (year2 !== undefined ? 2000 + year2 : 2024);
+		const checkYear = year ?? (isDefined(year2) ? 2000 + year2 : 2024);
 		try {
 			getTemporal().PlainDate.from({ year: checkYear, month, day }, { overflow: 'reject' });
 		} catch {
 			return false;
 		}
-	} else if (day !== undefined && (day < 1 || day > 31)) {
+	} else if (isDefined(day) && (day < 1 || day > 31)) {
 		return false;
 	}
 
