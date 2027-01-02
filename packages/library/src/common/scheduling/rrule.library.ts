@@ -548,6 +548,8 @@ export function rruleToText(input: string | ParsedRRule, options?: { anchorMinut
 	if (rule.interval > 1) {
 		const unit = FREQ_PLURALS[rule.freq] ?? rule.freq.toLowerCase();
 		parts.push(`every ${rule.interval} ${unit}`);
+		if (rule.freq === 'WEEKLY' && rule.wkst && rule.wkst !== 'MO')
+			parts.push(`(week starts on ${WEEKDAY_NAMES[rule.wkst] ?? rule.wkst})`);
 	} else {
 		parts.push(FREQ_ADVERBS[rule.freq] ?? `every ${rule.freq.toLowerCase()}`);
 	}
@@ -602,8 +604,16 @@ export function rruleToText(input: string | ParsedRRule, options?: { anchorMinut
 	if (isNotNullish(rule.count)) {
 		parts.push(`for ${rule.count} ${rule.count === 1 ? 'occurrence' : 'occurrences'}`);
 	} else if (isNotNullish(rule.untilMs)) {
-		const { year, month, day } = partsFromEpochMs(rule.untilMs);
-		parts.push(`until ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+		const { year, month, day, hours, minutes, seconds, milliseconds } = partsFromEpochMs(rule.untilMs);
+		const datePart = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+		if (hours === 23 && minutes === 59 && seconds === 59 && milliseconds === 999) {
+			parts.push(`until ${datePart}`);
+		} else {
+			const hh = String(hours).padStart(2, '0');
+			const mi = String(minutes).padStart(2, '0');
+			const timePart = seconds === 0 ? `${hh}:${mi}Z` : `${hh}:${mi}:${String(seconds).padStart(2, '0')}Z`;
+			parts.push(`until ${datePart} ${timePart}`);
+		}
 	}
 
 	return parts.join(' ');

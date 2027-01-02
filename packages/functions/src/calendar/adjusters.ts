@@ -38,6 +38,8 @@ export function nthWeekdayOfMonth(
 			&& candidate.dayOfWeek === weekday
 		) {
 			occurrences.push(candidate);
+			if (n > 0 && occurrences.length === n)
+				return candidate;
 		}
 	}
 

@@ -77,22 +77,28 @@ describe('Dialects Core Modularity & Guardrails', () => {
 	});
 
 	it('honors pivot option when parsing two-digit years', () => {
-		// By default (pivot: 75), in 2026 window is 1951..2050
-		const tDefault1 = Tempo.fromFormat('24/10/26', 'dd/MM/yy');
-		expect(tDefault1.yy).toBe(2026);
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
+		try {
+			// By default (pivot: 75), in 2026 window is 1951..2050
+			const tDefault1 = Tempo.fromFormat('24/10/26', 'dd/MM/yy');
+			expect(tDefault1.yy).toBe(2026);
 
-		const tDefault2 = Tempo.fromFormat('24/10/50', 'dd/MM/yy');
-		expect(tDefault2.yy).toBe(2050);
+			const tDefault2 = Tempo.fromFormat('24/10/50', 'dd/MM/yy');
+			expect(tDefault2.yy).toBe(2050);
 
-		const tDefault3 = Tempo.fromFormat('24/10/51', 'dd/MM/yy');
-		expect(tDefault3.yy).toBe(1951);
+			const tDefault3 = Tempo.fromFormat('24/10/51', 'dd/MM/yy');
+			expect(tDefault3.yy).toBe(1951);
 
-		// With custom pivot: 10, in 2026 window is 2016..2115
-		const tCustom = Tempo.fromFormat('24/10/51', 'dd/MM/yy', { pivot: 10 });
-		expect(tCustom.yy).toBe(2051);
+			// With custom pivot: 10, in 2026 window is 2016..2115
+			const tCustom = Tempo.fromFormat('24/10/51', 'dd/MM/yy', { pivot: 10 });
+			expect(tCustom.yy).toBe(2051);
 
-		// With dialects.parse
-		const tDialects = Tempo.dialects.parse('24/10/51', 'dd/MM/yy', { pivot: 10 });
-		expect(tDialects.yy).toBe(2051);
+			// With dialects.parse
+			const tDialects = Tempo.dialects.parse('24/10/51', 'dd/MM/yy', { pivot: 10 });
+			expect(tDialects.yy).toBe(2051);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

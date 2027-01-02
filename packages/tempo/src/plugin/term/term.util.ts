@@ -354,7 +354,6 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 				return cached;
 			const resolvedOpts = {
 				...hostOptions,
-				...(isDefined(effectiveLocale) ? { locale: effectiveLocale } : {}),
 				...(isDefined(timeZone) ? { timeZone } : {}),
 			};
 			const created = new Host(resZdt, resolvedOpts) as Tempo;
@@ -364,7 +363,6 @@ export function getTermRange(tempo: Tempo, list: Range[] | readonly Range[], key
 
 		const resolvedOpts = {
 			...hostOptions,
-			...(isDefined(effectiveLocale) ? { locale: effectiveLocale } : {}),
 			...(isDefined(timeZone) ? { timeZone } : {}),
 		};
 		return new Host(resZdt, resolvedOpts);

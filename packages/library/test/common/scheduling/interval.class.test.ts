@@ -94,6 +94,8 @@ describe('common/scheduling/interval.class', () => {
 		// Empty intervals
 		const empty = Interval.from({ epochNanoseconds: 1200n }, { epochNanoseconds: 1200n });
 		expect(empty.difference(empty)).toEqual([]);
-		expect(day.difference(empty)).toEqual([day]);
+		const kept = day.difference(empty);
+		expect(kept).toHaveLength(1);
+		expect(kept[0]).toBe(day);
 	});
 });

@@ -23,6 +23,9 @@ const RELATIONAL_PREDICATES = new Set([
 	'between',
 ]);
 
+const RE_EXPLICIT_TZ = /\[(?!u-ca=)[^\]]+\]/i;
+const RE_EXPLICIT_OFFSET = /(?:[zZ]|[+-]\d{2}:\d{2})$/;
+
 /** keys valid exclusively on `CompareOptions` bags */
 const COMPARE_OPTION_KEYS = new Set(['unit', 'timeZone', 'calendar', 'anchor']);
 
@@ -144,6 +147,23 @@ export function createPredicates(
 		}
 	};
 
+	const receiverCtx = (): { timeZone?: string; calendar?: string } => ({
+		...(isDefined(tempo.tz) ? { timeZone: tempo.tz } : {}),
+		...(isDefined(tempo.calendar) ? { calendar: tempo.calendar } : {}),
+	});
+
+	const coerceTermOperand = (value: unknown, isSingle: boolean): Tempo => {
+		if (isSingle)
+			return new host(undefined, receiverCtx());
+		if (host.isTempo(value))
+			return value;
+		if (isPlainObject(value))
+			return new host({ ...receiverCtx(), ...(value as Record<string, any>) });
+		if (isString(value) && (RE_EXPLICIT_TZ.test(value) || RE_EXPLICIT_OFFSET.test(value)))
+			return new host(value as any);
+		return new host(value as any, receiverCtx());
+	};
+
 	const compareTermSpanOrder = (otherOrUnit: unknown, unit: unknown): -1 | 0 | 1 | null => {
 		const isSingle = isUndefined(unit) && isTermSelector(otherOrUnit);
 		const selector = isSingle ? (otherOrUnit as string) : (isTermSelector(unit) ? unit : undefined);
@@ -154,9 +174,7 @@ export function createPredicates(
 		if (termName.includes('.') || !isSafeKey(termName))
 			return null;
 		try {
-			const other = isSingle
-				? new host()
-				: (host.isTempo(otherOrUnit) ? otherOrUnit : new host(otherOrUnit as any));
+			const other = coerceTermOperand(otherOrUnit, isSingle);
 			if (!isValid() || !other.isValid)
 				return null;
 			const spanA = resolveTermObj(tempo, termName)?.span;
@@ -190,14 +208,14 @@ export function createPredicates(
 		same(otherOrUnit?: t.DateTime | t.Options | t.CompareUnit | t.CompareOptions | `#${string}`, unit?: t.CompareUnit | t.CompareOptions | `#${string}`): boolean {
 			if (isUndefined(unit) && isTermSelector(otherOrUnit)) {
 				try {
-					return compareTermSame(new host(), otherOrUnit);
+					return compareTermSame(coerceTermOperand(undefined, true), otherOrUnit);
 				} catch {
 					return false;
 				}
 			}
 			if (isTermSelector(unit)) {
 				try {
-					const other = host.isTempo(otherOrUnit) ? otherOrUnit : new host(otherOrUnit as any);
+					const other = coerceTermOperand(otherOrUnit, false);
 					return compareTermSame(other, unit);
 				} catch {
 					return false;

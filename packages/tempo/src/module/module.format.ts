@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 import { pad, toTitleCase } from '#library/string.library.js';
 import { deepMerge } from '#library/object.library.js';
 import { suffix, toRoman } from '#library/number.library.js';
-import { isString, isObject, isDate, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
+import { isString, isObject, isDate, isBigInt, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
@@ -98,6 +98,10 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 		return (rawAnchor as any).toZonedDateTime(tz).withCalendar(fallbackZdt.calendarId);
 	if (isDate(rawAnchor))
 		return Temporal.Instant.fromEpochMilliseconds((rawAnchor as Date).getTime()).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isNumber(rawAnchor))
+		return Temporal.Instant.fromEpochMilliseconds(rawAnchor).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isBigInt(rawAnchor))
+		return Temporal.Instant.fromEpochNanoseconds(rawAnchor).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 }
 
@@ -434,6 +438,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		}
 		return tmpl;
 	};
+	const presetMeridiemMemo = new Map<string, boolean>();
 	const hasExplicitMeridiem = (tmpl: string, seen = new Set<string>()): boolean => {
 		if (RE_MER_TOKEN.test(tmpl))
 			return true;
@@ -443,12 +448,19 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			const [tok] = m[1].split(':');
 			if (seen.has(tok) || !isSafeKey(tok) || BUILTIN_TOKENS.has(tok) || !hasOwn(formats, tok) || getCustomTokenFn(config, tok))
 				continue;
+			const cached = presetMeridiemMemo.get(tok);
+			if (!isUndefined(cached)) {
+				if (cached) return true;
+				continue;
+			}
 			const nested = (formats as Record<string, unknown>)[tok];
 			if (!isString(nested))
 				continue;
-			const nextSeen = new Set(seen);
-			nextSeen.add(tok);
-			if (hasExplicitMeridiem(nested, nextSeen))
+			seen.add(tok);
+			const found = hasExplicitMeridiem(nested, seen);
+			seen.delete(tok);
+			presetMeridiemMemo.set(tok, found);
+			if (found)
 				return true;
 		}
 		return false;
