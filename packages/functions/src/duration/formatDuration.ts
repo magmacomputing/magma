@@ -98,14 +98,16 @@ export function formatDuration(
 			BigInt(Math.abs(dur.milliseconds)) * 1_000_000n
 			+ BigInt(Math.abs(dur.microseconds)) * 1_000n
 			+ BigInt(Math.abs(dur.nanoseconds));
-		const frac = subNs > 0n
-			? `.${subNs.toString().padStart(9, '0').replace(RE_TRAILING_ZEROS, '')}`
+		const wholeSec = s + Number(subNs / 1_000_000_000n);
+		const remNs = subNs % 1_000_000_000n;
+		const frac = remNs > 0n
+			? `.${remNs.toString().padStart(9, '0').replace(RE_TRAILING_ZEROS, '')}`
 			: '';
 		const isNegTime =
 			dur.hours < 0
 			|| (h === 0 && (dur.minutes < 0 || dur.seconds < 0 || dur.milliseconds < 0 || dur.microseconds < 0 || dur.nanoseconds < 0));
 		const sign = h === 0 && isNegTime ? '-' : '';
-		const clock = `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${frac}`;
+		const clock = `${sign}${h}:${String(m).padStart(2, '0')}:${String(wholeSec).padStart(2, '0')}${frac}`;
 		return dateParts.length > 0 ? `${dateParts.join(', ')}, ${clock}` : clock;
 	}
 
