@@ -73,7 +73,40 @@ function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => 
 	return hasOwn(customTokens, token) && isFunction(fn) ? fn : undefined;
 }
 
-function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Temporal.ZonedDateTime {
+const ANCHOR_TS_SCALES: Readonly<Record<string, bigint>> = {
+	s: 1_000_000_000n,
+	sec: 1_000_000_000n,
+	second: 1_000_000_000n,
+	seconds: 1_000_000_000n,
+	ms: 1_000_000n,
+	millisecond: 1_000_000n,
+	milliseconds: 1_000_000n,
+	us: 1_000n,
+	microsecond: 1_000n,
+	microseconds: 1_000n,
+	ns: 1n,
+	nanosecond: 1n,
+	nanoseconds: 1n,
+};
+
+function numericAnchorToEpochNs(rawAnchor: number | bigint, unit?: string): bigint {
+	const scale = ANCHOR_TS_SCALES[unit?.toLowerCase() ?? 'ms'] ?? 1_000_000n;
+	if (isBigInt(rawAnchor))
+		return rawAnchor * scale;
+	if (Number.isInteger(rawAnchor))
+		return BigInt(rawAnchor) * scale;
+	const absVal = Math.abs(rawAnchor);
+	let whole = BigInt(Math.trunc(absVal));
+	let frac = BigInt(Math.round((absVal - Math.trunc(absVal)) * 1_000_000_000));
+	if (frac === 1_000_000_000n) {
+		whole += 1n;
+		frac = 0n;
+	}
+	const mag = (whole * 1_000_000_000n + frac) * scale / 1_000_000_000n;
+	return rawAnchor < 0 ? -mag : mag;
+}
+
+function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string, timeStampUnit?: string): Temporal.ZonedDateTime {
 	if (isNullish(rawAnchor))
 		return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	if (isTempo(rawAnchor))
@@ -98,17 +131,15 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 		return (rawAnchor as any).toZonedDateTime(tz).withCalendar(fallbackZdt.calendarId);
 	if (isDate(rawAnchor))
 		return Temporal.Instant.fromEpochMilliseconds((rawAnchor as Date).getTime()).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
-	if (isNumber(rawAnchor))
-		return Temporal.Instant.fromEpochMilliseconds(rawAnchor).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
-	if (isBigInt(rawAnchor))
-		return Temporal.Instant.fromEpochNanoseconds(rawAnchor).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isNumber(rawAnchor) || isBigInt(rawAnchor))
+		return Temporal.Instant.fromEpochNanoseconds(numericAnchorToEpochNs(rawAnchor, timeStampUnit)).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 }
 
 
 function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string, includeTime: boolean): string {
 	const locale = canonicalLocales(config?.locale)[0] ?? 'en';
-	const anchorZdt = resolveAnchorZdt(config?.anchor, zdt, tz);
+	const anchorZdt = resolveAnchorZdt(config?.anchor, zdt, tz, config?.timeStamp);
 	const targetDay = zdt.toPlainDate();
 	const baseDay = anchorZdt.withTimeZone(zdt.timeZoneId).toPlainDate().withCalendar(zdt.calendarId);
 	const delta = baseDay.until(targetDay, { largestUnit: 'days' }).days;

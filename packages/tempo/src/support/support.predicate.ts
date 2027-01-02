@@ -25,7 +25,7 @@ const RELATIONAL_PREDICATES = new Set([
 
 const RE_EXPLICIT_TZ = /\[(?!u-ca=)[^\]]+\]/i;
 const RE_EXPLICIT_CAL = /\[u-ca=[^\]]+\]/i;
-const RE_EXPLICIT_OFFSET = /(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+const RE_EXPLICIT_OFFSET = /(?:[zZ]|[+-]\d{2}:?\d{2})(?:\[[^\]]*\])*$/;
 
 /** keys valid exclusively on `CompareOptions` bags */
 const COMPARE_OPTION_KEYS = new Set(['unit', 'timeZone', 'calendar', 'anchor']);
@@ -160,15 +160,16 @@ export function createPredicates(
 			return value;
 		if (isPlainObject(value)) {
 			const opts = value as Record<string, any>;
-			const nonNullishKeys = ownKeys(opts)
-				.filter((k): k is string => isString(k) && isNotNullish(opts[k]))
-				.map(k => k.toLowerCase());
-			const hasTz = nonNullishKeys.includes('timezone') || (isString(opts.value) && (RE_EXPLICIT_TZ.test(opts.value) || RE_EXPLICIT_OFFSET.test(opts.value)));
-			const hasCal = nonNullishKeys.includes('calendar') || (isString(opts.value) && RE_EXPLICIT_CAL.test(opts.value));
+			const cleanOpts = Object.fromEntries(
+				ownEntries(opts).filter(([, v]) => isNotNullish(v)),
+			);
+			const nonNullishKeys = Object.keys(cleanOpts).map(k => k.toLowerCase());
+			const hasTz = nonNullishKeys.includes('timezone') || (isString(cleanOpts.value) && (RE_EXPLICIT_TZ.test(cleanOpts.value) || RE_EXPLICIT_OFFSET.test(cleanOpts.value)));
+			const hasCal = nonNullishKeys.includes('calendar') || (isString(cleanOpts.value) && RE_EXPLICIT_CAL.test(cleanOpts.value));
 			return new host({
 				...(!hasTz && isDefined(tempo.tz) ? { timeZone: tempo.tz } : {}),
 				...(!hasCal && isDefined(tempo.cal) ? { calendar: tempo.cal } : {}),
-				...opts,
+				...cleanOpts,
 			});
 		}
 		if (isString(value) && (RE_EXPLICIT_TZ.test(value) || RE_EXPLICIT_OFFSET.test(value)))

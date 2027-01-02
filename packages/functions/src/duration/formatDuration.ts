@@ -42,7 +42,7 @@ export function intervalToDuration(
 	options: IntervalToDurationOptions = {},
 ): Temporal.Duration {
 	const startZdt = toZdtChecked(start);
-	const endZdt = toZdtChecked(end);
+	const endZdt = toZdtChecked(end).withTimeZone(startZdt.timeZoneId);
 	const untilOpts: NativeUntilOptions = {
 		largestUnit: options.largestUnit ?? 'years',
 		...(options.smallestUnit ? { smallestUnit: options.smallestUnit } : {}),
@@ -70,7 +70,7 @@ export function formatDuration(
 	}
 
 	const unitDisplay = style === 'long' || style === 'short' || style === 'narrow' ? style : 'narrow';
-	const formatUnit = (value: number, key: keyof Temporal.Duration, singular: string, plural: string): string => {
+	const formatUnit = (value: number, singular: string, plural: string): string => {
 		try {
 			return new Intl.NumberFormat(locale, {
 				style: 'unit',
@@ -82,11 +82,26 @@ export function formatDuration(
 		}
 	};
 
+	if (style === 'digital') {
+		const dateParts: string[] = [];
+		for (const [key, singular, plural] of FALLBACK_UNITS.slice(0, 4)) {
+			const value = dur[key] as number;
+			if (value !== 0)
+				dateParts.push(formatUnit(value, singular, plural));
+		}
+		const h = dur.hours;
+		const m = Math.abs(dur.minutes);
+		const s = Math.abs(dur.seconds);
+		const sign = (h === 0 && (dur.minutes < 0 || dur.seconds < 0)) ? '-' : '';
+		const clock = `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+		return dateParts.length > 0 ? `${dateParts.join(', ')}, ${clock}` : clock;
+	}
+
 	const parts: string[] = [];
 	for (const [key, singular, plural] of FALLBACK_UNITS) {
 		const value = dur[key] as number;
 		if (value !== 0)
-			parts.push(formatUnit(value, key, singular, plural));
+			parts.push(formatUnit(value, singular, plural));
 	}
-	return parts.length > 0 ? parts.join(', ') : formatUnit(0, 'seconds', 'second', 'seconds');
+	return parts.length > 0 ? parts.join(', ') : formatUnit(0, 'second', 'seconds');
 }
