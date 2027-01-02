@@ -62,12 +62,16 @@ export interface ParsedRRule {
 	byMonth?: number[] | undefined;
 	/** Day-of-week specifications from BYDAY with optional nth occurrences */
 	byDay?: Array<{ nth?: number | undefined; day: string }> | undefined;
+	/** Day-of-month filters (1..31 or -31..-1) from BYMONTHDAY */
+	byMonthDay?: number[] | undefined;
 	/** Hour filters (0..23) from BYHOUR */
 	byHour?: number[] | undefined;
 	/** Minute filters (0..59) from BYMINUTE */
 	byMinute?: number[] | undefined;
 	/** Set position selectors from BYSETPOS */
 	bySetPos?: number[] | undefined;
+	/** Week start day code (default: MO) from WKST */
+	wkst?: string | undefined;
 }
 
 /**
@@ -85,9 +89,11 @@ export function parseRRule(rrule: string): ParsedRRule {
 	let untilMs: number | undefined;
 	let byMonth: number[] | undefined;
 	let byDay: Array<{ nth?: number | undefined; day: string }> | undefined;
+	let byMonthDay: number[] | undefined;
 	let byHour: number[] | undefined;
 	let byMinute: number[] | undefined;
 	let bySetPos: number[] | undefined;
+	let wkst: string | undefined;
 
 	for (const part of parts) {
 		const [key, val] = part.split('=');
@@ -158,6 +164,13 @@ export function parseRRule(rrule: string): ParsedRRule {
 				if (items.length > 0) byDay = items;
 				break;
 			}
+			case 'BYMONTHDAY': {
+				const items = trimmedArr
+					.map(v => parseInt(v, 10))
+					.filter(v => isNumber(v) && v !== 0 && v >= -31 && v <= 31);
+				if (items.length > 0) byMonthDay = items;
+				break;
+			}
 			case 'BYHOUR': {
 				const items = trimmedArr.map(v => parseInt(v, 10)).filter(v => isNumber(v) && v >= 0 && v <= 23);
 				if (items.length > 0) byHour = items;
@@ -173,13 +186,18 @@ export function parseRRule(rrule: string): ParsedRRule {
 				if (items.length > 0) bySetPos = items;
 				break;
 			}
+			case 'WKST': {
+				const code = trimmedVal.slice(0, 2).toUpperCase();
+				if (code in DAY_MAP) wkst = code;
+				break;
+			}
 			default:
-				// Safely ignore unrecognized or extra RRULE parameters (e.g. WKST, EXDATE)
+				// Safely ignore unrecognized or extra RRULE parameters (e.g. EXDATE)
 				break;
 		}
 	}
 
-	return { freq, interval, count, untilMs, byMonth, byDay, byHour, byMinute, bySetPos };
+	return { freq, interval, count, untilMs, byMonth, byDay, byMonthDay, byHour, byMinute, bySetPos, wkst };
 }
 
 /**
@@ -225,17 +243,19 @@ export function expandRRuleEpochs(
 
 		switch (rule.freq) {
 			case 'WEEKLY': {
-				const steppedDate = shiftDateByDays(anchorDate, step * rule.interval * DAYS_IN_WEEK);
 				if (rule.byDay && rule.byDay.length > 0) {
-					const steppedDays = Math.floor(steppedDate.getTime() / MS_PER_DAY);
-					const currentDow = isoWeekdayFromDays(steppedDays);
+					const wkstDow = rule.wkst && rule.wkst in DAY_MAP ? DAY_MAP[rule.wkst as DayKey] : 1;
+					const anchorDays = Math.floor(anchorEpochMs / MS_PER_DAY);
+					const anchorDow = isoWeekdayFromDays(anchorDays);
+					const offsetFromWkst = (anchorDow - wkstDow + DAYS_IN_WEEK) % DAYS_IN_WEEK;
+					const weekStart = shiftDateByDays(anchorDate, -offsetFromWkst + step * rule.interval * DAYS_IN_WEEK);
 					periodBases = rule.byDay.map(bd => {
 						const targetDay = bd.day in DAY_MAP ? DAY_MAP[bd.day as DayKey] : 1;
-						const diff = (targetDay - currentDow + DAYS_IN_WEEK) % DAYS_IN_WEEK;
-						return shiftDateByDays(steppedDate, diff);
+						const diff = (targetDay - wkstDow + DAYS_IN_WEEK) % DAYS_IN_WEEK;
+						return shiftDateByDays(weekStart, diff);
 					});
 				} else {
-					periodBases = [steppedDate];
+					periodBases = [shiftDateByDays(anchorDate, step * rule.interval * DAYS_IN_WEEK)];
 				}
 				break;
 			}
@@ -244,9 +264,17 @@ export function expandRRuleEpochs(
 				const totalMonths = (anchorYear * 12 + (anchorMonth - 1)) + step * rule.interval;
 				const targetYear = Math.floor(totalMonths / 12);
 				const targetMonth = (totalMonths % 12) + 1;
+				const daysInMonth = getDaysInMonth(targetYear, targetMonth);
+
+				const resolvedMonthDays = rule.byMonthDay && rule.byMonthDay.length > 0
+					? new Set(
+						rule.byMonthDay
+							.map(md => (md > 0 ? md : daysInMonth + md + 1))
+							.filter(d => d >= 1 && d <= daysInMonth)
+					)
+					: undefined;
 
 				if (rule.byDay && rule.byDay.length > 0) {
-					const daysInMonth = getDaysInMonth(targetYear, targetMonth);
 					const candidateDays: Date[] = [];
 					const monthStartDays = civilToDays(targetYear, targetMonth, 1);
 					for (const bd of rule.byDay) {
@@ -277,7 +305,21 @@ export function expandRRuleEpochs(
 							candidateDays.push(...matchingDates);
 						}
 					}
-					periodBases = candidateDays;
+					periodBases = resolvedMonthDays
+						? candidateDays.filter(d => resolvedMonthDays.has(d.getUTCDate()))
+						: candidateDays;
+				} else if (resolvedMonthDays) {
+					periodBases = [...resolvedMonthDays]
+						.sort((a, b) => a - b)
+						.map(dayNum => fromUtcParts({
+							year: targetYear,
+							month: targetMonth,
+							day: dayNum,
+							hours: anchorHours,
+							minutes: anchorMinutes,
+							seconds: anchorSeconds,
+							milliseconds: anchorMs,
+						}));
 				} else {
 					if (isValidDate(targetYear, targetMonth, anchorDay)) {
 						periodBases = [fromUtcParts({
@@ -383,14 +425,17 @@ export function expandRRuleEpochs(
 
 		let finalPeriodCandidates = periodCandidates;
 		if (rule.bySetPos && rule.bySetPos.length > 0 && periodCandidates.length > 0) {
-			finalPeriodCandidates = [];
+			const selectedIndices = new Set<number>();
 			for (const pos of rule.bySetPos) {
 				if (pos > 0 && pos <= periodCandidates.length) {
-					finalPeriodCandidates.push(periodCandidates[pos - 1]);
+					selectedIndices.add(pos - 1);
 				} else if (pos < 0 && Math.abs(pos) <= periodCandidates.length) {
-					finalPeriodCandidates.push(periodCandidates[periodCandidates.length + pos]);
+					selectedIndices.add(periodCandidates.length + pos);
 				}
 			}
+			finalPeriodCandidates = [...selectedIndices]
+				.sort((a, b) => a - b)
+				.map(idx => periodCandidates[idx]);
 		}
 
 		step++;
@@ -442,4 +487,116 @@ export function expandRRuleEpochs(
 export function getNextRRuleEpoch(rruleStr: string, fromEpochMs: number): number | null {
 	const expanded = expandRRuleEpochs(rruleStr, fromEpochMs, { count: 1, afterMs: fromEpochMs });
 	return expanded.length > 0 ? expanded[0] : null;
+}
+
+const WEEKDAY_NAMES: Readonly<Record<string, string>> = {
+	MO: 'Monday',
+	TU: 'Tuesday',
+	WE: 'Wednesday',
+	TH: 'Thursday',
+	FR: 'Friday',
+	SA: 'Saturday',
+	SU: 'Sunday',
+};
+
+const MONTH_NAMES = [
+	'January', 'February', 'March', 'April', 'May', 'June',
+	'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+const FREQ_PLURALS: Readonly<Record<string, string>> = {
+	DAILY: 'days',
+	WEEKLY: 'weeks',
+	MONTHLY: 'months',
+	YEARLY: 'years',
+};
+
+const FREQ_ADVERBS: Readonly<Record<string, string>> = {
+	DAILY: 'every day',
+	WEEKLY: 'every week',
+	MONTHLY: 'every month',
+	YEARLY: 'every year',
+};
+
+function formatOrdinal(n: number): string {
+	const abs = Math.abs(n);
+	const mod100 = abs % 100;
+	const suffix = mod100 >= 11 && mod100 <= 13
+		? 'th'
+		: (['th', 'st', 'nd', 'rd'][abs % 10] ?? 'th');
+	return `${abs}${suffix}`;
+}
+
+function formatList(items: string[]): string {
+	if (items.length <= 1) return items[0] ?? '';
+	if (items.length === 2) return `${items[0]} and ${items[1]}`;
+	return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+/**
+ * Formats an RFC 5545 RRULE string or {@link ParsedRRule} as a concise English description.
+ *
+ * @param input - Raw RRULE string or pre-parsed rule object
+ * @returns Human-readable description (e.g. `"every 2 weeks on Monday and Friday"`)
+ */
+export function rruleToText(input: string | ParsedRRule): string {
+	const rule = isString(input) ? parseRRule(input) : input;
+	const parts: string[] = [];
+
+	if (rule.interval > 1) {
+		const unit = FREQ_PLURALS[rule.freq] ?? rule.freq.toLowerCase();
+		parts.push(`every ${rule.interval} ${unit}`);
+	} else {
+		parts.push(FREQ_ADVERBS[rule.freq] ?? `every ${rule.freq.toLowerCase()}`);
+	}
+
+	if (rule.byMonth && rule.byMonth.length > 0) {
+		const months = rule.byMonth
+			.filter(m => m >= 1 && m <= 12)
+			.map(m => MONTH_NAMES[m - 1]);
+		if (months.length > 0) parts.push(`in ${formatList(months)}`);
+	}
+
+	if (rule.byMonthDay && rule.byMonthDay.length > 0) {
+		const days = rule.byMonthDay.map(d => (d === -1 ? 'the last day' : d < 0 ? `the ${formatOrdinal(d)} to last day` : `the ${formatOrdinal(d)}`));
+		parts.push(`on ${formatList(days)}`);
+	}
+
+	if (rule.byDay && rule.byDay.length > 0) {
+		const days = rule.byDay.map(bd => {
+			const name = WEEKDAY_NAMES[bd.day] ?? bd.day;
+			if (!isNotNullish(bd.nth)) return name;
+			if (bd.nth === -1) return `the last ${name}`;
+			if (bd.nth < 0) return `the ${formatOrdinal(bd.nth)} to last ${name}`;
+			return `the ${formatOrdinal(bd.nth)} ${name}`;
+		});
+		parts.push(`on ${formatList(days)}`);
+	}
+
+	if (rule.byHour && rule.byHour.length > 0) {
+		const minutes = rule.byMinute && rule.byMinute.length > 0 ? rule.byMinute : [0];
+		const times: string[] = [];
+		for (const h of rule.byHour) {
+			for (const m of minutes) {
+				times.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+			}
+		}
+		parts.push(`at ${formatList(times)}`);
+	} else if (rule.byMinute && rule.byMinute.length > 0) {
+		parts.push(`at minute ${formatList(rule.byMinute.map(String))}`);
+	}
+
+	if (rule.bySetPos && rule.bySetPos.length > 0) {
+		const positions = rule.bySetPos.map(p => (p === -1 ? 'last' : p < 0 ? `${formatOrdinal(p)} to last` : formatOrdinal(p)));
+		parts.push(`(${formatList(positions)} occurrence)`);
+	}
+
+	if (isNotNullish(rule.count)) {
+		parts.push(`for ${rule.count} ${rule.count === 1 ? 'occurrence' : 'occurrences'}`);
+	} else if (isNotNullish(rule.untilMs)) {
+		const { year, month, day } = partsFromEpochMs(rule.untilMs);
+		parts.push(`until ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+	}
+
+	return parts.join(' ');
 }

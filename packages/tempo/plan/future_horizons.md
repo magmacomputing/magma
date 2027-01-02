@@ -42,4 +42,6 @@ For features and architectural investigations targeted beyond the initial v5.0 G
     - `t.since(unit)` / `t.since(other, unit)` returns a **`number`** (matching `t.until()`).
     - Keep human-readable relative phrasing on chained `Duration.format()` / `.balance()`, `t.fmt.relDay` / `t.fmt.relTime`, and `tempo-fns` (`formatDistanceToNow()`, `formatRelative()`, `formatCalendar()`). *(Exact `.format()` ergonomics for `since()`-derived relative phrasing TBD during v6 design.)*
 
+* **Expand Slick-Syntax Shorthand for Yearless Dates (`>= 20-May`)** *(Exploratory)*:
+  - Instead of adding a `{ forwardDate: true }` parser option (as in `chrono-node`), investigate extending Tempo's directional slick-syntax shorthand to support yearless dates (e.g. `">= 20-May"` resolving to the next occurrence in the current or following year, and `"<= 20-May"` for the previous occurrence).
 
