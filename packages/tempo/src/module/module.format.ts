@@ -11,7 +11,7 @@ import { delegator } from '#library/proxy.library.js';
 import { hasOwn } from '#library/primitive.library.js';
 import { cast } from '#library/type.library.js';
 
-import { isTempo, enums, Enum, Match, getRuntime, $Internal, TermHook, hasNativeFormatBraces, raise, Default } from '#tempo/support';
+import { isTempo, isOptionsObject, enums, Enum, Match, getRuntime, $Internal, TermHook, hasNativeFormatBraces, raise, Default } from '#tempo/support';
 import { defineInterpreterModule } from '../plugin/plugin.util.js';
 import { findTermPlugin } from '../plugin/term/term.util.js';
 import type { FormatOptions, ValidateFormat, TempoFormatTokens } from '../tempo.type.js';
@@ -138,7 +138,10 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string, timeStam
 		return Temporal.Instant.fromEpochNanoseconds(numericAnchorToEpochNs(rawAnchor, timeStampUnit)).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	if (isObject(rawAnchor)) {
 		if (isFunction(hostCtor)) {
-			const parsed = new hostCtor(rawAnchor, { timeZone: tz, calendar: fallbackZdt.calendarId, ...(isNotNullish(timeStampUnit) ? { timeStamp: timeStampUnit } : {}) });
+			const defaults = { timeZone: tz, calendar: fallbackZdt.calendarId, ...(isNotNullish(timeStampUnit) ? { timeStamp: timeStampUnit } : {}) };
+			const parsed = isOptionsObject(rawAnchor)
+				? new hostCtor({ ...defaults, ...(rawAnchor as Record<string, any>) })
+				: new hostCtor(rawAnchor, defaults);
 			if (!parsed.isValid)
 				throw new RangeError(`Invalid anchor date-time: ${String(rawAnchor)}`);
 			return parsed.toDateTime();
