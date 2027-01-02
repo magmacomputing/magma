@@ -442,8 +442,9 @@ export function expandRRuleEpochs(
 
 		let stopSeries = false;
 		for (const cand of finalPeriodCandidates) {
-			totalGeneratedFromAnchor++;
 			const candMs = cand.getTime();
+			if (candMs < anchorEpochMs) continue;
+			totalGeneratedFromAnchor++;
 
 			if (isNotNullish(rule.untilMs) && candMs > rule.untilMs) {
 				stopSeries = true;
@@ -537,9 +538,10 @@ function formatList(items: string[]): string {
  * Formats an RFC 5545 RRULE string or {@link ParsedRRule} as a concise English description.
  *
  * @param input - Raw RRULE string or pre-parsed rule object
+ * @param options - Optional formatting context (e.g. `anchorMinute` when `BYMINUTE` is omitted)
  * @returns Human-readable description (e.g. `"every 2 weeks on Monday and Friday"`)
  */
-export function rruleToText(input: string | ParsedRRule): string {
+export function rruleToText(input: string | ParsedRRule, options?: { anchorMinute?: number | undefined }): string {
 	const rule = isString(input) ? parseRRule(input) : input;
 	const parts: string[] = [];
 
@@ -574,14 +576,20 @@ export function rruleToText(input: string | ParsedRRule): string {
 	}
 
 	if (rule.byHour && rule.byHour.length > 0) {
-		const minutes = rule.byMinute && rule.byMinute.length > 0 ? rule.byMinute : [0];
-		const times: string[] = [];
-		for (const h of rule.byHour) {
-			for (const m of minutes) {
-				times.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+		const hasExplicitMinute = Boolean(rule.byMinute && rule.byMinute.length > 0);
+		if (hasExplicitMinute || isNumber(options?.anchorMinute)) {
+			const minutes = hasExplicitMinute ? rule.byMinute! : [options!.anchorMinute!];
+			const times: string[] = [];
+			for (const h of rule.byHour) {
+				for (const m of minutes) {
+					times.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+				}
 			}
+			parts.push(`at ${formatList(times)}`);
+		} else {
+			const label = rule.byHour.length === 1 ? 'hour' : 'hours';
+			parts.push(`at ${label} ${formatList(rule.byHour.map(String))}`);
 		}
-		parts.push(`at ${formatList(times)}`);
 	} else if (rule.byMinute && rule.byMinute.length > 0) {
 		parts.push(`at minute ${formatList(rule.byMinute.map(String))}`);
 	}
