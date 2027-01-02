@@ -20,6 +20,7 @@ export interface FormatDurationOptions {
 }
 
 const RE_TRAILING_ZEROS = /0+$/;
+const RE_DIGIT = /\d/g;
 
 const FALLBACK_UNITS: readonly (readonly [keyof Temporal.Duration, string, string])[] = [
 	['years', 'year', 'years'],
@@ -100,14 +101,18 @@ export function formatDuration(
 			+ BigInt(Math.abs(dur.nanoseconds));
 		const wholeSec = s + Number(subNs / 1_000_000_000n);
 		const remNs = subNs % 1_000_000_000n;
+		const nf = new Intl.NumberFormat(locale, { useGrouping: false });
+		const nf2 = new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: 2 });
+		const decimalSep = nf.formatToParts(1.1).find(p => p.type === 'decimal')?.value ?? '.';
+		const digits = Array.from({ length: 10 }, (_, i) => nf.format(i));
 		const frac = remNs > 0n
-			? `.${remNs.toString().padStart(9, '0').replace(RE_TRAILING_ZEROS, '')}`
+			? `${decimalSep}${remNs.toString().padStart(9, '0').replace(RE_TRAILING_ZEROS, '').replace(RE_DIGIT, d => digits[Number(d)])}`
 			: '';
 		const isNegTime =
 			dur.hours < 0
 			|| (h === 0 && (dur.minutes < 0 || dur.seconds < 0 || dur.milliseconds < 0 || dur.microseconds < 0 || dur.nanoseconds < 0));
 		const sign = h === 0 && isNegTime ? '-' : '';
-		const clock = `${sign}${h}:${String(m).padStart(2, '0')}:${String(wholeSec).padStart(2, '0')}${frac}`;
+		const clock = `${sign}${nf.format(h)}:${nf2.format(m)}:${nf2.format(wholeSec)}${frac}`;
 		return dateParts.length > 0 ? `${dateParts.join(', ')}, ${clock}` : clock;
 	}
 

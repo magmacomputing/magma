@@ -75,6 +75,7 @@ function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => 
 
 const ANCHOR_TS_SCALES: Readonly<Record<string, bigint>> = {
 	s: 1_000_000_000n,
+	ss: 1_000_000_000n,
 	sec: 1_000_000_000n,
 	second: 1_000_000_000n,
 	seconds: 1_000_000_000n,
