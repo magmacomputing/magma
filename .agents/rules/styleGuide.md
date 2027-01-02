@@ -29,14 +29,15 @@ This style guide defines common coding conventions, formatting standards, and Ty
 
 ## 2. Prefer Assertion Library Functions
 - **Assertion Functions First**: Always prefer fast, idiomatic assertion functions (e.g. from `#library/assertion.library.js` or package support modules) over manual `typeof`, `instanceof`, or bespoke null-checks:
-  - **Primitives**: `isString(x)`, `isNumber(x)` (finite numbers via `Number.isFinite`), `isBigInt(x)` (bigint), `isDigit(x)` (number or bigint), `isBoolean(x)`, `isSymbol(x)`.
+  - **Primitives**: `isString(x)`, `isNumber(x)` (finite numbers via `Number.isFinite`), `isBigInt(x)` (bigint), `isDigit(x)` (number or bigint), `isBoolean(x)`, `isTrue(x)` (instead of `x === true`), `isFalse(x)` (instead of `x === false`), `isSymbol(x)`.
   - **Strings & Text**: Prefer `isText(x)` over manual non-empty string checks like `isString(x) && x.trim().length > 0` or `!isString(x) || x.trim().length === 0`.
   - **Callables**: `isCallable(x)` or `isFunction(x)` for any invocable function, method, or class constructor (`typeof x === 'function'`).
   - **Objects & References**:
     - `isPlainObject(x)` for plain dictionary `{}` or `Object.create(null)` objects. Avoid manual checks such as `typeof x === 'object' && x !== null` or `x.constructor === Object`.
     - `isObject(x)` delegates to `isType(x, 'Object')` (via `getType`): plain objects such as `{}` pass, while array-like objects (`{ length: 0 }`) and objects with a custom `Symbol.toStringTag` return `false`.
     - `isReference(x)` (or `isReference(x) && !isFunction(x)`) for any non-null, non-primitive object reference including `Proxy`, `Object.create(...)`, and custom `Symbol.toStringTag` instances.
-  - **Nullish & Presence**: Prefer positive assertions: `isUndefined(x)`, `isNullish(x)`, `isNull(x)`, `isDefined(x)`. Prefer `isUndefined(x)` over negated `!isDefined(x)` for clearer readability.
+    - `isDate(x)` / `isRegExp(x)` from `#library/assertion.library.js` (instead of `x instanceof Date` / `x instanceof RegExp`) for cross-realm safe built-in checks. *(Note: `packages/functions/src/support/assert.ts`'s `isDate` currently uses `instanceof Date`.)*
+  - **Nullish & Presence**: Prefer positive assertions: `isUndefined(x)` (instead of `x === undefined` or negated `!isDefined(x)`), `isNull(x)` (instead of `x === null`), `isNullish(x)` (instead of `x === null || x === undefined`), and `isDefined(x)` for clearer readability.
 
 ---
 

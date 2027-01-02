@@ -34,6 +34,28 @@ const meeting = new Interval(
 ```
 *Note: Because `Interval` uses duck-typing to read `epochNanoseconds`, it natively supports all Temporal point-in-time types (`Instant`, `ZonedDateTime`, etc.) and `Tempo` instances right out of the box.*
 
+You can also construct an interval without `new` using `Interval.from(start, end)` (matching `Tempo.from()` and `Temporal.*.from()`):
+
+```typescript
+const meeting = Interval.from(
+  Temporal.Instant.from('2026-07-15T14:00:00Z'),
+  Temporal.Instant.from('2026-07-15T15:00:00Z')
+);
+```
+
+Every `TermSpan` (such as `t.term.quarter.span` or `t.term.season.span`) also exposes a **lazy, memoized `.interval` getter** so you can call `contains()`, `overlaps()`, `each()`, `splitBy()`, and `clamp()` directly on any Term range with zero cost until accessed.
+
+### `clamp(point)`
+Clamps a point inclusively to `[start, end]`, respecting open-ended `null` bounds (`start === null` or `end === null`):
+
+```typescript
+const window = Interval.from(
+  new Tempo('2026-03-01T00:00:00Z'),
+  new Tempo('2026-03-31T23:59:59Z')
+);
+window.clamp(new Tempo('2026-04-10T00:00:00Z')); // → 2026-03-31T23:59:59Z
+```
+
 ### Open-Ended Boundaries
 Both `Tempo.Interval` and the pure `Interval` class fully support open-ended time spans! Just pass `null` for the `start` or `end` parameter.
 
@@ -117,6 +139,39 @@ const shift2 = new Tempo.Interval(new Tempo('13:00'), new Tempo('17:00'));
 
 const fullDay = shift1.union(shift2);
 // Interval: 09:00 to 17:00
+```
+
+### `engulfs()`
+Returns `true` if this interval completely encloses `other` under half-open `[start, end)` semantics (respecting open-ended `null` bounds).
+
+```typescript
+const workday = Tempo.Interval.from('2026-07-15T09:00:00Z', '2026-07-15T17:00:00Z');
+const lunch   = Tempo.Interval.from('2026-07-15T12:00:00Z', '2026-07-15T13:00:00Z');
+
+workday.engulfs(lunch);   // true
+lunch.engulfs(workday);   // false
+```
+
+### `gap()`
+Returns the empty half-open `Interval` strictly between two disjoint, non-abutting intervals (order-independent), or `null` if they overlap or abut.
+
+```typescript
+const morning   = Tempo.Interval.from('2026-07-15T09:00:00Z', '2026-07-15T12:00:00Z');
+const afternoon = Tempo.Interval.from('2026-07-15T13:00:00Z', '2026-07-15T17:00:00Z');
+
+const breakSlot = morning.gap(afternoon);
+// Interval: 12:00 to 13:00
+```
+
+### `difference()`
+Subtracts `other` from this interval under half-open `[start, end)` semantics, returning `0`, `1`, or `2` remaining intervals (empty array when engulfed, `[this]` when disjoint).
+
+```typescript
+const workday = Tempo.Interval.from('2026-07-15T09:00:00Z', '2026-07-15T17:00:00Z');
+const lunch   = Tempo.Interval.from('2026-07-15T12:00:00Z', '2026-07-15T13:00:00Z');
+
+const bookable = workday.difference(lunch);
+// [Interval(09:00, 12:00), Interval(13:00, 17:00)]
 ```
 
 ### `each(step)`

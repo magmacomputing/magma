@@ -1,5 +1,15 @@
 // --- Format ---
-export { format, type FormatInput, type FormatOptions } from './format/index.js';
+export {
+	format,
+	formatRelative,
+	formatDistanceToNow,
+	formatCalendar,
+	isMatch,
+	type FormatInput,
+	type FormatOptions,
+	type RelativeFormatOptions,
+	type CalendarFormatOptions,
+} from './format/index.js';
 
 // --- Business ---
 export { isSameFiscalQuarter } from './business/isSameFiscalQuarter.js';
@@ -10,6 +20,8 @@ export {
 	prevBusinessDay,
 	addBusinessDays,
 	businessDaysBetween,
+	firstBusinessDayOfMonth,
+	lastBusinessDayOfMonth,
 	type BusinessDayOptions,
 } from './business/index.js';
 
@@ -27,6 +39,8 @@ export {
 	roundToYear,
 	startOfMonth,
 	endOfMonth,
+	nthWeekdayOfMonth,
+	nextOrSameWeekday,
 	type CalendarRoundingMode,
 	type CalendarRoundOptions,
 	type WeekendOptions,
@@ -60,6 +74,11 @@ export {
 	isToday,
 	isPast,
 	isFuture,
+	min,
+	max,
+	clamp,
+	closestTo,
+	closestIndexTo,
 	type Bounds,
 	type CompareUnit,
 	type CompareOptions,
@@ -91,8 +110,12 @@ export {
 	scaleDuration,
 	multiplyDuration,
 	divideDuration,
+	intervalToDuration,
+	formatDuration,
 	type DurationInput,
 	type ScaleDurationOptions,
+	type IntervalToDurationOptions,
+	type FormatDurationOptions,
 } from './duration/index.js';
 
 // --- Celestial & Astro ---

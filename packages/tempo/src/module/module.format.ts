@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 import { pad, toTitleCase } from '#library/string.library.js';
 import { deepMerge } from '#library/object.library.js';
 import { suffix, toRoman } from '#library/number.library.js';
-import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
+import { isString, isObject, isDate, isBigInt, isNull, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
@@ -11,7 +11,7 @@ import { delegator } from '#library/proxy.library.js';
 import { hasOwn } from '#library/primitive.library.js';
 import { cast } from '#library/type.library.js';
 
-import { isTempo, enums, Enum, Match, getRuntime, $Internal, TermHook, hasNativeFormatBraces, raise, Default } from '#tempo/support';
+import { isTempo, isOptionsObject, enums, Enum, Match, getRuntime, $Internal, TermHook, hasNativeFormatBraces, raise, Default } from '#tempo/support';
 import { defineInterpreterModule } from '../plugin/plugin.util.js';
 import { findTermPlugin } from '../plugin/term/term.util.js';
 import type { FormatOptions, ValidateFormat, TempoFormatTokens } from '../tempo.type.js';
@@ -26,7 +26,7 @@ declare module '../tempo.class.js' {
 		 * Format strings are validated at compile time — any unrecognised `{token}`
 		 * will produce an IDE error showing the bad token name.
 		 * @see {@link TempoFormatTokens} to extend the token set.
-		 */
+		*/
 		format<S extends string>(
 			fmt: string extends S
 				? S																									// variable string — no validation, accept as-is
@@ -54,12 +54,156 @@ const RE_FORMAT_BRACES = new RegExp(Match.formatBraces.source, 'g');
 const RE_DOT = /\./g;
 const RE_HASH_PREFIX = /^#/;
 const RE_COLON = /:/g;
+const RE_ISO_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
+const RE_TZ_ANNOTATION = /\[!?[^=\]]+\]/;
+const RE_CAL_ANNOTATION = /\[!?[^=\]]+=[^\]]+\]/g;
+const RE_MER_TOKEN = /\{mer(?::[^}]*)?\}/;
+const BUILTIN_TOKENS = new Set([
+	'yyyy', 'yy', 'yow', 'woy', 'era', 'eon', 'mm', 'mon', 'mmm',
+	'dd', 'doy', 'dow', 'wkd', 'www', 'hh', 'h12', 'mer',
+	'mi', 'ss', 'ms', 'us', 'ns', 'ff', 'ymd', 'dmy', 'mdy', 'hms',
+	'time', 'ts', 'tz', 'cal', 'locale', 'sphere', 'iso', 'dim', 'diy',
+	'jj', 'relDay', 'relTime',
+]);
 
 function getCustomTokenFn(config: any, token: string): ((zdt: any, ctx: any) => any) | undefined {
 	const customTokens = config?.registry?.tokens;
 	if (!customTokens) return undefined;
 	const fn = customTokens[token];
 	return hasOwn(customTokens, token) && isFunction(fn) ? fn : undefined;
+}
+
+const ANCHOR_TS_SCALES: Readonly<Record<string, bigint>> = {
+	s: 1_000_000_000n,
+	ss: 1_000_000_000n,
+	sec: 1_000_000_000n,
+	second: 1_000_000_000n,
+	seconds: 1_000_000_000n,
+	ms: 1_000_000n,
+	millisecond: 1_000_000n,
+	milliseconds: 1_000_000n,
+	us: 1_000n,
+	microsecond: 1_000n,
+	microseconds: 1_000n,
+	ns: 1n,
+	nanosecond: 1n,
+	nanoseconds: 1n,
+};
+
+function numericAnchorToEpochNs(rawAnchor: number | bigint, unit?: string): bigint {
+	const scale = ANCHOR_TS_SCALES[unit?.toLowerCase() ?? 'ms'] ?? 1_000_000n;
+	if (isBigInt(rawAnchor))
+		return rawAnchor * scale;
+	if (Number.isInteger(rawAnchor))
+		return BigInt(rawAnchor) * scale;
+	const absVal = Math.abs(rawAnchor);
+	let whole = BigInt(Math.trunc(absVal));
+	let frac = BigInt(Math.round((absVal - Math.trunc(absVal)) * 1_000_000_000));
+	if (frac === 1_000_000_000n) {
+		whole += 1n;
+		frac = 0n;
+	}
+	const mag = (whole * 1_000_000_000n + frac) * scale / 1_000_000_000n;
+	return rawAnchor < 0 ? -mag : mag;
+}
+
+function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string, timeStampUnit?: string, hostCtor?: any): Temporal.ZonedDateTime {
+	if (isUndefined(rawAnchor))
+		return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isNull(rawAnchor))
+		throw new RangeError('Invalid anchor date-time: null');
+	if (isTempo(rawAnchor))
+		return (rawAnchor as any).toDateTime();
+	if (isZonedDateTime(rawAnchor))
+		return rawAnchor as Temporal.ZonedDateTime;
+	if (isInstant(rawAnchor))
+		return (rawAnchor as Temporal.Instant).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isString(rawAnchor)) {
+		const s = rawAnchor as string;
+		const stripped = s.replace(RE_CAL_ANNOTATION, '');
+		const parsed = RE_TZ_ANNOTATION.test(s)
+			? Temporal.ZonedDateTime.from(s)
+			: (RE_ISO_OFFSET.test(stripped)
+				? Temporal.Instant.from(s).toZonedDateTimeISO(tz)
+				: (s.includes('T')
+					? Temporal.PlainDateTime.from(s).toZonedDateTime(tz)
+					: Temporal.PlainDate.from(s).toZonedDateTime(tz)));
+		return parsed.withCalendar(fallbackZdt.calendarId);
+	}
+	if (isPlainDateTime(rawAnchor) || isPlainDate(rawAnchor))
+		return (rawAnchor as any).toZonedDateTime(tz).withCalendar(fallbackZdt.calendarId);
+	if (isDate(rawAnchor))
+		return Temporal.Instant.fromEpochMilliseconds((rawAnchor as Date).getTime()).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isNumber(rawAnchor) || isBigInt(rawAnchor))
+		return Temporal.Instant.fromEpochNanoseconds(numericAnchorToEpochNs(rawAnchor, timeStampUnit)).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isObject(rawAnchor)) {
+		if (isFunction(hostCtor)) {
+			const defaults = { timeZone: tz, calendar: fallbackZdt.calendarId, ...(isNotNullish(timeStampUnit) ? { timeStamp: timeStampUnit } : {}) };
+			const parsed = isOptionsObject(rawAnchor)
+				? new hostCtor({ ...defaults, ...(rawAnchor as Record<string, any>) })
+				: new hostCtor(rawAnchor, defaults);
+			if (!parsed.isValid)
+				throw new RangeError(`Invalid anchor date-time: ${String(rawAnchor)}`);
+			return parsed.toDateTime();
+		}
+		const rec = rawAnchor as Record<string, any>;
+		const parsed = isNotNullish(rec.timeZone)
+			? Temporal.ZonedDateTime.from(rec as Temporal.ZonedDateTimeLike)
+			: Temporal.PlainDateTime.from(rec as Temporal.PlainDateTimeLike).toZonedDateTime(tz);
+		return parsed.withCalendar(fallbackZdt.calendarId);
+	}
+	throw new TypeError(`Unsupported anchor value for relative format: ${String(rawAnchor)}`);
+}
+
+
+function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string, includeTime: boolean, hostCtor?: any): string {
+	const locale = canonicalLocales(config?.locale)[0] ?? 'en';
+	const anchorZdt = resolveAnchorZdt(config?.anchor, zdt, tz, config?.timeStamp, hostCtor);
+	const targetDay = zdt.toPlainDate();
+	const baseDay = anchorZdt.withTimeZone(zdt.timeZoneId).toPlainDate().withCalendar(zdt.calendarId);
+	const delta = baseDay.until(targetDay, { largestUnit: 'days' }).days;
+
+	if (Math.abs(delta) >= 7) {
+		return getDTF(locale, {
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+			timeZone: zdt.timeZoneId,
+			calendar: zdt.calendarId,
+		}).format(zdt.epochMilliseconds);
+	}
+
+	const isEnglish = locale.toLowerCase().startsWith('en');
+	let dayLabel: string;
+	if (delta >= -1 && delta <= 1) {
+		const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+		dayLabel = toTitleCase(rtf.format(delta, 'day'));
+	} else if (delta < 0) {
+		if (isEnglish) {
+			const weekday = getDTF(locale, {
+				weekday: 'long',
+				timeZone: zdt.timeZoneId,
+			}).format(zdt.epochMilliseconds);
+			dayLabel = `Last ${weekday}`;
+		} else {
+			const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+			dayLabel = rtf.format(delta, 'day');
+		}
+	} else {
+		dayLabel = getDTF(locale, {
+			weekday: 'long',
+			timeZone: zdt.timeZoneId,
+		}).format(zdt.epochMilliseconds);
+	}
+
+	if (!includeTime)
+		return dayLabel;
+
+	const timeStr = getDTF(locale, {
+		timeStyle: 'short',
+		timeZone: zdt.timeZoneId,
+	}).format(zdt.epochMilliseconds);
+	return isEnglish ? `${dayLabel} at ${timeStr}` : `${dayLabel}, ${timeStr}`;
 }
 
 /**
@@ -301,8 +445,10 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		: String(fmt);
 
 	// auto-meridiem: if {h12} is present and {mer} is absent, append it after the last time component
-	if (template.includes('{h12') && !template.includes('{mer')) {
-		const hMatch = template.match(RE_H12_TAG);
+	const applyAutoMeridiem = (tmpl: string): string => {
+		if (!tmpl.includes('{h12') || tmpl.includes('{mer'))
+			return tmpl;
+		const hMatch = tmpl.match(RE_H12_TAG);
 		let merMod = '';
 		let skipMeridiem = false;
 		if (hMatch) {
@@ -316,30 +462,61 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			if (modifiers.includes('space')) merMod += ':space';
 		}
 
-		if (!skipMeridiem) {
-			const lastSearch = (rgx: RegExp) => {
-				const matches = [...template.matchAll(rgx)];
-				return matches.at(-1)?.index ?? -1;
-			}
-			const hIndex = lastSearch(RE_H12_GLOBAL);
-			const miIndex = lastSearch(RE_MI_GLOBAL);
-			const ssIndex = lastSearch(RE_SS_GLOBAL);
-			const subIndex = Math.max(
-				lastSearch(RE_MS_GLOBAL),
-				lastSearch(RE_US_GLOBAL),
-				lastSearch(RE_NS_GLOBAL),
-				lastSearch(RE_FF_GLOBAL)
-			);
-			const index = Math.max(hIndex, miIndex, ssIndex, subIndex);
+		if (skipMeridiem)
+			return tmpl;
 
-			if (index !== -1) {
-				const end = template.indexOf('}', index) + 1;
-				const prefix = merMod.includes(':space') ? ' ' : '';
-				const cleanMod = merMod.replace(RE_SPACE_MODIFIER, '');
-				template = template.slice(0, end) + `${prefix}{mer${cleanMod}}` + template.slice(end);
-			}
+		const lastSearch = (rgx: RegExp) => {
+			const matches = [...tmpl.matchAll(rgx)];
+			return matches.at(-1)?.index ?? -1;
+		};
+		const hIndex = lastSearch(RE_H12_GLOBAL);
+		const miIndex = lastSearch(RE_MI_GLOBAL);
+		const ssIndex = lastSearch(RE_SS_GLOBAL);
+		const subIndex = Math.max(
+			lastSearch(RE_MS_GLOBAL),
+			lastSearch(RE_US_GLOBAL),
+			lastSearch(RE_NS_GLOBAL),
+			lastSearch(RE_FF_GLOBAL),
+		);
+		const index = Math.max(hIndex, miIndex, ssIndex, subIndex);
+
+		if (index !== -1) {
+			const end = tmpl.indexOf('}', index) + 1;
+			const prefix = merMod.includes(':space') ? ' ' : '';
+			const cleanMod = merMod.replace(RE_SPACE_MODIFIER, '');
+			return tmpl.slice(0, end) + `${prefix}{mer${cleanMod}}` + tmpl.slice(end);
 		}
-	}
+		return tmpl;
+	};
+	const presetMeridiemMemo = new Map<string, boolean>();
+	const hasExplicitMeridiem = (tmpl: string, seen = new Set<string>()): boolean => {
+		if (RE_MER_TOKEN.test(tmpl))
+			return true;
+		if (!formats)
+			return false;
+		for (const m of tmpl.matchAll(RE_FORMAT_BRACES)) {
+			const [tok] = m[1].split(':');
+			if (seen.has(tok) || !isSafeKey(tok) || BUILTIN_TOKENS.has(tok) || !hasOwn(formats, tok) || getCustomTokenFn(config, tok))
+				continue;
+			const cached = presetMeridiemMemo.get(tok);
+			if (!isUndefined(cached)) {
+				if (cached) return true;
+				continue;
+			}
+			const nested = (formats as Record<string, unknown>)[tok];
+			if (!isString(nested))
+				continue;
+			seen.add(tok);
+			const found = hasExplicitMeridiem(nested, seen);
+			seen.delete(tok);
+			presetMeridiemMemo.set(tok, found);
+			if (found)
+				return true;
+		}
+		return false;
+	};
+	const outerHasMeridiem = hasExplicitMeridiem(template);
+	template = outerHasMeridiem ? template : applyAutoMeridiem(template);
 
 	const li = getLI(canonicalLocales(config?.locale)[0]);
 	let isoWeek: { weekOfYear: number; yearOfWeek: number } | undefined;
@@ -349,7 +526,12 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		: getISOWeekOfYear(zdt)));
 	const getLocaleWeek = () => (localeWeek ??= getLocaleWeekOfYear(zdt, li));
 
-	const result = template.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
+	const initialSeen = new Set<string>();
+	if (isString(fmt) && formats && hasOwn(formats, fmt as string))
+		initialSeen.add(fmt as string);
+
+	const renderTemplate = (tmpl: string, seen: Set<string>, hasMeridiem: boolean): string => {
+		return tmpl.replace(RE_FORMAT_BRACES, (_match: string, fullToken: string) => {
 		let [token, ...modifiers] = fullToken.split(':');
 		const normMods = modifiers.map(m => {
 			const lower = m.toLowerCase();
@@ -562,6 +744,20 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 			}
 			case 'tz': res = zdt.timeZoneId; break;
 			case 'cal': res = zdt.calendarId; break;
+			case 'relDay': {
+				const customRelDay = getCustomTokenFn(config, token);
+				res = customRelDay
+					? customRelDay(zdt, { modifiers, config })
+					: formatRelativeDay(zdt, config, tz, false, isTempo(obj) ? obj.constructor : undefined);
+				break;
+			}
+			case 'relTime': {
+				const customRelTime = getCustomTokenFn(config, token);
+				res = customRelTime
+					? customRelTime(zdt, { modifiers, config })
+					: formatRelativeDay(zdt, config, tz, true, isTempo(obj) ? obj.constructor : undefined);
+				break;
+			}
 			case 'locale': {
 				const customLocale = getCustomTokenFn(config, token);
 				if (customLocale) {
@@ -617,6 +813,12 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				const customTokenFn = getCustomTokenFn(config, token);
 				if (customTokenFn) {
 					res = customTokenFn(zdt, { modifiers, config });
+				} else if (formats && isSafeKey(token) && hasOwn(formats, token) && isString((formats as Record<string, unknown>)[token]) && !seen.has(token)) {
+					const nextSeen = new Set(seen);
+					nextSeen.add(token);
+					const nested = (formats as Record<string, string>)[token];
+					const nextHasMeridiem = hasMeridiem || hasExplicitMeridiem(nested, nextSeen);
+					res = renderTemplate(hasMeridiem ? nested : applyAutoMeridiem(nested), nextSeen, nextHasMeridiem);
 				} else if (token.startsWith('#') && isTempo(obj)) {
 					const termName = token.slice(1).split('.')[0];
 					const plugin = findTermPlugin(termName, (obj.constructor as any)[$Internal]?.());
@@ -932,7 +1134,9 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 
 		return res;
 	});
+	};
 
+	const result = renderTemplate(template, initialSeen, outerHasMeridiem);
 	return result as any;
 }
 

@@ -6,6 +6,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0] - 2026-12-31
+
+### Added
+- **`Tempo.min()`, `Tempo.max()`, & `t.clamp()` (`tempo.class.ts`, `tempo.type.ts`)**: Added static `Tempo.min(...values)` and `Tempo.max(...values)` (returning `null` when empty, throwing `RangeError` on invalid inputs) alongside instance `t.clamp(min, max)` and `t.clamp(interval)` (inclusive `[min, max]`, auto-swapping reversed bounds, `null` for unbounded sides, zero `Interval` bloat on `tempo-kit/lite`).
+- **`Interval.from()` & `interval.clamp(point)` (`tempo-lib`, `interval.class.ts`)**: Added `Interval.from(start, end)` (parity with `Tempo.from()` / `Temporal.*.from()`) and `interval.clamp(point)` (inclusive `[start, end]`, respecting open-ended `null` bounds).
+- **Lazy `TermSpan.interval` Getter (`term.type.ts`, `term.util.ts`)**: Added a lazy, memoized `.interval` getter on `TermSpan` (`t.term.quarter.span.interval`), unlocking all `Interval` methods on every Term at zero cost until accessed.
+- **`t.error` Structured Parse Diagnostics (`tempo.class.ts`, `tempo.type.ts`)**: Added frozen `t.error` (`{ reason, explanation, input, cause? }`, or `undefined` when `isValid` is `true`) with machine-readable `reason` classification (`'unparseable' | 'invalid-timezone' | 'invalid-calendar' | 'out-of-range'`).
+- **`t.since()` Calendar Boundary Mode & Zero Sub-Second Formatting (`module.duration.ts`)**: Added `{ calendarUnit: 'day' | 'month' | 'year' }` option to `t.since()` comparing calendar boundaries for `'yesterday'` / `'last month'` / `'last year'` phrasing, and replaced raw `'000000000'` zero sub-second output with clean `0s` / relative phrasing.
+- **`dur.relative(opts?)` on `Tempo.Duration` (`module.duration.ts`, `tempo.type.ts`)**: Added non-breaking `.relative({ locale?, style?, numeric? })` powered by `Intl.RelativeTimeFormat` as the `v5.4.0` migration bridge ahead of `v6.0.0` Temporal alignment for `t.since()`, along with a soft `@deprecated` JSDoc/doc notice on `t.since()`.
+- **`{relDay}` & `{relTime}` Tokens + Preset Fallback (`module.format.ts`, `support.enum.ts`)**: Added built-in `{relDay}` (`"Today"`, `"Yesterday"`, `"Last Friday"`, or locale-aware date at `|delta| ≥ 7` days) and `{relTime}` (`"Today at 2:30 PM"`, or date-only at `|delta| ≥ 7` days) tokens with matching `enums.FORMAT` presets (`t.fmt.relDay`, `t.fmt.relTime`), `{ anchor }` support in `t.format()` options, and `registry.tokens` override support. Added a cycle-guarded preset fallback in `default:` so `FORMAT` presets (e.g. `{weekTime}`) expand inside larger templates while preserving explicit token precedence (e.g. `{time}`).
+- **`t.is.*` `#<term>` & `'#<term>.<prop>'` Selectors (`support.predicate.ts`, `tempo.type.ts`)**: Extended `t.is.same()` to accept `#term` selectors (comparing resolved `span.start`/`span.end` instants, falling back to `key` when spanless) and single-property `#term.<prop>` selectors (e.g. `#quarter.key` for year-agnostic matching across all built-in and custom Terms). Extended `before()`, `after()`, `sameOrBefore()`, and `sameOrAfter()` to order whole `#term` spans (returning `false` for `#term.<prop>` to avoid alphabetical sorting traps).
+- **Internal `support.compare.ts` Consolidation (`support.compare.ts`, `tempo.class.ts`)**: Extracted `isOptionsObject`, `compareTempo`, `safeCompareTempo`, `pickExtreme`, and `clampTempo` into `src/support/support.compare.ts` to declutter `tempo.class.ts` (~240 lines removed) with zero API changes.
+- **Wire Format Parse Verification Tests (`wire.formats.test.ts`)**: Added unit tests verifying HTTP `GMT` and RFC 2822 colon-free `+1000` / `-0500` offsets parse cleanly with no parser changes required.
+
+### Fixed
+- **Unrecognized String Inputs Mark Instance Invalid (`engine.composer.ts`, `module.parse.ts`)**: Propagated `errored: true` when `compose()` fails to parse an unrecognized string (e.g. `new Tempo('broken', { catch: true })`), ensuring `t.isValid` is `false` and `t.error` is populated.
+
 ## [5.3.2] - 2026-12-21
 
 ### Fixed

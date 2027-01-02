@@ -12,7 +12,7 @@ import { pad, trimAll } from '#library/string.library.js';
 import { compare as compareValues } from '#library/number.library.js';
 import { getType, cast } from '#library/type.library.js';
 import { clone, storageReplacer, storageReviver } from '#library/runtime/serialize/serialize.core.js';
-import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isZonedDateTime, isInstant, isDurationLike, isNumber, isNull } from '#library/assertion.library.js';
+import { isEmpty, isNotNullish, isUndefined, isString, isText, isObject, isPlainObject, isSymbol, isFunction, isClass, isCallable, isDate, isZonedDateTime, isInstant, isDurationLike, isNumber, isNonFinite, isNull } from '#library/assertion.library.js';
 import { instant, getTemporalIds, normalizeUtcOffset, compareByUnit, getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { toJulianDay } from '#library/calendar.library.js';
 import { getDateTimeFormat, getHemisphere, canonicalLocales, resolveLocale, getLC, getLI, getIntlNamespace, type ResolvedLocaleInfo, type TempoIntlNamespace } from '#library/international.library.js';
@@ -36,7 +36,7 @@ import { $Identity, $Discover, $LogConfig } from '#library/symbol.library.js';
 
 import { resolveMonthDay, setProperty, proto } from './support/support.util.js';
 import { datePattern } from './support/support.default.js';
-import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
+import { sym, markConfig, TermError, getRuntime, init, extendState, setPatterns, isTempo, isSandbox, registryUpdate, registryReset, onRegistryReset, notifyConfigChange, Token, Snippet, Layout, Ignore, Default, Guard, enums, STATE, DISCOVERY, $Internal, $setConfig, $setEvents, $setPeriods, $setAliases, $buildGuard, $IsBase, $Tempo, $Register, $errored, $guard, $setDiscovery, isCompareUnit, resolveCompareUnit, logError, logDebug, logWarn, logTempo, setLogLevel, createCacheFacade, createPredicates, isOptionsObject, compareTempo, safeCompareTempo, pickExtreme, clampTempo, usePlugin, _lifecycle, ClassStates } from '#tempo/support';
 import type { createSandbox } from './module/module.sandbox.js';
 import * as t from './tempo.type.js';												// namespaced types (Tempo.*)
 
@@ -85,6 +85,7 @@ let _global = {} as Internal.State;
 let _usrCount = 0;
 
 const RE_ISO_INSTANT_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
+const RE_FORMAT_TOKEN = /\{([^}:]+)(?::[^}]*)?\}/g;
 
 /**
  * A powerful wrapper around `Temporal.ZonedDateTime` for flexible parsing and intuitive manipulation of date-time objects.
@@ -866,168 +867,18 @@ export class Tempo {
 		return (host as any).timeZones?.[zone] ?? classState.config.timeZones?.[zone] ?? enums.TIMEZONE[zone] ?? normalizeUtcOffset(tzString);
 	}
 
-	/** @internal Normalize `CompareUnit | CompareOptions` into unit granularity plus optional reference timezone/calendar frame. */
-	static #resolveCompareFrame(host: typeof Tempo, unitOrOptions?: t.CompareUnit | t.CompareOptions, catchParse = false) {
-		const unit = resolveCompareUnit(unitOrOptions);
-		if (!isPlainObject(unitOrOptions)) return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: false };
-
-		const opts = unitOrOptions as t.CompareOptions & Record<string, any>;
-		let anchor: Tempo | undefined;
-		if (isNotNullish(opts.anchor)) {
-			if (host.isTempo(opts.anchor)) {
-				anchor = opts.anchor;
-			} else if (catchParse) {
-				try {
-					anchor = new host(opts.anchor as t.DateTime);
-				} catch {
-					return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: true };
-				}
-			} else {
-				anchor = new host(opts.anchor as t.DateTime);
-			}
-		}
-
-		let anchorTz: string | undefined;
-		let anchorCal: string | undefined;
-		if (anchor) {
-			let valid = false;
-			try {
-				valid = Boolean(anchor.isValid);
-			} catch (err) {
-				if (catchParse) {
-					return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: true };
-				}
-				throw err;
-			}
-			if (valid) {
-				[anchorTz, anchorCal] = getTemporalIds(anchor.toDateTime());
-			} else if (catchParse) {
-				return { unit, timeZone: undefined as string | undefined, calendar: undefined as string | undefined, anchor: undefined as Tempo | undefined, anchorInvalid: true };
-			}
-		}
-
-		const evalTz = evaluate<Temporal.TimeZoneLike>(opts.timeZone ?? opts.timezone ?? opts.TimeZone);
-		const evalCal = evaluate<Temporal.CalendarLike>(opts.calendar ?? opts.Calendar);
-		const timeZone = isNotNullish(evalTz) ? Tempo.#resolveTimeZone(host, (host as any)[$Internal](), evalTz) : anchorTz;
-		const calendar = isNotNullish(evalCal) ? String(evalCal) : anchorCal;
-
-		return { unit, timeZone, calendar, anchor, anchorInvalid: false };
-	}
-
-	/** @internal Coerce one comparison operand while honoring explicit zone/calendar vs fallback frame inheritance. */
-	static #coerceCompareOperand(
-		host: typeof Tempo,
-		input: t.DateTime | t.Options | undefined,
-		frameZone?: string,
-		frameCal?: string,
-		targetZone?: string,
-		targetCal?: string,
-	): Tempo {
-		if (isNull(input)) throw new RangeError('Invalid date-time: null');
-		if (host.isTempo(input)) return input;
-		if ((!frameZone && !frameCal && !targetZone && !targetCal) || isZonedDateTime(input)) return new host(input as t.DateTime);
-
-		const plain = isPlainObject(input);
-		const explicitZone = plain ? evaluate((input as any).timeZone ?? (input as any).timezone ?? (input as any).TimeZone) : undefined;
-		const explicitCal = plain ? evaluate((input as any).calendar ?? (input as any).Calendar) : undefined;
-		const hasExplicitZone = isNotNullish(explicitZone);
-		const hasExplicitCal = isNotNullish(explicitCal);
-		const fallbackZone = frameZone ?? targetZone;
-		// Only inherit the 1st operand's calendar automatically when no explicit timezone was supplied on `input`
-		const fallbackCal = frameCal ?? (hasExplicitZone ? undefined : targetCal);
-
-		if (isOptionsObject(input)) {
-			const tz = hasExplicitZone ? explicitZone : fallbackZone;
-			const cal = hasExplicitCal ? explicitCal : fallbackCal;
-			return new host({
-				...omit(input as Record<string, any>, 'timeZone', 'timezone', 'TimeZone', 'calendar', 'Calendar'),
-				...(isNotNullish(tz) ? { timeZone: tz } : {}),
-				...(isNotNullish(cal) ? { calendar: cal } : {}),
-			} as t.DateTime);
-		}
-
-		const inheritCal = !hasExplicitCal ? fallbackCal : undefined;
-		if ((!hasExplicitZone && fallbackZone) || inheritCal) {
-			const cleaned = (!hasExplicitZone && plain) ? omit(input as Record<string, any>, 'timeZone', 'timezone', 'TimeZone') : input;
-			return new host(cleaned as t.DateTime, {
-				...(!hasExplicitZone && fallbackZone ? { timeZone: fallbackZone } : {}),
-				...(inheritCal ? { calendar: inheritCal } : {}),
-			});
-		}
-
-		return new host(input as t.DateTime);
-	}
-
-	/** @internal */
-	static #coerceComparePair(
-		host: typeof Tempo,
-		tempo1?: t.DateTime | t.Options,
-		tempo2?: t.DateTime | t.Options,
-		inheritTargetZone = false,
-		frameZone?: string,
-		frameCal?: string,
-	): [Tempo, Tempo] {
-		const one = Tempo.#coerceCompareOperand(host, tempo1, frameZone, frameCal);
-		if (host.isTempo(tempo2)) return [one, tempo2];
-
-		const z1 = (inheritTargetZone && !isZonedDateTime(tempo2) && one.isValid) ? one.toDateTime() : undefined;
-		const two = Tempo.#coerceCompareOperand(host, tempo2, frameZone, frameCal, z1?.timeZoneId, z1?.calendarId);
-		return [one, two];
-	}
-
-	/** @internal Evaluate comparison against an already-coerced pair and resolved frame. */
-	static #compareWithFrame(one: Tempo, two: Tempo, frame: { unit: ReturnType<typeof resolveCompareUnit>; timeZone?: string | undefined; calendar?: string | undefined; anchor?: Tempo | undefined }): -1 | 0 | 1 {
-		if (!frame.unit) return compareValues(one.epoch.ns, two.epoch.ns);
-
-		let z1 = one.toDateTime();
-		if (frame.timeZone) z1 = z1.withTimeZone(frame.timeZone);
-		if (frame.calendar) z1 = z1.withCalendar(frame.calendar);
-
-		return compareByUnit(z1, two.toDateTime(), frame.unit);
-	}
-
 	/**
 	 * Compares two `Tempo` instances or date-time values. Returns `-1` (earlier), `0` (equal), or `1` (later).
 	 * When `unit` (or `{ unit, timeZone, calendar, anchor }`) is provided, compares at that calendar/time granularity (e.g. `'day'`, `'month'`, `'time'`).
 	 */
 	static compare(tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): -1 | 0 | 1 {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
-		const frame = Tempo.#resolveCompareFrame(host, unit);
-		if (frame.anchor && !frame.anchor.isValid)
-			throw new RangeError('Invalid anchor date-time for Tempo.compare().');
-
-		const [one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
-		if (!one.isValid || !two.isValid)
-			throw new RangeError('Cannot compare an invalid Tempo date-time.');
-
-		return Tempo.#compareWithFrame(one, two, frame);
+		return compareTempo(host, Tempo.#resolveTimeZone, tempo1, tempo2, unit);
 	}
 
 	/** @internal Non-throwing comparison returning `-1 | 0 | 1`, or `null` if any operand/anchor/frame is invalid. */
 	static #safeCompare(host: typeof Tempo, tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): -1 | 0 | 1 | null {
-		if (isUndefined(unit) && host.isTempo(tempo1) && host.isTempo(tempo2)) {
-			try {
-				if (!tempo1.isValid || !tempo2.isValid)
-					return null;
-				return compareValues(tempo1.epoch.ns, tempo2.epoch.ns);
-			} catch {
-				return null;
-			}
-		}
-
-		const frame = Tempo.#resolveCompareFrame(host, unit, true);
-		if (frame.anchorInvalid)
-			return null;
-
-		try {
-			const [one, two] = Tempo.#coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
-			if (!one.isValid || !two.isValid)
-				return null;
-
-			return Tempo.#compareWithFrame(one, two, frame);
-		} catch {
-			return null;
-		}
+		return safeCompareTempo(host, Tempo.#resolveTimeZone, tempo1, tempo2, unit);
 	}
 
 	/**
@@ -1036,6 +887,22 @@ export class Tempo {
 	static equals(tempo1?: t.DateTime | t.Options, tempo2?: t.DateTime | t.Options, unit?: t.CompareUnit | t.CompareOptions): boolean {
 		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
 		return Tempo.#safeCompare(host, tempo1, tempo2, unit) === 0;
+	}
+
+	/** Returns the earliest `Tempo` instance among the provided values (or single array), or `null` when empty. */
+	static min(values: readonly (t.DateTime | t.Options)[]): Tempo | null;
+	static min(...values: (t.DateTime | t.Options)[]): Tempo | null;
+	static min(...values: (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
+		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
+		return pickExtreme(host, -1, values);
+	}
+
+	/** Returns the latest `Tempo` instance among the provided values (or single array), or `null` when empty. */
+	static max(values: readonly (t.DateTime | t.Options)[]): Tempo | null;
+	static max(...values: (t.DateTime | t.Options)[]): Tempo | null;
+	static max(...values: (t.DateTime | t.Options | readonly (t.DateTime | t.Options)[])[]): Tempo | null {
+		const host: typeof Tempo = isCallable((this as any)?.isTempo) ? this : Tempo;
+		return pickExtreme(host, 1, values);
 	}
 
 	/** global Tempo configuration */
@@ -1244,6 +1111,7 @@ export class Tempo {
 		is?: t.TempoPredicates;
 	} = {};
 	/** indicator that the instance failed to parse */				#errored = false;
+	/** structured error details (allocated only on failure) */	#error?: t.TempoErrorInfo;
 	/** temporary anchor used during parsing */								#anchor: Temporal.ZonedDateTime | undefined;
 	/** mapping of terms to their resolved values */					#term?: any;
 	/** a collection of parse rule-matches */									#matches: Internal.MatchResult[] | undefined;
@@ -1278,7 +1146,16 @@ export class Tempo {
 				}
 			},
 			get errored() { return self.#errored },
-			set errored(val: any) { self.#errored = val },
+			set errored(val: any) {
+				self.#errored = val;
+				if (val && !self.#error) {
+					self.#error = Object.freeze({
+						reason: 'unparseable',
+						explanation: 'Instance marked invalid',
+						input: self.#tempo,
+					});
+				}
+			},
 			get parseDepth() { return self.#parseDepth },
 			set parseDepth(val: any) { self.#parseDepth = val },
 			get mutateDepth() { return self.#mutateDepth },
@@ -1363,6 +1240,11 @@ export class Tempo {
 			this.#matches = handoff.matches;
 		} else if ((this.#options as any)[$errored]) {
 			this.#errored = true;
+			this.#error = Object.freeze({
+				reason: 'unparseable',
+				explanation: 'Invalid input',
+				input: this.#tempo,
+			});
 		}
 
 		if (!this.#local.parse.lazy) this.#resolve();						// attempt to interpret immediately (if not lazy)
@@ -1388,6 +1270,15 @@ export class Tempo {
 		return this.#Tempo.hasModule(name);
 	}
 
+	/** @internal Classifies a caught parse error into a machine-readable `InvalidReason`. */
+	static #classifyError(err: unknown): t.InvalidReason {
+		const msg = String((err as Error)?.message ?? err ?? '').toLowerCase();
+		if (msg.includes('time zone') || msg.includes('timezone')) return 'invalid-timezone';
+		if (msg.includes('calendar')) return 'invalid-calendar';
+		if (err instanceof RangeError || msg.includes('out of range') || msg.includes('invalid range')) return 'out-of-range';
+		return 'unparseable';
+	}
+
 	/** Resolve the instance to a Temporal.ZonedDateTime (with optional callback) */
 	#resolve<T>(cb?: (zdt: Temporal.ZonedDateTime) => T): T | Temporal.ZonedDateTime {
 		if (!this.#zdt) {
@@ -1398,6 +1289,11 @@ export class Tempo {
 				if (isUndefined(this.#zdt)) {
 					this.#errored = true;
 					const msg = `Tempo parse returned undefined for: ${String(this.#tempo)}`;
+					this.#error = Object.freeze({
+						reason: 'unparseable',
+						explanation: 'Tempo parse returned undefined',
+						input: this.#tempo,
+					});
 					logError(msg, this.#local.config);
 					this.#zdt = this.#now.toZonedDateTimeISO('UTC');
 				}
@@ -1407,6 +1303,12 @@ export class Tempo {
 			} catch (err) {
 				delete this.#memo.config;
 				this.#errored = true;																// mark as errored
+				this.#error = Object.freeze({
+					reason: Tempo.#classifyError(err),
+					explanation: (err as Error)?.message ?? String(err),
+					input: this.#tempo,
+					cause: err,
+				});
 				const msg = `Cannot create Tempo: ${(err as Error).message}\n${(err as Error).stack}`;
 				if (this.#local.config.catch === true) {
 					logError(msg, this.#local.config);				// log as error if in catch-mode
@@ -1477,8 +1379,12 @@ export class Tempo {
 				case 'fmt': {
 					if (!ensureModule(this, 'FormatModule')) return undefined;
 					const allFormats = Object.assign({}, enums.FORMAT, this.#local.config.registry?.formats);
-					if (isNotNullish(allFormats[key]))
-						return this.#setLazy(target, key, () => this.format(key as t.Format))?.();
+					if (isNotNullish(allFormats[key])) {
+						// Do not permanently memoize now-relative presets, custom token suppliers, or formats referencing them
+						return this.#isDynamicFormat(allFormats, key)
+							? this.format(key as t.Format)
+							: this.#setLazy(target, key, () => this.format(key as t.Format))?.();
+					}
 					return undefined;
 				}
 				case 'term': {
@@ -1530,6 +1436,23 @@ export class Tempo {
 		return (this.#Tempo[$Internal]?.()?.pluginsDb?.terms ?? getRuntime().state?.pluginsDb?.terms ?? []) as TermPlugin[];
 	}
 
+	#isDynamicFormat(allFormats: Record<string, any>, fmtKey: string, seen = new Set<string>()): boolean {
+		if (seen.has(fmtKey)) return false;
+		seen.add(fmtKey);
+		const customTokens = this.#local.config.registry?.tokens;
+		if (fmtKey === 'relDay' || fmtKey === 'relTime') return true;
+		if (customTokens && hasOwn(customTokens, fmtKey) && isFunction(customTokens[fmtKey])) return true;
+		const tmpl = allFormats[fmtKey];
+		if (!isString(tmpl)) return false;
+		for (const match of tmpl.matchAll(RE_FORMAT_TOKEN)) {
+			const tok = match[1];
+			if (tok === 'relDay' || tok === 'relTime') return true;
+			if (customTokens && hasOwn(customTokens, tok) && isFunction(customTokens[tok])) return true;
+			if (hasOwn(allFormats, tok) && this.#isDynamicFormat(allFormats, tok, seen)) return true;
+		}
+		return false;
+	}
+
 	#discover(host: Internal.DelegatorHost, target: any) {
 		if (!_lifecycle.ready) return;
 		switch (host) {
@@ -1537,7 +1460,13 @@ export class Tempo {
 				if (!ensureModule(this, 'FormatModule')) return;
 				const allFormats = Object.assign({}, enums.FORMAT, this.#local.config.registry?.formats);
 				ownKeys(allFormats).forEach(key => {
-					if (isString(key)) this.#setLazy(target, key, () => this.format(key as t.Format));
+					if (!isString(key)) return;
+					if (this.#isDynamicFormat(allFormats, key)) {
+						if (Reflect.isExtensible(target))
+							Object.defineProperty(target, key, { get: () => this.format(key as t.Format), enumerable: true, configurable: true });
+					} else {
+						this.#setLazy(target, key, () => this.format(key as t.Format));
+					}
 				});
 				break;
 			}
@@ -1651,6 +1580,11 @@ export class Tempo {
 	/** Julian day number for the local ISO calendar date. */	get jj() { return ((this.#memo.zdt ??= {}).jj ??= toJulianDay(this.toPlainDate().withCalendar('iso8601'))); }
 	/** Standard ISO 8601 string in UTC */										get iso() { return ((this.#memo.zdt ??= {}).iso ??= this.toDateTime().toInstant().toString()); }
 	/** `true` if the underlying date-time is valid. */				get isValid() { return this.#resolve(zdt => !this.#errored && isZonedDateTime(zdt)); }
+	/** Structured parse error metadata, or `undefined` when valid. */
+	get error(): t.TempoErrorInfo | undefined {
+		this.#resolve();
+		return this.#error;
+	}
 
 	/** current Tempo configuration */
 	get config(): Readonly<t.Internal.Config> {
@@ -1744,6 +1678,15 @@ export class Tempo {
 		if (isUndefined(unit) && (isCompareUnit(otherOrUnit) || (isPlainObject(otherOrUnit) && 'unit' in otherOrUnit && !('value' in otherOrUnit))))
 			return host.equals(this, undefined, otherOrUnit as t.CompareUnit | t.CompareOptions);
 		return host.equals(this, otherOrUnit as t.DateTime | t.Options, unit);
+	}
+
+	/** Clamps this `Tempo` inclusively to an `Interval`. */
+	clamp(interval: t.Interval): Tempo;
+	/** Clamps this `Tempo` inclusively to `[min, max]`, auto-swapping reversed bounds. Pass `null` for an unbounded side. */
+	clamp(min: t.DateTime | t.Options | null | undefined, max?: t.DateTime | t.Options | null | undefined): Tempo;
+	clamp(minOrInterval: t.Interval | t.DateTime | t.Options | null | undefined, max?: t.DateTime | t.Options | null | undefined): Tempo {
+		const host: typeof Tempo = isCallable((this?.constructor as any)?.isTempo) ? (this.constructor as typeof Tempo) : Tempo;
+		return clampTempo(this, host, minOrInterval, max);
 	}
 
 	/** lazy-memoized relational, calendar-state, and custom predicate namespace */
@@ -1941,26 +1884,6 @@ export class Tempo {
 			: [mappedTempo, options];
 	}
 
-}
-
-/** Check if we've been given a Tempo Options object */
-function isOptionsObject(arg: any): arg is t.Options {
-	if (!isPlainObject(arg)) return false;
-
-	const keys = ownKeys(arg);																// if it contains any 'mutation' keys, then it's not (just) an options object
-	if (keys.some(key => Enum.has(enums.MUTATION, key)))
-		return false;
-
-	// 2. If it contains any recognized Date/Time value keys (e.g. year, month, day, hours, minutes), it's likely an input value
-	if (keys.some(key => (Enum.has(enums.ZONED_DATE_TIME, key) && !Enum.has(enums.CONFIG, key)) || Enum.has(enums.DURATIONS, key)))
-		return false;
-
-	// 3. If it contains any recognized Config or Parse keys, it's definitely an options object
-	if (keys.some(key => Enum.has(enums.CONFIG, key) || Enum.has(enums.PARSE, key)))
-		return true;
-
-	// 4. Otherwise, it is a plain object (possibly empty), so we treat it as an options object
-	return true;
 }
 
 // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

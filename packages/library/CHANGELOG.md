@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0] - 2026-12-31
+
+### Added
+- **`Interval.from()` & `interval.clamp(point)` (`interval.class.ts`)**: Added static `Interval.from(start, end)` factory (parity with `Tempo.from()` / `Temporal.*.from()`) and instance `clamp(point)` returning `point` clamped inclusively to `[start, end]` while respecting open-ended `null` bounds.
+- **`Interval.engulfs()`, `Interval.gap()`, & `Interval.difference()` (`interval.class.ts`)**: Added half-open `[start, end)` set operations respecting open-ended `null` bounds — `engulfs(other)` (`boolean`), `gap(other)` (`Interval | null`), and `difference(other)` (`Interval[]` returning 0, 1, or 2 pieces).
+- **`isTrue()` & `isFalse()` (`assertion.library.ts`)**: Added primitive boolean-literal type guards (`obj is true` / `obj is false`) alongside `isBoolean()`.
+- **`rruleToText()` & `BYMONTHDAY` / `WKST` (`rrule.library.ts`)**: Added human-readable English RRULE formatter `rruleToText(input)` accepting an RRULE string or `ParsedRRule`; added `BYMONTHDAY` (positive, negative, and intersection with `BYDAY` in `MONTHLY`) and `WKST` parsing.
+
+### Fixed
+- **RRULE Expansion Fixes (`rrule.library.ts`)**: Aligned `WEEKLY` + `BYDAY` to `WKST` (default `MO`) so `INTERVAL > 1` stays within the same week, and sorted/deduplicated `BYSETPOS` selections chronologically.
+- **Skip Accessor Getters in `deepFreeze()` (`utility.library.ts`)**: Replaced `ownEntries()` traversal with a `Reflect.ownKeys()` descriptor check skipping `desc.get` / `desc.set`, preventing `secure()` / `deepFreeze()` from prematurely invoking lazy getters (or throwing on optional-module getters such as `TermSpan.interval` when `Interval` is not loaded).
+
 ## [5.3.0] - 2026-12-15
 
 ### Added

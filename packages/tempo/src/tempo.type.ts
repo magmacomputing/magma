@@ -190,30 +190,30 @@ export interface TempoPredicateRegistry {}
 
 /** Built-in relational and calendar state predicates exposed on `t.is` */
 export interface TempoBuiltinPredicates {
-	/** checks whether this `Tempo` is strictly earlier than `now` at the requested unit or options precision. */
-	before(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is strictly earlier than `other` (or `now` if omitted). */
-	before(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is strictly earlier than `now` at the requested unit, `#term` span, or options precision. */
+	before(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is strictly earlier than `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	before(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` is strictly later than `now` at the requested unit or options precision. */
-	after(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is strictly later than `other` (or `now` if omitted). */
-	after(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is strictly later than `now` at the requested unit, `#term` span, or options precision. */
+	after(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is strictly later than `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	after(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` matches `now` at the requested unit or options precision. */
-	same(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` matches `other` (or `now` if omitted). */
-	same(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` matches `now` at the requested unit, `#term` selector (span or `#term.<prop>`), or options precision. */
+	same(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` matches `other` (or `now` if omitted) at the requested unit or `#term` selector. */
+	same(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` is earlier than or equal to `now` at the requested unit or options precision. */
-	sameOrBefore(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is earlier than or equal to `other` (or `now` if omitted). */
-	sameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is earlier than or equal to `now` at the requested unit, `#term` span, or options precision. */
+	sameOrBefore(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is earlier than or equal to `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	sameOrBefore(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
-	/** checks whether this `Tempo` is later than or equal to `now` at the requested unit or options precision. */
-	sameOrAfter(unitOrOptions: CompareUnit | CompareOptions): boolean;
-	/** checks whether this `Tempo` is later than or equal to `other` (or `now` if omitted). */
-	sameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions): boolean;
+	/** checks whether this `Tempo` is later than or equal to `now` at the requested unit, `#term` span, or options precision. */
+	sameOrAfter(unitOrOptions: CompareUnit | CompareOptions | `#${string}`): boolean;
+	/** checks whether this `Tempo` is later than or equal to `other` (or `now` if omitted) at the requested unit or `#term` span. */
+	sameOrAfter(other?: DateTime | Options, unit?: CompareUnit | CompareOptions | `#${string}`): boolean;
 
 	/** checks whether this `Tempo` falls within an `Interval` or `{ start, end }` range. */
 	between(range: BetweenRange, unitOrOptions?: CompareUnit | BetweenOptions): boolean;
@@ -321,6 +321,12 @@ export type woy = IntRange<1, 53>
 export type wy = woy;
 export type wkd = IntRange<1, 7>
 
+export interface RelativeDurationOptions {
+	locale?: string;
+	style?: Intl.RelativeTimeFormatStyle;
+	numeric?: Intl.RelativeTimeFormatNumeric;
+}
+
 export type Duration = Readonly<NonOptional<Temporal.DurationLikeObject>> & {
 	readonly iso: string;
 	readonly sign: number;
@@ -328,6 +334,7 @@ export type Duration = Readonly<NonOptional<Temporal.DurationLikeObject>> & {
 	readonly unit: string | undefined;
 	balance(opts?: { nominal?: boolean; relativeTo?: any; largestUnit?: Unit | string }): Duration;
 	format(opts?: Intl.NumberFormatOptions & { locales?: string | string[] }): string;
+	relative(opts?: RelativeDurationOptions): string;
 	scale(factor: number, opts?: { relativeTo?: any }): Duration;
 	multiply(factor: number, opts?: { relativeTo?: any }): Duration;
 	divide(divisor: number, opts?: { relativeTo?: any }): Duration;
@@ -375,6 +382,12 @@ export interface TempoFormatTokens {
 	ts: true; tz: true; cal: true; locale: true; sphere: true; iso: true;
 	// ── specialized tokens & counters ─────────────────
 	dim: true; diy: true; jj: true;
+	// ── relative day/time tokens ──────────────────────
+	relDay: true; relTime: true;
+	// ── built-in FORMAT presets (composable in braces) ─
+	display: true; weekDate: true; weekTime: true; weekStamp: true;
+	dayMonth: true; dayDate: true; dayTime: true; logStamp: true;
+	sortTime: true; yearWeek: true; yearMonth: true; yearMonthDay: true; date: true;
 }
 
 /** All statically-known base token names (derived from TempoFormatTokens). */
@@ -689,5 +702,25 @@ export type Interval = TempoInterval<Tempo>;
 /**
  * Constructor type for Tempo.Interval.
  */
-export type IntervalConstructor = new (start: DateTime | null, end: DateTime | null) => Interval;
+export type IntervalConstructor = (new (start: DateTime | null, end: DateTime | null) => Interval) & {
+	/** Creates an `Interval` from optional start and end boundaries (parity with `Tempo.from()` / `Temporal.*.from()`). */
+	from(start: DateTime | null, end: DateTime | null): Interval;
+	/** Type guard checking if a value is an authentic `Interval` instance. */
+	isInterval(value: unknown): value is Interval;
+};
+
+/**
+ * Machine-readable category describing why a `Tempo` instance failed to parse.
+ */
+export type InvalidReason = 'unparseable' | 'invalid-timezone' | 'invalid-calendar' | 'out-of-range';
+
+/**
+ * Structured error metadata exposed on `t.error` when `t.isValid === false`.
+ */
+export interface TempoErrorInfo {
+	readonly reason: InvalidReason;
+	readonly explanation: string;
+	readonly input: unknown;
+	readonly cause?: unknown;
+}
 

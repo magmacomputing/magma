@@ -19,16 +19,37 @@ declare module '../tempo.class.js' {
 		function duration(input: any): Tempo.Duration;
 	}
 
+	interface SinceOptions extends Tempo.Options {
+		/** Compares calendar boundaries (`'day' | 'month' | 'year'`) instead of elapsed duration for `Intl.RelativeTimeFormat` phrasing (e.g. `'yesterday'`, `'last month'`, `'next year'`). */
+		calendarUnit?: 'day' | 'month' | 'year';
+	}
+
 	interface Tempo {
 		/** time duration until (returns Duration) */						until(dateTimeOrOpts?: Tempo.DateTime | Tempo.Options, opts?: Tempo.Options): Tempo.Duration;
 		/** time duration until (with unit, returns number) */	until(unit: Tempo.Unit, opts?: Tempo.Options): number;
 		/** time duration until another date-time (with unit) */until(dateTimeOrOpts: Tempo.DateTime | Tempo.Options, unit: Tempo.Unit): number;
 		/** fallback: union of possible returns */							until(optsOrDate?: Tempo.DateTime | Tempo.Until | Tempo.Options, optsOrUntil?: Tempo.Options | Tempo.Until): number | Tempo.Duration;
 
-		/** time elapsed since (with unit) */										since(until: Tempo.Until, opts?: Tempo.Options): string;
-		/** time elapsed since another date-time (with unit) */	since(dateTimeOrOpts: Tempo.DateTime | Tempo.Options, until: Tempo.Until): string;
-		/** time elapsed since another date-time (w'out unit) */since(dateTimeOrOpts?: Tempo.DateTime | Tempo.Options, opts?: Tempo.Options): string;
-		/** time elapsed since another date-time */							since(optsOrDate?: any, optsOrUntil?: any): string;
+		/**
+		 * @deprecated In `v6.0.0`, `t.since()` will align with `Temporal` (returning `Tempo.Duration` or `number` with a unit).
+		 * Use `t.until(other).relative()` / `dur.relative()` for elapsed relative prose, or `{relDay}` / `{relTime}` / `tempo-fns` `formatRelative()` for `{ calendarUnit }`.
+		 */
+		since(until: Tempo.Until, opts?: SinceOptions): string;
+		/**
+		 * @deprecated In `v6.0.0`, `t.since()` will align with `Temporal` (returning `Tempo.Duration` or `number` with a unit).
+		 * Use `t.until(other).relative()` / `dur.relative()` for elapsed relative prose, or `{relDay}` / `{relTime}` / `tempo-fns` `formatRelative()` for `{ calendarUnit }`.
+		 */
+		since(dateTimeOrOpts: Tempo.DateTime | Tempo.Options, until: Tempo.Until): string;
+		/**
+		 * @deprecated In `v6.0.0`, `t.since()` will align with `Temporal` (returning `Tempo.Duration` or `number` with a unit).
+		 * Use `t.until(other).relative()` / `dur.relative()` for elapsed relative prose, or `{relDay}` / `{relTime}` / `tempo-fns` `formatRelative()` for `{ calendarUnit }`.
+		 */
+		since(dateTimeOrOpts?: Tempo.DateTime | Tempo.Options, opts?: SinceOptions): string;
+		/**
+		 * @deprecated In `v6.0.0`, `t.since()` will align with `Temporal` (returning `Tempo.Duration` or `number` with a unit).
+		 * Use `t.until(other).relative()` / `dur.relative()` for elapsed relative prose, or `{relDay}` / `{relTime}` / `tempo-fns` `formatRelative()` for `{ calendarUnit }`.
+		 */
+		since(optsOrDate?: any, optsOrUntil?: any): string;
 	}
 }
 
@@ -47,10 +68,25 @@ function resolveElementUnit(unit: string): string | undefined {
 		: undefined;
 }
 
+const RELATIVE_UNITS = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds'] as const;
+
 /**
  * Convert a Temporal.Duration to a full Tempo.Duration object (EDO).
  */
-function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: string, numberFormat?: any, durationFormat?: any, unit?: any } = {}): Tempo.Duration {
+function toDuration(
+	dur: Temporal.Duration,
+	ctx: {
+		relativeTo?: any;
+		locale?: string;
+		numberFormat?: any;
+		durationFormat?: any;
+		relativeTimeFormat?: any;
+		rtfStyle?: string;
+		rtfNumeric?: string;
+		rtfFormat?: any;
+		unit?: any;
+	} = {},
+): Tempo.Duration {
 	const edo = getAccessors(dur)
 		.reduce((acc, d) => Object.assign(acc, ifDefined({ [d]: (dur as any)[d] })),
 			{
@@ -134,6 +170,32 @@ function toDuration(dur: Temporal.Duration, ctx: { relativeTo?: any, locale?: st
 			return formatList(parts, locale, 'conjunction', 'long');
 		}, 'sealed');
 
+	defineProp(edo, 'relative', function (this: any, opts: t.RelativeDurationOptions = {}) {
+		const rawLocale = opts.locale ?? ctx.locale;
+		const locale = Array.isArray(rawLocale) ? rawLocale[0] : rawLocale;
+		const rtConfig = ctx.relativeTimeFormat;
+		const rtf = rtConfig instanceof Intl.RelativeTimeFormat
+			? rtConfig
+			: ((isFunction(rtConfig) ? rtConfig : rtConfig?.format) ?? ctx.rtfFormat);
+		const style = (opts.style ?? rtConfig?.style ?? ctx.rtfStyle ?? 'narrow') as Intl.RelativeTimeFormatStyle;
+		const numeric = (opts.numeric ?? rtConfig?.numeric ?? ctx.rtfNumeric ?? 'always') as Intl.RelativeTimeFormatNumeric;
+
+		let chosenVal = dur.sign < 0 ? -0 : 0;
+		let chosenUnit: Intl.RelativeTimeFormatUnit = 'second';
+		for (const u of RELATIVE_UNITS) {
+			const val = this[u] as number;
+			if (val) {
+				chosenVal = val;
+				chosenUnit = singular(u) as Intl.RelativeTimeFormatUnit;
+				break;
+			}
+		}
+
+		if (isFunction(rtf)) return rtf(chosenVal, chosenUnit);
+		if (rtf instanceof Intl.RelativeTimeFormat) return rtf.format(chosenVal, chosenUnit);
+		return getRelativeTime(chosenVal, chosenUnit, locale, style, numeric);
+	}, 'sealed');
+
 	defineProp(edo, 'scale', function (factor: number, opts: { relativeTo?: any } = {}) {
 		const rawAnchor = opts.relativeTo ?? ctx.relativeTo;
 		const anchor = isTempo(rawAnchor) ? rawAnchor.toDateTime() : rawAnchor;
@@ -189,15 +251,18 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			({ unit, ...opts } = until as any);
 			value = arg;
 			break;
-		case isObject(arg) && isDefined((arg as any).unit):
-			({ unit, value, ...opts } = arg as any);
+		case isObject(arg) && (isDefined((arg as any).unit) || isDefined((arg as any).calendarUnit)):
+			({ unit, ...opts } = arg as any);
+			value = (arg as any).value;
 			break;
 		default:
 			value = arg;
 	}
 
+	const calendarUnit = opts.calendarUnit;
+	const parseOpts = isDefined(calendarUnit) ? (() => { const { calendarUnit: _cu, ...rest } = opts; return rest; })() : opts;
 	const selfZdt = this.toDateTime();
-	const offset = new (this.constructor as any)(value, { ...opts, anchor: this, mode: enums.MODE.Strict });
+	const offset = new (this.constructor as any)(value, { ...parseOpts, anchor: this, mode: enums.MODE.Strict });
 	const offsetZdt = offset.toDateTime();
 
 	const [selfTz, selfCal] = getTemporalIds(selfZdt);
@@ -230,7 +295,24 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 		const locale = (this as any)?.config?.locale;
 		const numberFormat = opts['intl']?.numberFormat || (this as any)?.config?.intl?.numberFormat;
 		const durationFormat = opts['intl']?.durationFormat || (this as any)?.config?.intl?.durationFormat;
-		const res = toDuration(dur, { relativeTo: selfZdt, locale, numberFormat, durationFormat, unit });
+		const rtConfig = (this as any)?.config?.intl?.relativeTimeFormat;
+		const rtOptions = opts['intl']?.relativeTimeFormat;
+		const rtfFormat = (isFunction(rtOptions) ? rtOptions : rtOptions?.format)
+			|| (isFunction(rtConfig) ? rtConfig : rtConfig?.format)
+			|| opts['rtfFormat'] || (this as any)?.config?.['rtfFormat'];
+		const rtfStyle = rtOptions?.style || rtConfig?.style || opts['rtfStyle'] || (this as any)?.config?.['rtfStyle'];
+		const rtfNumeric = rtOptions?.numeric || rtConfig?.numeric || opts['rtfNumeric'] || (this as any)?.config?.['rtfNumeric'];
+		const res = toDuration(dur, {
+			relativeTo: selfZdt,
+			locale,
+			numberFormat,
+			durationFormat,
+			relativeTimeFormat: rtfFormat,
+			rtfStyle,
+			rtfNumeric,
+			rtfFormat,
+			unit,
+		});
 
 		if (!since) return res;
 
@@ -241,25 +323,32 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			.map(Math.abs)
 			.map(nbr => nbr.toString().padStart(3, '0'))
 			.join('')
-		const rtConfig = (this as any).config.intl?.relativeTimeFormat;
-		const rtOptions = opts['intl']?.relativeTimeFormat;
 
-		const rtf = (isFunction(rtOptions) ? rtOptions : rtOptions?.format)
-			|| (isFunction(rtConfig) ? rtConfig : rtConfig?.format)
-			|| opts['rtfFormat'] || (this as any).config['rtfFormat'];
+		const rtf = rtfFormat;
 
 		const getOpt = (key: string, legacy: string, def: string) =>
 			rtOptions?.[key] || rtConfig?.[key] || opts[legacy] || (this as any).config[legacy] || def;
 
-		const getFormatted = (val: number, u: any) => {
+		const getFormatted = (val: number, u: any, defStyle = 'narrow', defNumeric = 'always') => {
 			const su = singular(u);
 			if (isFunction(rtf)) return rtf(val, su);
 			if (rtf instanceof Intl.RelativeTimeFormat) return rtf.format(val, su);
 
-			const style = getOpt('style', 'rtfStyle', 'narrow');
-			const numeric = getOpt('numeric', 'rtfNumeric', 'always');
+			const style = getOpt('style', 'rtfStyle', defStyle);
+			const numeric = getOpt('numeric', 'rtfNumeric', defNumeric);
 
 			return getRelativeTime(val, su as Intl.RelativeTimeFormatUnit, locale, style, numeric);
+		}
+
+		if (isDefined(calendarUnit)) {
+			const selfDate = selfZdt.toPlainDate();
+			const offsetDate = offsetZdt.withTimeZone(selfTz).withCalendar(selfCal).toPlainDate();
+			const delta = calendarUnit === 'year'
+				? offsetDate.year - selfDate.year
+				: calendarUnit === 'month'
+					? selfDate.with({ day: 1 }).until(offsetDate.with({ day: 1 }), { largestUnit: 'months' }).months
+					: selfDate.until(offsetDate, { largestUnit: 'days' }).days;
+			return getFormatted(delta, calendarUnit, 'long', 'auto');
 		}
 
 		switch (res.unit) {
@@ -273,7 +362,7 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			case 'milliseconds':
 			case 'microseconds':
 			case 'nanoseconds':
-				return `${fraction}`;
+				return Number(fraction) === 0 ? getFormatted(0, 'seconds') : `${fraction}`;
 			default:
 				return dur.toString();
 		}

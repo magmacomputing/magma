@@ -1,5 +1,4 @@
-import { ownEntries } from '#library/primitive.library.js';
-import { isNotNullish, isFunction, isPrimitive, isSafeKey } from '#library/assertion.library.js';
+import { isNotNullish, isFunction, isCallable, isPrimitive, isSafeKey } from '#library/assertion.library.js';
 import { sym } from '#library/symbol.library.js';
 import type { Secure, ValueOf } from '#library/type.library.js';
 
@@ -137,7 +136,8 @@ export function deepFreeze<const T extends object>(obj: T, options?: { skip?: We
 	// Support both old and new signatures for backward compatibility
 	const skip = (options instanceof WeakSet) ? options : (options?.skip ?? EMPTY_SKIP);
 
-	if (isPrimitive(obj) || seen.has(obj) || skip.has(obj))
+	// Functions are skipped (e.g. memoizers/spies); freeze any attached metadata object directly if needed.
+	if (isPrimitive(obj) || isCallable(obj) || seen.has(obj) || skip.has(obj))
 		return obj as Secure<T>;
 
 	if (obj instanceof Date || obj instanceof RegExp || obj instanceof Error || obj instanceof Map || obj instanceof Set || obj instanceof Promise)
@@ -151,10 +151,12 @@ export function deepFreeze<const T extends object>(obj: T, options?: { skip?: We
 
 	seen.add(obj);
 
-	ownEntries(obj as any).forEach(([key, val]) => {
-		if (isSafeKey(key))
-			deepFreeze(val, { skip }, seen);
-	});
+	for (const key of Reflect.ownKeys(obj)) {
+		if (!isSafeKey(key)) continue;
+		const desc = Object.getOwnPropertyDescriptor(obj, key);
+		if (!desc || !desc.enumerable || desc.get || desc.set) continue;
+		deepFreeze(desc.value, { skip }, seen);
+	}
 
 	return Object.freeze(obj) as Secure<T>;
 }

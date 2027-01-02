@@ -31,7 +31,7 @@ export function compose(
 	unit: t.Internal.TimeStamp = 'ms',
 	config?: any,
 	userProvidedKeys?: Set<string>
-): { dateTime: Temporal.ZonedDateTime, timeZone?: string | undefined } {
+): { dateTime: Temporal.ZonedDateTime, timeZone?: string | undefined, errored?: boolean | undefined } {
 	const { type, value, zone: derivedTz, calendar: derivedCal } = arg as any;
 	const finalTz = userProvidedKeys?.has('timeZone') ? targetTz : (derivedTz ?? targetTz);
 	const finalCal = userProvidedKeys?.has('calendar') ? targetCal : (derivedCal ?? targetCal);
@@ -68,7 +68,7 @@ export function compose(
 					temporal = Temporal.PlainDateTime.from(value, { overflow: 'constrain' });
 				} catch (err2) {
 					logError(`[Tempo#composer] Unrecognized or invalid ISO 8601 string: "${value}"`, config);
-					return { dateTime: today };
+					return { dateTime: today, errored: true };
 				}
 			}
 			break;

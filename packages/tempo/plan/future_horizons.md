@@ -31,3 +31,17 @@ For features and architectural investigations targeted beyond the initial v5.0 G
     2. *Security audit*: Run `npm audit` / `npm audit fix` to resolve transitive vulnerability advisories.
     3. *Verification*: Validate the updated toolchain with `npm run build:all`, `npm test`, `npm run test:dist`, and `npm run docs:build`.
 
+* **Optional `bounds` Parameter on `Interval.contains()`** *(Consideration)*:
+  - Keep `Interval` and `TermSpan` strictly half-open `'[)'` (matching Luxon, Joda-Time, and ThreeTen-Extra) so `abuts()`, `union()`, `intersection()`, `each()`, `splitBy()`, and `clamp()` avoid a 4×4 mixed-bounds matrix.
+  - If inclusive/open membership checks on an `Interval` come up in real use, add an optional parameter to `contains()` only (e.g., `interval.contains(point, bounds = '[)')`) reusing the existing `BOUNDS` enum (`'[)' | '[]' | '()' | '(]'`) with zero extra state on `Interval`.
+
+* **Re-align `t.since()` with `Temporal` (`v6.0.0`)** *(Decided for v6)*:
+  - Currently, `t.since()` diverges from both `t.until()` and native `Temporal.ZonedDateTime.prototype.since()` by returning a `string` (ISO `'PT...'` with no unit, or `Intl.RelativeTimeFormat` prose with a unit / `{ calendarUnit }`).
+  - For **`v6.0.0`**, bring `t.since()` back into strict symmetry with `t.until()` and `Temporal`:
+    - `t.since(other?)` returns a **`Tempo.Duration`** object (with `.iso`, `.balance()`, `.format()`, and numeric fields).
+    - `t.since(unit)` / `t.since(other, unit)` returns a **`number`** (matching `t.until()`).
+    - Keep human-readable relative phrasing on chained `Duration.format()` / `.balance()`, `t.fmt.relDay` / `t.fmt.relTime`, and `tempo-fns` (`formatDistanceToNow()`, `formatRelative()`, `formatCalendar()`). *(Exact `.format()` ergonomics for `since()`-derived relative phrasing TBD during v6 design.)*
+
+* **Expand Slick-Syntax Shorthand for Yearless Dates (`>= 20-May`)** *(Exploratory)*:
+  - Instead of adding a `{ forwardDate: true }` parser option (as in `chrono-node`), investigate extending Tempo's directional slick-syntax shorthand to support yearless dates (e.g. `">= 20-May"` resolving to the next occurrence in the current or following year, and `"<= 20-May"` for the previous occurrence).
+

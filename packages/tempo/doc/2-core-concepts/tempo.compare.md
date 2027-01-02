@@ -2,10 +2,11 @@
 
 Comparing dates, sorting timelines, checking whether an event falls inside a billing window, or testing calendar states like weekends and Daylight Saving Time are among the most common operations in any date-time application.
 
-Tempo organizes these into three complementary surfaces:
+Tempo organizes these into four complementary surfaces:
 
 - **`Tempo.compare(a, b, unitOrOptions?)`** — Three-way comparator (`-1 | 0 | 1`) designed for sorting (`dates.sort(Tempo.compare)`).
 - **`Tempo.equals(a, b, unitOrOptions?)` / `t.equals(other?, unitOrOptions?)`** — Non-throwing equality checks at exact instant or calendar-unit granularity.
+- **`Tempo.min(...)` / `Tempo.max(...)` / `t.clamp(...)`** — Bounds selection (variadic or single array) and inclusive clamping.
 - **`t.is.*`** — A lazy-memoized, frozen, extensible predicate namespace for readable relational checks, interval bounds (`between`), 7 built-in calendar/state checks, and your own domain predicates via `config.registry.predicates`.
 
 ---
@@ -77,6 +78,40 @@ new Tempo().equals('day'); // → true
 
 ---
 
+## Selecting Bounds (`Tempo.min`, `Tempo.max`, & `t.clamp`) {#selecting-bounds}
+
+Select the earliest or latest instant from variadic values **or a single array** (returning `null` when empty, and throwing a `RangeError` if any operand is invalid, including `NaN`, `±Infinity`, `null`, or invalid `Date`):
+
+```typescript
+const earliest = Tempo.min(t2, t3, '2026-01-15T00:00:00Z');
+const latest   = Tempo.max([t1, t2, '2026-12-31T00:00:00Z']);
+```
+
+Passing a single array avoids JS call-stack limits on very large lists where `Tempo.max(...hugeArray)` would overflow.
+
+Clamp a `Tempo` instance inclusively to `[min, max]` or an existing `Interval`. Reversed bounds (`min > max`) are **auto-swapped** to match `Interval`'s contract, and `null` creates an open-ended side:
+
+```typescript
+const start = new Tempo('2026-01-01T00:00:00Z');
+const end   = new Tempo('2026-12-31T23:59:59Z');
+
+new Tempo('2025-11-15T00:00:00Z').clamp(start, end); // → start
+new Tempo('2026-06-15T12:00:00Z').clamp(start, end); // → unchanged
+new Tempo('2027-02-01T00:00:00Z').clamp(start, end); // → end
+
+// Open-ended clamping (at least start / at most end):
+candidate.clamp(start, null);
+candidate.clamp(null, end);
+
+// Reusing an existing Interval (including TermSpan.interval):
+candidate.clamp(new Tempo('2026-06-15').term.quarter.span.interval);
+```
+
+> [!TIP]
+> Pure functional equivalents (`min`, `max`, `clamp`) are also exported from `tempo-fns` — with the same single-array support on `min()` and `max()`.
+
+---
+
 ## Relational Predicates (`t.is.*`) {#relational-predicates}
 
 Every `Tempo` instance exposes a lazy-memoized, `Object.freeze()`-protected **`t.is`** namespace. Accessing `t.is` allocates once per instance (`t.is === t.is`) and incurs $O(0)$ overhead on instances that never read it.
@@ -105,6 +140,24 @@ new Tempo('2000-01-01').is.before('year'); // → true
 ```
 
 All `t.is.*` predicates return `false` without throwing when `this` or any comparison operand is invalid.
+
+### Term Selectors (`#<term>` & `#<term>.<prop>`) {#term-selectors}
+
+When `TermModule` is registered, the relational predicates also accept `#<term>` selectors (matching any built-in or custom Term):
+
+- **`#<term>`** compares resolved half-open **`[start, end)` spans** (`epoch.ns`), so Q1 2026 and Q1 2027 are distinct occurrences — supported on `same`, `before`, `after`, `sameOrBefore`, and `sameOrAfter` (falls back to `key` equality on `same` for spanless terms).
+- **`#<term>.<prop>`** compares any single safe property (e.g. `#quarter.key`, `#season.label`, `#fiscal.year`) for **equality only** on `same()` (year-agnostic for `.key` / `.label`). Ordering operators (`before`, `after`, etc.) return `false` for `#<term>.<prop>` to avoid alphabetical traps (e.g. `'Autumn' < 'Spring' < 'Summer' < 'Winter'`).
+
+```typescript
+const q1_2026 = new Tempo('2026-01-15T00:00:00Z');
+const q2_2026 = new Tempo('2026-04-15T00:00:00Z');
+const q1_2027 = new Tempo('2027-01-31T00:00:00Z');
+
+q1_2026.is.before(q2_2026, '#quarter');    // → true  (span ordering)
+q1_2026.is.same(q1_2027, '#quarter');      // → false (different year/span)
+q1_2026.is.same(q1_2027, '#quarter.key');  // → true  ('Q1' === 'Q1')
+new Tempo().is.same('#quarter');           // → true  (compares against now)
+```
 
 ---
 

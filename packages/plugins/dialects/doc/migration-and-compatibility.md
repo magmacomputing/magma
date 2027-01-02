@@ -202,3 +202,33 @@ While `@tempo-kit/plugin-dialects` is highly optimized with an internal compiled
 1. **Phase 1 (Immediate)**: Install `@tempo-kit/plugin-dialects`. Keep existing format strings untouched using `t.format(mask, { dialect })`, `t.toFormat()`, and `Tempo.fromFormat()`.
 2. **Phase 2 (Automated Audit)**: Run `Tempo.dialects.explain()` across your format strings to generate native `{token}` equivalents.
 3. **Phase 3 (Optimization)**: Transition critical hot-paths and high-throughput logging routines to native Tempo format patterns for peak throughput.
+
+---
+
+## Quick Luxon → Tempo / `Temporal` Mapping
+
+Tempo intentionally keeps core free of duplicate Luxon synonyms — use these direct equivalents:
+
+| Luxon | Tempo / Native `Temporal` |
+| --- | --- |
+| `dur.shiftTo('hours', 'minutes')` | `Temporal.Duration.from(dur.iso).round({ largestUnit: 'hours', relativeTo })` *(Temporal keeps smaller integer units instead of fractional minutes; omit `smallestUnit` to avoid rounding. Or `dur.balance({ largestUnit: 'hours', relativeTo })`; `balance()` defaults to `largestUnit: 'year'` and requires `relativeTo` unless `nominal: true`)* |
+| `dur.toHuman()` | `dur.format()` |
+| `dt.toRelative()` / `dt.toRelativeCalendar()` | `formatRelative(t, base, { style: 'long', numeric: 'auto' })` / `base.since(t, { calendarUnit: 'day' })` *(or `formatRelative(t, base, { calendarUnit: 'day' })`)* |
+| `dt.toSQL()` | `t.format('{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}.{ms} {tz:offset}')` *(or `{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}` for a seconds-only, offset-free SQL string)* |
+| `dt.toHTTP()` | `new Date(t.epoch.ms).toUTCString()` |
+| `dt.toRFC2822()` | `t.dialects.php('r')` (or register a custom format in `Tempo.init({ registry: { formats } })`) |
+| `DateTime.min(...)` / `DateTime.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` |
+| `dt.invalidReason` / `dt.invalidExplanation` | `t.error?.reason` / `t.error?.explanation` |
+
+---
+
+## Quick Day.js → Tempo / `tempo-fns` Mapping
+
+| Day.js | Tempo / `tempo-fns` |
+| --- | --- |
+| `d.fromNow()` | `formatDistanceToNow(d.toDate())` (`tempo-fns`) *(or `new Tempo().since(d.toDate(), 'days')`)* |
+| `d.toNow()` | `formatRelative(new Date(), d.toDate())` (`tempo-fns`) *(reverses direction relative to `fromNow()`)* |
+| `d.from(other)` | `formatRelative(d.toDate(), other.toDate())` (`tempo-fns`) *(elapsed relative time; for day-boundary labels use `new Tempo(other.toDate()).since(d.toDate(), { calendarUnit: 'day' })`)* |
+| `d.calendar(ref?)` | `t.fmt.relTime` / `t.format('{relTime}', { anchor: ref })` or `formatCalendar(d.toDate(), ref?.toDate(), { timeZone: t.tz })` (`tempo-fns`) |
+| `d.format('YYYY-MM-DD')` | `t.format('{yyyy}-{mm}-{dd}')` (or install `@tempo-kit/plugin-dialects` for `YYYY-MM-DD`) |
+| `dayjs.min(...)` / `dayjs.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` (or `min`/`max`/`clamp` from `tempo-fns`) |

@@ -104,6 +104,11 @@ export class Interval<T = any> {
 	/** Type guard to check if a value is an authentic Interval instance */
 	declare static isInterval: IntervalTypeGuard;
 
+	/** Creates an `Interval` from optional start and end boundaries (parity with `Tempo.from()` / `Temporal.*.from()`). */
+	static from<T = any>(start: T | null, end: T | null): Interval<T> {
+		return new Interval<T>(start, end);
+	}
+
 	readonly #start: T | null;
 	readonly #end: T | null;
 	readonly #startNs: bigint | number;
@@ -154,6 +159,14 @@ export class Interval<T = any> {
 		return t >= this.#startNs && t < this.#endNs;
 	}
 
+	/** Clamps `point` inclusively to `[start, end]`, respecting open-ended `null` bounds. */
+	clamp(point: T): T {
+		const t = getNs(point);
+		if (!isNull(this.#start) && t < this.#startNs) return this.#start;
+		if (!isNull(this.#end) && t > this.#endNs) return this.#end;
+		return point;
+	}
+
 	/** Returns true if this interval overlaps with another interval */
 	overlaps(other: Interval<any>): boolean {
 		return this.#startNs < other.#endNs && this.#endNs > other.#startNs;
@@ -178,6 +191,35 @@ export class Interval<T = any> {
 		const minStart = this.#startNs < other.#startNs ? this.#start : other.#start;
 		const maxEnd = this.#endNs > other.#endNs ? this.#end : other.#end;
 		return new Interval<T | U>(minStart, maxEnd);
+	}
+
+	/** Returns true if this interval fully encloses `other` under half-open `[start, end)` semantics. */
+	engulfs(other: Interval<any>): boolean {
+		return this.#startNs <= other.#startNs && this.#endNs >= other.#endNs;
+	}
+
+	/** Returns the interval strictly between two disjoint, non-abutting intervals, or `null` if they overlap or abut. */
+	gap<U extends TemporalPoint = T>(other: Interval<U>): Interval<T | U> | null {
+		if (this.overlaps(other) || this.abuts(other)) return null;
+		return this.#endNs < other.#startNs
+			? new Interval<T | U>(this.#end, other.#start)
+			: new Interval<T | U>(other.#end, this.#start);
+	}
+
+	/**
+	 * Subtracts `other` from this interval under half-open `[start, end)` semantics.
+	 * Returns `0`, `1`, or `2` remaining intervals (empty array when `other` engulfs `this`).
+	 */
+	difference<U extends TemporalPoint = T>(other: Interval<U>): Interval<T | U>[] {
+		if (this.#startNs >= this.#endNs) return [];
+		if (other.#startNs >= other.#endNs) return [this];
+		if (!this.overlaps(other)) return [this];
+		const out: Interval<T | U>[] = [];
+		if (this.#startNs < other.#startNs)
+			out.push(new Interval<T | U>(this.#start, other.#start));
+		if (this.#endNs > other.#endNs)
+			out.push(new Interval<T | U>(other.#end, this.#end));
+		return out;
 	}
 
 	/**

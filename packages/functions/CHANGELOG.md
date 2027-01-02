@@ -5,9 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - 2026-12-20
+## [2.0.0] - 2026-12-31
 
 ### Added
+- **Comparison Bounds (`tempo-fns`, `tempo-fns/compare`)**: Added pure `min(...values)`, `max(...values)` (supporting variadic or single-array inputs, returning `null` when empty), `clamp(value, minBound, maxBound)` (inclusive, auto-swapping reversed bounds, `null`/`undefined` for unbounded sides), `closestTo(target, dates)`, and `closestIndexTo(target, dates)` (exact `BigInt` nanosecond distance).
+- **Duration Formatting (`tempo-fns`, `tempo-fns/duration`)**: Added `intervalToDuration(start, end, options?)` (wrapping `Temporal.ZonedDateTime.prototype.until()`) and `formatDuration(duration, options?)` powered by native `Intl.DurationFormat` (setting `secondsDisplay: 'always'` for zero durations, with a locale-aware `Intl.NumberFormat` unit fallback for older runtimes).
+- **Format Validation (`tempo-fns`, `tempo-fns/format`)**: Added strict `isMatch(value, pattern)` supporting braced (`{yyyy}-{mm}-{dd}`) and unbraced (`yyyy-mm-dd`) ISO-style tokens (`yyyy`, `yy`, `mm`, `dd`, `hh`, `mi`, `ss`, `ms`) with real calendar-date and clock-time validation via `Temporal.PlainDate.from(..., { overflow: 'reject' })`.
+- **Temporal Adjusters (`tempo-fns`, `tempo-fns/business`, `tempo-fns/calendar`)**: Added `firstBusinessDayOfMonth(date, options?)`, `lastBusinessDayOfMonth(date, options?)`, `nthWeekdayOfMonth(date, weekday, n)` (positive `1..5` or negative `-1..-5`, returning `null` when absent), and `nextOrSameWeekday(date, weekday)`.
+- **Relative Time Formatting (`tempo-fns`, `tempo-fns/format`)**: Added zero-dependency `formatRelative(date, baseDate?, options?)`, `formatDistanceToNow(date, options?)`, and `formatCalendar(date, baseDate?, options?)` powered by `Intl.RelativeTimeFormat` / `Intl.DateTimeFormat`, including `{ calendarUnit: 'day' | 'month' | 'year' }` boundary comparison, explicit `unit` override, and `{ includeTime, timeStyle, locale }` options for `formatCalendar()`.
 - **Standalone `format()` (`tempo-fns`, `tempo-fns/format`)**: Zero-`tempo-kit`-dependency formatter accepting all 7 `Temporal` types (including `PlainMonthDay` via `monthCode` fallback), `TempoLike` instances (inheriting instance `locale` and `timeZone`), `Date`, epoch timestamps, and bare ISO strings without timezone shift. Supports native Temporal getter tokens, unadvertised Tempo short aliases (`yyyy`, `yy`, `mm`, `dd`, `hh`, `mi`, `ss`, `mon`/`mmm`, `wkd`/`www`, `tz`), numeric zero-padding (`:2`, `:3`, `:4`), case transforms (`:upper`, `:lower`, `:title`), cached `Intl.DateTimeFormat` widths (`:short`, `:long`, `:narrow`), and `en*`-only `:ord` ordinal suffixes.
 
 ### Breaking Changes

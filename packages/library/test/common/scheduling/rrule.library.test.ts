@@ -4,6 +4,7 @@ import {
 	parseRRule,
 	expandRRuleEpochs,
 	getNextRRuleEpoch,
+	rruleToText,
 } from '#library/rrule.library.js';
 import { DAY_MAP } from '#library/calendar.library.js';
 
@@ -119,11 +120,11 @@ describe('rrule.library', () => {
 		expect(new Date(epochs[0]).toISOString()).toBe('2026-12-07T12:00:00.000Z');
 		expect(new Date(epochs[1]).toISOString()).toBe('2027-12-07T12:00:00.000Z');
 
-		// BYMONTH=1 produces January candidates
+		// BYMONTH=1 skips Jan 2026 (before Aug 2026 anchor) and produces Jan 2027, Jan 2028
 		const janEpochs = expandRRuleEpochs('FREQ=YEARLY;BYMONTH=1', anchor, { count: 2 });
 		expect(janEpochs.length).toBe(2);
-		expect(new Date(janEpochs[0]).toISOString()).toBe('2026-01-07T12:00:00.000Z');
-		expect(new Date(janEpochs[1]).toISOString()).toBe('2027-01-07T12:00:00.000Z');
+		expect(new Date(janEpochs[0]).toISOString()).toBe('2027-01-07T12:00:00.000Z');
+		expect(new Date(janEpochs[1]).toISOString()).toBe('2028-01-07T12:00:00.000Z');
 
 		// BYMONTH with BYDAY (e.g. 4th Thursday of November)
 		// November 2026 Thursdays: Nov 5, 12, 19, 26 (4th is Nov 26)
@@ -216,5 +217,76 @@ describe('rrule.library', () => {
 		const anchor = Date.UTC(2026, 7, 7, 0, 0, 0, 0);
 		const result = getNextRRuleEpoch('FREQ=DAILY;UNTIL=20260801', anchor);
 		expect(result).toBeNull();
+	});
+
+	test('parseRRule and expandRRuleEpochs support BYMONTHDAY (positive, negative, and intersection with BYDAY)', () => {
+		const parsed = parseRRule('FREQ=MONTHLY;BYMONTHDAY=1,15,-1;WKST=SU');
+		expect(parsed.byMonthDay).toEqual([1, 15, -1]);
+		expect(parsed.wkst).toBe('SU');
+
+		// Feb 2026 has 28 days: 1st and last (-1 = 28th)
+		const anchor = Date.UTC(2026, 1, 1, 9, 0, 0, 0);
+		const epochs = expandRRuleEpochs('FREQ=MONTHLY;BYMONTHDAY=1,-1', anchor, { count: 2 });
+		expect(epochs.map(ms => new Date(ms).toISOString())).toEqual([
+			'2026-02-01T09:00:00.000Z',
+			'2026-02-28T09:00:00.000Z',
+		]);
+
+		// Friday the 13th in Feb 2026 (2026-02-13 is a Friday)
+		const fri13 = expandRRuleEpochs('FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR', anchor, { count: 1 });
+		expect(new Date(fri13[0]).toISOString()).toBe('2026-02-13T09:00:00.000Z');
+	});
+
+	test('expandRRuleEpochs aligns WEEKLY + BYDAY to WKST (default MO) for INTERVAL > 1', () => {
+		// Wednesday, Aug 5, 2026 -> week starts Monday Aug 3
+		const anchor = Date.UTC(2026, 7, 5, 10, 0, 0, 0);
+		const epochs = expandRRuleEpochs('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR', anchor, { afterMs: anchor, count: 3 });
+		expect(epochs.map(ms => new Date(ms).toISOString())).toEqual([
+			'2026-08-07T10:00:00.000Z',
+			'2026-08-17T10:00:00.000Z',
+			'2026-08-21T10:00:00.000Z',
+		]);
+	});
+
+	test('expandRRuleEpochs sorts and deduplicates BYSETPOS results chronologically', () => {
+		const anchor = Date.UTC(2026, 7, 1, 8, 0, 0, 0);
+		const epochs = expandRRuleEpochs('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1,1', anchor, { count: 2 });
+		expect(epochs.map(ms => new Date(ms).toISOString())).toEqual([
+			'2026-08-03T08:00:00.000Z',
+			'2026-08-31T08:00:00.000Z',
+		]);
+
+		// Single-element set with BYSETPOS=1,-1 should not duplicate
+		const single = expandRRuleEpochs('FREQ=MONTHLY;BYMONTHDAY=15;BYSETPOS=1,-1', anchor, { count: 2 });
+		expect(single.map(ms => new Date(ms).toISOString())).toEqual([
+			'2026-08-15T08:00:00.000Z',
+			'2026-09-15T08:00:00.000Z',
+		]);
+	});
+
+	test('rruleToText formats common RRULE expressions in English', () => {
+		expect(rruleToText('FREQ=DAILY')).toBe('every day');
+		expect(rruleToText('FREQ=DAILY;BYHOUR=9')).toBe('every day at hour 9');
+		expect(rruleToText('FREQ=DAILY;BYHOUR=9,17')).toBe('every day at hours 9 and 17');
+		expect(rruleToText('FREQ=DAILY;BYHOUR=9', { anchorMinute: 30 })).toBe('every day at 09:30');
+		expect(rruleToText('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR')).toBe('every 2 weeks on Monday, Wednesday, and Friday');
+		expect(rruleToText('FREQ=MONTHLY;BYDAY=1MO,-1FR;BYHOUR=9;BYMINUTE=30;COUNT=5'))
+			.toBe('every month on the 1st Monday and the last Friday at 09:30 for 5 occurrences');
+		expect(rruleToText('FREQ=MONTHLY;BYMONTHDAY=1,-1;UNTIL=20261231'))
+			.toBe('every month on the 1st and the last day until 2026-12-31');
+		expect(rruleToText(parseRRule('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH')))
+			.toBe('every year in November on the 4th Thursday');
+	});
+
+	test('getNextRRuleEpoch excludes pre-anchor candidates before counting COUNT', () => {
+		const friday = Date.UTC(2026, 7, 7, 10, 0, 0, 0);
+		const nextWeekly = getNextRRuleEpoch('FREQ=WEEKLY;BYDAY=MO,FR;COUNT=2', friday);
+		expect(nextWeekly).not.toBeNull();
+		expect(new Date(nextWeekly!).toISOString()).toBe('2026-08-10T10:00:00.000Z');
+
+		const midMonth = Date.UTC(2026, 7, 15, 10, 0, 0, 0);
+		const nextMonthly = getNextRRuleEpoch('FREQ=MONTHLY;BYMONTHDAY=1,15;COUNT=2', midMonth);
+		expect(nextMonthly).not.toBeNull();
+		expect(new Date(nextMonthly!).toISOString()).toBe('2026-09-01T10:00:00.000Z');
 	});
 });
