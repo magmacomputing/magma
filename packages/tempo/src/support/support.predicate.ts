@@ -149,7 +149,7 @@ export function createPredicates(
 
 	const receiverCtx = (): { timeZone?: string; calendar?: string } => ({
 		...(isDefined(tempo.tz) ? { timeZone: tempo.tz } : {}),
-		...(isDefined(tempo.calendar) ? { calendar: tempo.calendar } : {}),
+		...(isDefined(tempo.cal) ? { calendar: tempo.cal } : {}),
 	});
 
 	const coerceTermOperand = (value: unknown, isSingle: boolean): Tempo => {
