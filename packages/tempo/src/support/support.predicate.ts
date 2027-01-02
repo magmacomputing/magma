@@ -24,7 +24,8 @@ const RELATIONAL_PREDICATES = new Set([
 ]);
 
 const RE_EXPLICIT_TZ = /\[(?!u-ca=)[^\]]+\]/i;
-const RE_EXPLICIT_OFFSET = /(?:[zZ]|[+-]\d{2}:\d{2})$/;
+const RE_EXPLICIT_CAL = /\[u-ca=[^\]]+\]/i;
+const RE_EXPLICIT_OFFSET = /(?:[zZ]|[+-]\d{2}:?\d{2})$/;
 
 /** keys valid exclusively on `CompareOptions` bags */
 const COMPARE_OPTION_KEYS = new Set(['unit', 'timeZone', 'calendar', 'anchor']);
@@ -157,8 +158,17 @@ export function createPredicates(
 			return new host(undefined, receiverCtx());
 		if (host.isTempo(value))
 			return value;
-		if (isPlainObject(value))
-			return new host({ ...receiverCtx(), ...(value as Record<string, any>) });
+		if (isPlainObject(value)) {
+			const opts = value as Record<string, any>;
+			const keys = ownKeys(opts).filter((k): k is string => isString(k)).map(k => k.toLowerCase());
+			const hasTz = keys.includes('timezone') || (isString(opts.value) && (RE_EXPLICIT_TZ.test(opts.value) || RE_EXPLICIT_OFFSET.test(opts.value)));
+			const hasCal = keys.includes('calendar') || (isString(opts.value) && RE_EXPLICIT_CAL.test(opts.value));
+			return new host({
+				...(!hasTz && isDefined(tempo.tz) ? { timeZone: tempo.tz } : {}),
+				...(!hasCal && isDefined(tempo.cal) ? { calendar: tempo.cal } : {}),
+				...opts,
+			});
+		}
 		if (isString(value) && (RE_EXPLICIT_TZ.test(value) || RE_EXPLICIT_OFFSET.test(value)))
 			return new host(value as any);
 		return new host(value as any, receiverCtx());
