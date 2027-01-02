@@ -19,6 +19,8 @@ export interface FormatDurationOptions {
 	style?: 'long' | 'short' | 'narrow' | 'digital';
 }
 
+const RE_TRAILING_ZEROS = /0+$/;
+
 const FALLBACK_UNITS: readonly (readonly [keyof Temporal.Duration, string, string])[] = [
 	['years', 'year', 'years'],
 	['months', 'month', 'months'],
@@ -92,8 +94,18 @@ export function formatDuration(
 		const h = dur.hours;
 		const m = Math.abs(dur.minutes);
 		const s = Math.abs(dur.seconds);
-		const sign = (h === 0 && (dur.minutes < 0 || dur.seconds < 0)) ? '-' : '';
-		const clock = `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+		const subNs =
+			BigInt(Math.abs(dur.milliseconds)) * 1_000_000n
+			+ BigInt(Math.abs(dur.microseconds)) * 1_000n
+			+ BigInt(Math.abs(dur.nanoseconds));
+		const frac = subNs > 0n
+			? `.${subNs.toString().padStart(9, '0').replace(RE_TRAILING_ZEROS, '')}`
+			: '';
+		const isNegTime =
+			dur.hours < 0
+			|| (h === 0 && (dur.minutes < 0 || dur.seconds < 0 || dur.milliseconds < 0 || dur.microseconds < 0 || dur.nanoseconds < 0));
+		const sign = h === 0 && isNegTime ? '-' : '';
+		const clock = `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${frac}`;
 		return dateParts.length > 0 ? `${dateParts.join(', ')}, ${clock}` : clock;
 	}
 
