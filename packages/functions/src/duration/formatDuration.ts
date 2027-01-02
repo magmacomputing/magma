@@ -111,8 +111,7 @@ export function formatDuration(
 		const isNegTime =
 			dur.hours < 0
 			|| (h === 0 && (dur.minutes < 0 || dur.seconds < 0 || dur.milliseconds < 0 || dur.microseconds < 0 || dur.nanoseconds < 0));
-		const sign = h === 0 && isNegTime ? '-' : '';
-		const clock = `${sign}${nf.format(h)}:${nf2.format(m)}:${nf2.format(wholeSec)}${frac}`;
+		const clock = `${nf.format(h === 0 && isNegTime ? -0 : h)}:${nf2.format(m)}:${nf2.format(wholeSec)}${frac}`;
 		return dateParts.length > 0 ? `${dateParts.join(', ')}, ${clock}` : clock;
 	}
 
