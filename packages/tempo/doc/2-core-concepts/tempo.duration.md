@@ -211,7 +211,29 @@ oneMonth.scale(1.5).iso; // → 'P1M15DT12H' (31-day January × 1.5 = 46.5 days)
 
 ---
 
+## Formatting Relative Durations (`.relative()`)
+
+Every `Tempo.Duration` exposes `.relative(opts?)`, powered by native `Intl.RelativeTimeFormat`. It formats the duration's largest non-zero unit using standard `Intl.RelativeTimeFormat` sign conventions (negative = past, positive = future), and handles zero sub-second durations cleanly:
+
+```typescript
+const now = new Tempo('2026-06-15T12:00:00Z', { locale: 'en-US' });
+
+now.until('2026-06-17T12:00:00Z').relative(); // → 'in 2d'
+now.until('2026-06-13T12:00:00Z').relative({ style: 'long' }); // → '2 days ago'
+Tempo.duration('-PT3H').relative({ style: 'long', locale: 'en-US' }); // → '3 hours ago'
+Tempo.duration('PT0S').relative({ style: 'long', numeric: 'auto', locale: 'en-US' }); // → 'now'
+
+// Chains cleanly after .balance() / .scale()
+Tempo.duration({ hours: 48 }).balance({ relativeTo: '2026-06-15' }).relative({ style: 'short' }); // → 'in 2 days'
+```
+
+---
+
 ## Relative Time & Calendar-Day Phrasing (`t.since()`)
+
+::: warning Deprecation Notice (`v6.0.0`)
+In **`v6.0.0`**, `t.since()` will align with native `Temporal` — returning a **`Tempo.Duration`** (no unit) or **`number`** (with a unit), mirroring `t.until()`. Use `dur.relative()` for elapsed relative prose, and `{relDay}` / `{relTime}` (with `{ anchor }`) or `tempo-fns` `formatRelative()` / `formatCalendar()` for `{ calendarUnit }` phrasing.
+:::
 
 `t.since()` formats relative differences using native `Intl.RelativeTimeFormat`. By default it uses compact elapsed output (`style: 'narrow'`, `numeric: 'always'`), which you can customize via `intl.relativeTimeFormat` (or `rtfStyle` / `rtfNumeric`):
 
