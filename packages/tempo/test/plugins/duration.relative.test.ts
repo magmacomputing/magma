@@ -19,6 +19,7 @@ describe('Tempo.Duration.relative()', () => {
 	it('handles zero and sub-second durations cleanly', () => {
 		expect(Tempo.duration('PT0S').relative({ style: 'long', numeric: 'auto', locale: 'en-US' })).toBe('now');
 		expect(Tempo.duration('PT0.5S').relative({ style: 'long', numeric: 'always', locale: 'en-US' })).toBe('in 0 seconds');
+		expect(Tempo.duration('-PT0.5S').relative({ style: 'long', numeric: 'always', locale: 'en-US' })).toBe('0 seconds ago');
 	});
 
 	it('inherits locale and rtf config defaults from Tempo instance', () => {

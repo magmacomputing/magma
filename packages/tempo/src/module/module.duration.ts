@@ -171,13 +171,14 @@ function toDuration(
 		}, 'sealed');
 
 	defineProp(edo, 'relative', function (this: any, opts: t.RelativeDurationOptions = {}) {
-		const locale = opts.locale ?? ctx.locale;
+		const rawLocale = opts.locale ?? ctx.locale;
+		const locale = Array.isArray(rawLocale) ? rawLocale[0] : rawLocale;
 		const rtConfig = ctx.relativeTimeFormat;
 		const rtf = (isFunction(rtConfig) ? rtConfig : rtConfig?.format) ?? ctx.rtfFormat;
 		const style = (opts.style ?? rtConfig?.style ?? ctx.rtfStyle ?? 'narrow') as Intl.RelativeTimeFormatStyle;
 		const numeric = (opts.numeric ?? rtConfig?.numeric ?? ctx.rtfNumeric ?? 'always') as Intl.RelativeTimeFormatNumeric;
 
-		let chosenVal = 0;
+		let chosenVal = dur.sign < 0 ? -0 : 0;
 		let chosenUnit: Intl.RelativeTimeFormatUnit = 'second';
 		for (const u of RELATIVE_UNITS) {
 			const val = this[u] as number;
@@ -292,16 +293,19 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 		const locale = (this as any)?.config?.locale;
 		const numberFormat = opts['intl']?.numberFormat || (this as any)?.config?.intl?.numberFormat;
 		const durationFormat = opts['intl']?.durationFormat || (this as any)?.config?.intl?.durationFormat;
-		const relativeTimeFormat = opts['intl']?.relativeTimeFormat || (this as any)?.config?.intl?.relativeTimeFormat;
-		const rtfStyle = opts['rtfStyle'] || (this as any)?.config?.['rtfStyle'];
-		const rtfNumeric = opts['rtfNumeric'] || (this as any)?.config?.['rtfNumeric'];
-		const rtfFormat = opts['rtfFormat'] || (this as any)?.config?.['rtfFormat'];
+		const rtConfig = (this as any)?.config?.intl?.relativeTimeFormat;
+		const rtOptions = opts['intl']?.relativeTimeFormat;
+		const rtfFormat = (isFunction(rtOptions) ? rtOptions : rtOptions?.format)
+			|| (isFunction(rtConfig) ? rtConfig : rtConfig?.format)
+			|| opts['rtfFormat'] || (this as any)?.config?.['rtfFormat'];
+		const rtfStyle = rtOptions?.style || rtConfig?.style || opts['rtfStyle'] || (this as any)?.config?.['rtfStyle'];
+		const rtfNumeric = rtOptions?.numeric || rtConfig?.numeric || opts['rtfNumeric'] || (this as any)?.config?.['rtfNumeric'];
 		const res = toDuration(dur, {
 			relativeTo: selfZdt,
 			locale,
 			numberFormat,
 			durationFormat,
-			relativeTimeFormat,
+			relativeTimeFormat: rtfFormat,
 			rtfStyle,
 			rtfNumeric,
 			rtfFormat,
@@ -317,12 +321,8 @@ function duration(this: Tempo, type: 'until' | 'since', arg?: any, until?: any) 
 			.map(Math.abs)
 			.map(nbr => nbr.toString().padStart(3, '0'))
 			.join('')
-		const rtConfig = (this as any).config.intl?.relativeTimeFormat;
-		const rtOptions = opts['intl']?.relativeTimeFormat;
 
-		const rtf = (isFunction(rtOptions) ? rtOptions : rtOptions?.format)
-			|| (isFunction(rtConfig) ? rtConfig : rtConfig?.format)
-			|| opts['rtfFormat'] || (this as any).config['rtfFormat'];
+		const rtf = rtfFormat;
 
 		const getOpt = (key: string, legacy: string, def: string) =>
 			rtOptions?.[key] || rtConfig?.[key] || opts[legacy] || (this as any).config[legacy] || def;
