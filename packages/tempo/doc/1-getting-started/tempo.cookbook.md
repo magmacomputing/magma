@@ -379,7 +379,8 @@ ny.format('{www} {dd} {mmm} {hh}:{mi} ({tz})');     // → 'Thu 14 Jan 17:00 (Am
 
 // Generate lazy hourly slots inside a half-open [start, end) window
 const end = new Tempo('2027-01-15T12:00:00', { timeZone: 'Australia/Sydney' });
-const slots = [...Interval.from(sydney, end).each({ hours: 1 })].map((s) => s.format('{hh}:{mi}'));
-// → ['09:00', '10:00', '11:00']
+for (const slot of Interval.from(sydney, end)
+      .each({ hours: 1 })) { console.log(slot.format('{hh}:{mi}')); }
+// → '09:00', '10:00', '11:00'
 ```
 

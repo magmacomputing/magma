@@ -160,9 +160,11 @@ export function createPredicates(
 			return value;
 		if (isPlainObject(value)) {
 			const opts = value as Record<string, any>;
-			const keys = ownKeys(opts).filter((k): k is string => isString(k)).map(k => k.toLowerCase());
-			const hasTz = keys.includes('timezone') || (isString(opts.value) && (RE_EXPLICIT_TZ.test(opts.value) || RE_EXPLICIT_OFFSET.test(opts.value)));
-			const hasCal = keys.includes('calendar') || (isString(opts.value) && RE_EXPLICIT_CAL.test(opts.value));
+			const nonNullishKeys = ownKeys(opts)
+				.filter((k): k is string => isString(k) && isNotNullish(opts[k]))
+				.map(k => k.toLowerCase());
+			const hasTz = nonNullishKeys.includes('timezone') || (isString(opts.value) && (RE_EXPLICIT_TZ.test(opts.value) || RE_EXPLICIT_OFFSET.test(opts.value)));
+			const hasCal = nonNullishKeys.includes('calendar') || (isString(opts.value) && RE_EXPLICIT_CAL.test(opts.value));
 			return new host({
 				...(!hasTz && isDefined(tempo.tz) ? { timeZone: tempo.tz } : {}),
 				...(!hasCal && isDefined(tempo.cal) ? { calendar: tempo.cal } : {}),

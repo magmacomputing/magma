@@ -1,4 +1,4 @@
-import { Tempo } from '../../src/tempo.index.js';
+import { Tempo } from '#tempo';
 
 describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 	const anchor = new Tempo('2026-06-15T12:00:00Z', { timeZone: 'UTC', locale: 'en-US' });
@@ -22,7 +22,7 @@ describe('{relDay} / {relTime} tokens and FORMAT preset fallback', () => {
 	});
 
 	it('exposes t.fmt.relDay and t.fmt.relTime presets anchored to now', () => {
-		const now = new Tempo();
+		const now = new Tempo(undefined, { locale: 'en-US' });
 		expect(now.fmt.relDay).toBe('Today');
 		expect(now.fmt.relTime).toMatch(/^Today at /);
 	});

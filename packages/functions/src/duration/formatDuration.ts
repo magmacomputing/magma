@@ -1,12 +1,14 @@
 import { getTemporal, toZdtChecked } from '../support/temporal.js';
 import type { DateInput } from '../support/temporal.js';
 
+type NativeUntilOptions = NonNullable<Parameters<Temporal.ZonedDateTime['until']>[1]>;
+
 /** Options for `intervalToDuration()`. */
 export interface IntervalToDurationOptions {
 	/** Largest unit in the returned `Temporal.Duration` (defaults to `'years'`). */
-	largestUnit?: Temporal.DateUnit | Temporal.TimeUnit | 'auto';
+	largestUnit?: NativeUntilOptions['largestUnit'];
 	/** Optional smallest unit for rounding in `Temporal.ZonedDateTime.prototype.until()`. */
-	smallestUnit?: Temporal.DateUnit | Temporal.TimeUnit;
+	smallestUnit?: NativeUntilOptions['smallestUnit'];
 }
 
 /** Options for `formatDuration()`. */
@@ -41,9 +43,9 @@ export function intervalToDuration(
 ): Temporal.Duration {
 	const startZdt = toZdtChecked(start);
 	const endZdt = toZdtChecked(end);
-	const untilOpts: NonNullable<Parameters<Temporal.ZonedDateTime['until']>[1]> = {
-		largestUnit: (options.largestUnit ?? 'years') as any,
-		...(options.smallestUnit ? { smallestUnit: options.smallestUnit as any } : {}),
+	const untilOpts: NativeUntilOptions = {
+		largestUnit: options.largestUnit ?? 'years',
+		...(options.smallestUnit ? { smallestUnit: options.smallestUnit } : {}),
 	};
 	return startZdt.until(endZdt, untilOpts);
 }
@@ -67,11 +69,24 @@ export function formatDuration(
 		return new DurationFormatCtor(locale, fmtOpts).format(dur);
 	}
 
+	const unitDisplay = style === 'long' || style === 'short' || style === 'narrow' ? style : 'narrow';
+	const formatUnit = (value: number, key: keyof Temporal.Duration, singular: string, plural: string): string => {
+		try {
+			return new Intl.NumberFormat(locale, {
+				style: 'unit',
+				unit: singular,
+				unitDisplay,
+			}).format(value);
+		} catch {
+			return `${value} ${Math.abs(value) === 1 ? singular : plural}`;
+		}
+	};
+
 	const parts: string[] = [];
 	for (const [key, singular, plural] of FALLBACK_UNITS) {
 		const value = dur[key] as number;
 		if (value !== 0)
-			parts.push(`${value} ${Math.abs(value) === 1 ? singular : plural}`);
+			parts.push(formatUnit(value, key, singular, plural));
 	}
-	return parts.length > 0 ? parts.join(', ') : '0 seconds';
+	return parts.length > 0 ? parts.join(', ') : formatUnit(0, 'seconds', 'second', 'seconds');
 }

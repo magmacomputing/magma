@@ -228,7 +228,7 @@ Tempo intentionally keeps core free of duplicate Luxon synonyms — use these di
 | --- | --- |
 | `d.fromNow()` | `formatDistanceToNow(d.toDate())` (`tempo-fns`) *(or `new Tempo().since(d.toDate(), 'days')`)* |
 | `d.toNow()` | `formatRelative(new Date(), d.toDate())` (`tempo-fns`) *(reverses direction relative to `fromNow()`)* |
-| `d.from(other)` | `formatRelative(d.toDate(), other.toDate())` (`tempo-fns`) or `new Tempo(other.toDate()).since(d.toDate(), { calendarUnit: 'day' })` |
-| `d.calendar(ref?)` | `t.fmt.relTime` / `t.format('{relTime}', { anchor: ref })` or `formatCalendar(d.toDate(), ref?.toDate())` (`tempo-fns`) |
+| `d.from(other)` | `formatRelative(d.toDate(), other.toDate())` (`tempo-fns`) *(elapsed relative time; for day-boundary labels use `new Tempo(other.toDate()).since(d.toDate(), { calendarUnit: 'day' })`)* |
+| `d.calendar(ref?)` | `t.fmt.relTime` / `t.format('{relTime}', { anchor: ref })` or `formatCalendar(d.toDate(), ref?.toDate(), { timeZone: t.tz })` (`tempo-fns`) |
 | `d.format('YYYY-MM-DD')` | `t.format('{yyyy}-{mm}-{dd}')` (or install `@tempo-kit/plugin-dialects` for `YYYY-MM-DD`) |
 | `dayjs.min(...)` / `dayjs.max(...)` | `Tempo.min(...)` / `Tempo.max(...)` (or `min`/`max`/`clamp` from `tempo-fns`) |
