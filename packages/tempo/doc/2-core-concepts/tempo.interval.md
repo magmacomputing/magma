@@ -141,6 +141,39 @@ const fullDay = shift1.union(shift2);
 // Interval: 09:00 to 17:00
 ```
 
+### `engulfs()`
+Returns `true` if this interval completely encloses `other` under half-open `[start, end)` semantics (respecting open-ended `null` bounds).
+
+```typescript
+const workday = Tempo.Interval.from('2026-07-15T09:00:00Z', '2026-07-15T17:00:00Z');
+const lunch   = Tempo.Interval.from('2026-07-15T12:00:00Z', '2026-07-15T13:00:00Z');
+
+workday.engulfs(lunch);   // true
+lunch.engulfs(workday);   // false
+```
+
+### `gap()`
+Returns the empty half-open `Interval` strictly between two disjoint, non-abutting intervals (order-independent), or `null` if they overlap or abut.
+
+```typescript
+const morning   = Tempo.Interval.from('2026-07-15T09:00:00Z', '2026-07-15T12:00:00Z');
+const afternoon = Tempo.Interval.from('2026-07-15T13:00:00Z', '2026-07-15T17:00:00Z');
+
+const breakSlot = morning.gap(afternoon);
+// Interval: 12:00 to 13:00
+```
+
+### `difference()`
+Subtracts `other` from this interval under half-open `[start, end)` semantics, returning `0`, `1`, or `2` remaining intervals (empty array when engulfed, `[this]` when disjoint).
+
+```typescript
+const workday = Tempo.Interval.from('2026-07-15T09:00:00Z', '2026-07-15T17:00:00Z');
+const lunch   = Tempo.Interval.from('2026-07-15T12:00:00Z', '2026-07-15T13:00:00Z');
+
+const bookable = workday.difference(lunch);
+// [Interval(09:00, 12:00), Interval(13:00, 17:00)]
+```
+
 ### `each(step)`
 Lazily yields points across the half-open `[start, end)` interval advancing by `step` (a positive duration object, `Temporal.Duration`, or millisecond count). Calendar steps scale cumulatively from `start` so month-end dates never drift (`Jan 31 → Feb 28 → Mar 31 → Apr 30`), and DST transitions preserve wall-clock time.
 

@@ -20,6 +20,8 @@ export {
 	prevBusinessDay,
 	addBusinessDays,
 	businessDaysBetween,
+	firstBusinessDayOfMonth,
+	lastBusinessDayOfMonth,
 	type BusinessDayOptions,
 } from './business/index.js';
 
@@ -37,6 +39,8 @@ export {
 	roundToYear,
 	startOfMonth,
 	endOfMonth,
+	nthWeekdayOfMonth,
+	nextOrSameWeekday,
 	type CalendarRoundingMode,
 	type CalendarRoundOptions,
 	type WeekendOptions,

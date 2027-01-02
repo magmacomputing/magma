@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`Interval.from()` & `interval.clamp(point)` (`interval.class.ts`)**: Added static `Interval.from(start, end)` factory (parity with `Tempo.from()` / `Temporal.*.from()`) and instance `clamp(point)` returning `point` clamped inclusively to `[start, end]` while respecting open-ended `null` bounds.
+- **`Interval.engulfs()`, `Interval.gap()`, & `Interval.difference()` (`interval.class.ts`)**: Added half-open `[start, end)` set operations respecting open-ended `null` bounds — `engulfs(other)` (`boolean`), `gap(other)` (`Interval | null`), and `difference(other)` (`Interval[]` returning 0, 1, or 2 pieces).
 - **`isTrue()` & `isFalse()` (`assertion.library.ts`)**: Added primitive boolean-literal type guards (`obj is true` / `obj is false`) alongside `isBoolean()`.
 
 ### Fixed

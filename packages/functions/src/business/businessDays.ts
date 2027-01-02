@@ -235,3 +235,37 @@ export function businessDaysBetween(start: DateInput, end: DateInput, options?: 
 
 	return count;
 }
+
+/**
+ * Returns the first business day in the calendar month containing `date`.
+ * Respects configured weekends and optional holidays via `options`.
+ */
+export function firstBusinessDayOfMonth(date: DateInput, options?: BusinessDayOptions): Temporal.ZonedDateTime {
+	const zdt = coerceZonedDateTime(date);
+	const opts = normalizeOptions(options);
+	let current = zdt.with({ day: 1 }).startOfDay();
+	const targetMonth = current.month;
+	while (current.month === targetMonth) {
+		if (isBusinessDay(current, opts))
+			return current;
+		current = current.add({ days: 1 });
+	}
+	throw new RangeError('No business day found in the target month');
+}
+
+/**
+ * Returns the last business day in the calendar month containing `date`.
+ * Respects configured weekends and optional holidays via `options`.
+ */
+export function lastBusinessDayOfMonth(date: DateInput, options?: BusinessDayOptions): Temporal.ZonedDateTime {
+	const zdt = coerceZonedDateTime(date);
+	const opts = normalizeOptions(options);
+	let current = zdt.with({ day: zdt.daysInMonth }).startOfDay();
+	const targetMonth = current.month;
+	while (current.month === targetMonth) {
+		if (isBusinessDay(current, opts))
+			return current;
+		current = current.subtract({ days: 1 });
+	}
+	throw new RangeError('No business day found in the target month');
+}

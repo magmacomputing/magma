@@ -193,6 +193,33 @@ export class Interval<T = any> {
 		return new Interval<T | U>(minStart, maxEnd);
 	}
 
+	/** Returns true if this interval fully encloses `other` under half-open `[start, end)` semantics. */
+	engulfs(other: Interval<any>): boolean {
+		return this.#startNs <= other.#startNs && this.#endNs >= other.#endNs;
+	}
+
+	/** Returns the interval strictly between two disjoint, non-abutting intervals, or `null` if they overlap or abut. */
+	gap<U extends TemporalPoint = T>(other: Interval<U>): Interval<T | U> | null {
+		if (this.overlaps(other) || this.abuts(other)) return null;
+		return this.#endNs < other.#startNs
+			? new Interval<T | U>(this.#end, other.#start)
+			: new Interval<T | U>(other.#end, this.#start);
+	}
+
+	/**
+	 * Subtracts `other` from this interval under half-open `[start, end)` semantics.
+	 * Returns `0`, `1`, or `2` remaining intervals (empty array when `other` engulfs `this`).
+	 */
+	difference<U extends TemporalPoint = T>(other: Interval<U>): Interval<T | U>[] {
+		if (!this.overlaps(other)) return [this];
+		const out: Interval<T | U>[] = [];
+		if (this.#startNs < other.#startNs)
+			out.push(new Interval<T | U>(this.#start, other.#start));
+		if (this.#endNs > other.#endNs)
+			out.push(new Interval<T | U>(other.#end, this.#end));
+		return out;
+	}
+
 	/**
 	 * Lazily yields points across this half-open `[start, end)` interval advancing by `step`.
 	 * Scales calendar steps from `start` to avoid month-end drift (`Jan 31 → Feb 28 → Mar 31`).
