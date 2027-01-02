@@ -174,7 +174,9 @@ function toDuration(
 		const rawLocale = opts.locale ?? ctx.locale;
 		const locale = Array.isArray(rawLocale) ? rawLocale[0] : rawLocale;
 		const rtConfig = ctx.relativeTimeFormat;
-		const rtf = (isFunction(rtConfig) ? rtConfig : rtConfig?.format) ?? ctx.rtfFormat;
+		const rtf = rtConfig instanceof Intl.RelativeTimeFormat
+			? rtConfig
+			: ((isFunction(rtConfig) ? rtConfig : rtConfig?.format) ?? ctx.rtfFormat);
 		const style = (opts.style ?? rtConfig?.style ?? ctx.rtfStyle ?? 'narrow') as Intl.RelativeTimeFormatStyle;
 		const numeric = (opts.numeric ?? rtConfig?.numeric ?? ctx.rtfNumeric ?? 'always') as Intl.RelativeTimeFormatNumeric;
 

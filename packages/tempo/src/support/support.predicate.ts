@@ -161,10 +161,7 @@ export function createPredicates(
 		if (isPlainObject(value)) {
 			const opts = value as Record<string, any>;
 			const cleanOpts = Object.fromEntries(
-				ownEntries(opts).filter(([k, v]) => {
-					const lk = isString(k) ? k.toLowerCase() : '';
-					return (lk !== 'timezone' && lk !== 'calendar') || isNotNullish(v);
-				}),
+				ownEntries(opts).filter(([k, v]) => k === 'value' || isNotNullish(v)),
 			);
 			const nonNullishKeys = Object.keys(cleanOpts).map(k => k.toLowerCase());
 			const hasTz = nonNullishKeys.includes('timezone') || (isString(cleanOpts.value) && (RE_EXPLICIT_TZ.test(cleanOpts.value) || RE_EXPLICIT_OFFSET.test(cleanOpts.value)));
