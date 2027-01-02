@@ -23,19 +23,26 @@ export function nthWeekdayOfMonth(
 		throw new RangeError(`Expected non-zero integer occurrence n, received ${n}.`);
 
 	const zdt = toZdtChecked(date, 'nthWeekdayOfMonth()');
-	const firstOfMonth = zdt.with({ day: 1 }).startOfDay();
-	const daysInMonth = firstOfMonth.daysInMonth;
+	const firstPlain = zdt.toPlainDate().with({ day: 1 });
+	const daysInMonth = firstPlain.daysInMonth;
+	const targetMonth = firstPlain.month;
+	const offset = (weekday - firstPlain.dayOfWeek + 7) % 7;
 
-	if (n > 0) {
-		const offset = (weekday - firstOfMonth.dayOfWeek + 7) % 7;
-		const day = 1 + offset + (n - 1) * 7;
-		return day <= daysInMonth ? firstOfMonth.with({ day }) : null;
+	const occurrences: Temporal.ZonedDateTime[] = [];
+	for (let day = 1 + offset; day <= daysInMonth; day += 7) {
+		const plain = firstPlain.with({ day });
+		const candidate = plain.toZonedDateTime(zdt.timeZoneId).startOfDay();
+		if (
+			candidate.toPlainDate().equals(plain)
+			&& candidate.month === targetMonth
+			&& candidate.dayOfWeek === weekday
+		) {
+			occurrences.push(candidate);
+		}
 	}
 
-	const lastOfMonth = zdt.with({ day: daysInMonth }).startOfDay();
-	const offset = (lastOfMonth.dayOfWeek - weekday + 7) % 7;
-	const day = daysInMonth - offset + (n + 1) * 7;
-	return day >= 1 ? lastOfMonth.with({ day }) : null;
+	const index = n > 0 ? n - 1 : occurrences.length + n;
+	return index >= 0 && index < occurrences.length ? occurrences[index] : null;
 }
 
 /**
@@ -49,5 +56,14 @@ export function nextOrSameWeekday(
 	assertIsoWeekday(weekday);
 	const zdt = toZdtChecked(date, 'nextOrSameWeekday()');
 	const delta = (weekday - zdt.dayOfWeek + 7) % 7;
-	return delta === 0 ? zdt : zdt.add({ days: delta });
+	if (delta === 0) return zdt;
+
+	const time = zdt.toPlainTime();
+	let plain = zdt.toPlainDate().add({ days: delta });
+	for (let i = 0; i < 8; i++) {
+		const candidate = plain.toZonedDateTime({ timeZone: zdt.timeZoneId, plainTime: time });
+		if (candidate.dayOfWeek === weekday) return candidate;
+		plain = plain.add({ days: 7 });
+	}
+	throw new RangeError('Unable to resolve next matching weekday');
 }

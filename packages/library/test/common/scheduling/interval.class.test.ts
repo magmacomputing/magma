@@ -90,5 +90,10 @@ describe('common/scheduling/interval.class', () => {
 		const intact = day.difference(night);
 		expect(intact).toHaveLength(1);
 		expect(intact[0]).toBe(day);
+
+		// Empty intervals
+		const empty = Interval.from({ epochNanoseconds: 1200n }, { epochNanoseconds: 1200n });
+		expect(empty.difference(empty)).toEqual([]);
+		expect(day.difference(empty)).toEqual([day]);
 	});
 });

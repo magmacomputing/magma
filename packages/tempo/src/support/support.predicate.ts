@@ -84,7 +84,10 @@ export function createPredicates(
 	};
 
 	const resolveTermObj = (inst: Tempo, termName: string): any => {
-		const terms = (host as any)[$Internal]?.()?.pluginsDb?.terms ?? getRuntime().state?.pluginsDb?.terms;
+		const instCtor = inst?.constructor as any;
+		const terms = instCtor?.[$Internal]?.()?.pluginsDb?.terms
+			?? (host as any)[$Internal]?.()?.pluginsDb?.terms
+			?? getRuntime().state?.pluginsDb?.terms;
 		if (Array.isArray(terms)) {
 			const lower = termName.toLowerCase();
 			const plugin = terms.find((p: any) =>

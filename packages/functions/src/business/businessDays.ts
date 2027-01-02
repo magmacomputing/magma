@@ -243,12 +243,13 @@ export function businessDaysBetween(start: DateInput, end: DateInput, options?: 
 export function firstBusinessDayOfMonth(date: DateInput, options?: BusinessDayOptions): Temporal.ZonedDateTime {
 	const zdt = coerceZonedDateTime(date);
 	const opts = normalizeOptions(options);
-	let current = zdt.with({ day: 1 }).startOfDay();
-	const targetMonth = current.month;
-	while (current.month === targetMonth) {
-		if (isBusinessDay(current, opts))
-			return current;
-		current = current.add({ days: 1 });
+	let plain = zdt.toPlainDate().with({ day: 1 });
+	const daysInMonth = plain.daysInMonth;
+	for (let i = 0; i < daysInMonth; i++) {
+		const candidate = plain.toZonedDateTime(zdt.timeZoneId).startOfDay();
+		if (candidate.toPlainDate().equals(plain) && isBusinessDay(candidate.withCalendar('iso8601'), opts))
+			return candidate;
+		plain = plain.add({ days: 1 });
 	}
 	throw new RangeError('No business day found in the target month');
 }
@@ -260,12 +261,14 @@ export function firstBusinessDayOfMonth(date: DateInput, options?: BusinessDayOp
 export function lastBusinessDayOfMonth(date: DateInput, options?: BusinessDayOptions): Temporal.ZonedDateTime {
 	const zdt = coerceZonedDateTime(date);
 	const opts = normalizeOptions(options);
-	let current = zdt.with({ day: zdt.daysInMonth }).startOfDay();
-	const targetMonth = current.month;
-	while (current.month === targetMonth) {
-		if (isBusinessDay(current, opts))
-			return current;
-		current = current.subtract({ days: 1 });
+	const monthStart = zdt.toPlainDate().with({ day: 1 });
+	const daysInMonth = monthStart.daysInMonth;
+	let plain = monthStart.with({ day: daysInMonth });
+	for (let i = 0; i < daysInMonth; i++) {
+		const candidate = plain.toZonedDateTime(zdt.timeZoneId).startOfDay();
+		if (candidate.toPlainDate().equals(plain) && isBusinessDay(candidate.withCalendar('iso8601'), opts))
+			return candidate;
+		plain = plain.subtract({ days: 1 });
 	}
 	throw new RangeError('No business day found in the target month');
 }

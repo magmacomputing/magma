@@ -23,4 +23,26 @@ describe('tempo-fns firstBusinessDayOfMonth & lastBusinessDayOfMonth', () => {
 				.toString(),
 		).toBe('2026-12-30');
 	});
+
+	it('handles non-ISO calendars when matching ISO holiday keys', () => {
+		const buddhistJan = Temporal.ZonedDateTime.from('2026-01-15T12:00:00+07:00[Asia/Bangkok]').withCalendar('buddhist');
+		const first = firstBusinessDayOfMonth(buddhistJan, { holidays: ['2026-01-01'] });
+		expect(first.calendarId).toBe('buddhist');
+		expect(first.withCalendar('iso8601').toPlainDate().toString()).toBe('2026-01-02');
+	});
+
+	it('handles skipped calendar days in IDL-crossing timezones', () => {
+		// Pacific/Kiritimati skipped 1994-12-31
+		expect(
+			lastBusinessDayOfMonth('1994-12-15T12:00:00-10:00[Pacific/Kiritimati]', { weekendDays: [] })
+				.toPlainDate()
+				.toString(),
+		).toBe('1994-12-30');
+		// Pacific/Apia skipped 2011-12-30
+		expect(
+			lastBusinessDayOfMonth('2011-12-15T12:00:00-10:00[Pacific/Apia]')
+				.toPlainDate()
+				.toString(),
+		).toBe('2011-12-29');
+	});
 });

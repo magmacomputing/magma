@@ -25,4 +25,10 @@ describe('tempo-fns calendar adjusters', () => {
 		expect(nextOrSameWeekday('2026-06-15T12:00:00Z', 5).toPlainDate().toString()).toBe('2026-06-19');
 		expect(nextOrSameWeekday('2026-06-19T12:00:00Z', 1).toPlainDate().toString()).toBe('2026-06-22');
 	});
+
+	it('skips nonexistent dates in Pacific/Apia (2011-12-30)', () => {
+		expect(nthWeekdayOfMonth('2011-12-15T12:00:00-10:00[Pacific/Apia]', 5, 5)).toBeNull();
+		expect(nthWeekdayOfMonth('2011-12-15T12:00:00-10:00[Pacific/Apia]', 5, -1)?.toPlainDate().toString()).toBe('2011-12-23');
+		expect(nextOrSameWeekday('2011-12-29T12:00:00-10:00[Pacific/Apia]', 5).toPlainDate().toString()).toBe('2012-01-06');
+	});
 });

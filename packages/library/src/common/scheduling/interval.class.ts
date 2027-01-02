@@ -211,6 +211,8 @@ export class Interval<T = any> {
 	 * Returns `0`, `1`, or `2` remaining intervals (empty array when `other` engulfs `this`).
 	 */
 	difference<U extends TemporalPoint = T>(other: Interval<U>): Interval<T | U>[] {
+		if (this.#startNs >= this.#endNs) return [];
+		if (other.#startNs >= other.#endNs) return [this];
 		if (!this.overlaps(other)) return [this];
 		const out: Interval<T | U>[] = [];
 		if (this.#startNs < other.#startNs)

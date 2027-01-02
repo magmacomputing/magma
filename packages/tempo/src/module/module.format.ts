@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 import { pad, toTitleCase } from '#library/string.library.js';
 import { deepMerge } from '#library/object.library.js';
 import { suffix, toRoman } from '#library/number.library.js';
-import { isString, isObject, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
+import { isString, isObject, isDate, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
@@ -26,7 +26,7 @@ declare module '../tempo.class.js' {
 		 * Format strings are validated at compile time — any unrecognised `{token}`
 		 * will produce an IDE error showing the bad token name.
 		 * @see {@link TempoFormatTokens} to extend the token set.
-		 */
+		*/
 		format<S extends string>(
 			fmt: string extends S
 				? S																									// variable string — no validation, accept as-is
@@ -57,6 +57,7 @@ const RE_COLON = /:/g;
 const RE_ISO_OFFSET = /T\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$/i;
 const RE_TZ_ANNOTATION = /\[!?[^=\]]+\]/;
 const RE_CAL_ANNOTATION = /\[!?[^=\]]+=[^\]]+\]/g;
+const RE_MER_TOKEN = /\{mer(?::[^}]*)?\}/;
 const BUILTIN_TOKENS = new Set([
 	'yyyy', 'yy', 'yow', 'woy', 'era', 'eon', 'mm', 'mon', 'mmm',
 	'dd', 'doy', 'dow', 'wkd', 'www', 'hh', 'h12', 'mer',
@@ -95,8 +96,11 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string): Tempora
 	}
 	if (isPlainDateTime(rawAnchor) || isPlainDate(rawAnchor))
 		return (rawAnchor as any).toZonedDateTime(tz).withCalendar(fallbackZdt.calendarId);
+	if (isDate(rawAnchor))
+		return Temporal.Instant.fromEpochMilliseconds((rawAnchor as Date).getTime()).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 }
+
 
 function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string, includeTime: boolean): string {
 	const locale = canonicalLocales(config?.locale)[0] ?? 'en';
@@ -431,7 +435,7 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 		return tmpl;
 	};
 	const hasExplicitMeridiem = (tmpl: string, seen = new Set<string>()): boolean => {
-		if (tmpl.includes('{mer'))
+		if (RE_MER_TOKEN.test(tmpl))
 			return true;
 		if (!formats)
 			return false;
