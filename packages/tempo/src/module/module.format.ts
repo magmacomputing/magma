@@ -2,7 +2,7 @@ import '#library/temporal.polyfill.js';
 import { pad, toTitleCase } from '#library/string.library.js';
 import { deepMerge } from '#library/object.library.js';
 import { suffix, toRoman } from '#library/number.library.js';
-import { isString, isObject, isDate, isBigInt, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
+import { isString, isObject, isDate, isBigInt, isNull, isZonedDateTime, isInstant, isPlainDate, isPlainDateTime, isPlainYearMonth, isPlainMonthDay, isPlainTime, isUndefined, isNotNullish, isFunction, isSafeKey, isNullish, isNumber, RE_DIGITS, isDigits, RE_INTEGER } from '#library/assertion.library.js';
 import { evaluate, evaluateString } from '#library/evaluation.library.js';
 import { getISOWeekOfYear, getTemporalEra } from '#library/temporal.library.js';
 import { formatDayPeriod, getDTF, getPR, getLocaleWeekOfYear, getLanguage, getLI, getLC, canonicalLocales, localizeDigits, isolateBidi, getHemisphere } from '#library/international.library.js';
@@ -107,9 +107,11 @@ function numericAnchorToEpochNs(rawAnchor: number | bigint, unit?: string): bigi
 	return rawAnchor < 0 ? -mag : mag;
 }
 
-function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string, timeStampUnit?: string): Temporal.ZonedDateTime {
-	if (isNullish(rawAnchor))
+function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string, timeStampUnit?: string, hostCtor?: any): Temporal.ZonedDateTime {
+	if (isUndefined(rawAnchor))
 		return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isNull(rawAnchor))
+		throw new RangeError('Invalid anchor date-time: null');
 	if (isTempo(rawAnchor))
 		return (rawAnchor as any).toDateTime();
 	if (isZonedDateTime(rawAnchor))
@@ -134,13 +136,26 @@ function resolveAnchorZdt(rawAnchor: any, fallbackZdt: any, tz: string, timeStam
 		return Temporal.Instant.fromEpochMilliseconds((rawAnchor as Date).getTime()).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
 	if (isNumber(rawAnchor) || isBigInt(rawAnchor))
 		return Temporal.Instant.fromEpochNanoseconds(numericAnchorToEpochNs(rawAnchor, timeStampUnit)).toZonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
-	return Temporal.Now.zonedDateTimeISO(tz).withCalendar(fallbackZdt.calendarId);
+	if (isObject(rawAnchor)) {
+		if (isFunction(hostCtor)) {
+			const parsed = new hostCtor(rawAnchor, { timeZone: tz, calendar: fallbackZdt.calendarId, ...(isNotNullish(timeStampUnit) ? { timeStamp: timeStampUnit } : {}) });
+			if (!parsed.isValid)
+				throw new RangeError(`Invalid anchor date-time: ${String(rawAnchor)}`);
+			return parsed.toDateTime();
+		}
+		const rec = rawAnchor as Record<string, any>;
+		const parsed = isNotNullish(rec.timeZone)
+			? Temporal.ZonedDateTime.from(rec as Temporal.ZonedDateTimeLike)
+			: Temporal.PlainDateTime.from(rec as Temporal.PlainDateTimeLike).toZonedDateTime(tz);
+		return parsed.withCalendar(fallbackZdt.calendarId);
+	}
+	throw new TypeError(`Unsupported anchor value for relative format: ${String(rawAnchor)}`);
 }
 
 
-function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string, includeTime: boolean): string {
+function formatRelativeDay(zdt: Temporal.ZonedDateTime, config: any, tz: string, includeTime: boolean, hostCtor?: any): string {
 	const locale = canonicalLocales(config?.locale)[0] ?? 'en';
-	const anchorZdt = resolveAnchorZdt(config?.anchor, zdt, tz, config?.timeStamp);
+	const anchorZdt = resolveAnchorZdt(config?.anchor, zdt, tz, config?.timeStamp, hostCtor);
 	const targetDay = zdt.toPlainDate();
 	const baseDay = anchorZdt.withTimeZone(zdt.timeZoneId).toPlainDate().withCalendar(zdt.calendarId);
 	const delta = baseDay.until(targetDay, { largestUnit: 'days' }).days;
@@ -730,14 +745,14 @@ function formatWithHostConfig(obj?: any, fmt?: any, options?: any, hostConfig?: 
 				const customRelDay = getCustomTokenFn(config, token);
 				res = customRelDay
 					? customRelDay(zdt, { modifiers, config })
-					: formatRelativeDay(zdt, config, tz, false);
+					: formatRelativeDay(zdt, config, tz, false, isTempo(obj) ? obj.constructor : undefined);
 				break;
 			}
 			case 'relTime': {
 				const customRelTime = getCustomTokenFn(config, token);
 				res = customRelTime
 					? customRelTime(zdt, { modifiers, config })
-					: formatRelativeDay(zdt, config, tz, true);
+					: formatRelativeDay(zdt, config, tz, true, isTempo(obj) ? obj.constructor : undefined);
 				break;
 			}
 			case 'locale': {
