@@ -187,11 +187,11 @@ export function safeCompareTempo(
 		}
 	}
 
-	try {
-		const frame = resolveCompareFrame(host, resolveTimeZone, unit, true);
-		if (frame.anchorInvalid)
-			return null;
+	const frame = resolveCompareFrame(host, resolveTimeZone, unit, true);
+	if (frame.anchorInvalid)
+		return null;
 
+	try {
 		const [one, two] = coerceComparePair(host, tempo1, tempo2, isNotNullish(frame.unit), frame.timeZone, frame.calendar);
 		if (!one.isValid || !two.isValid)
 			return null;
